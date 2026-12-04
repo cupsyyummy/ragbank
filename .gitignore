@@ -1,0 +1,11 @@
+# Pratiche reali: non devono mai entrare nel repository
+data/real/
+# Indici salvati: contengono il testo delle pratiche
+data/indici/
+
+# Ambiente locale e cache dei test
+.venv/
+.pytest_cache/
+
+# Cache Python
+__pycache__/

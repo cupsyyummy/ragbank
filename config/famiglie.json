@@ -1,0 +1,90 @@
+{
+  "_nota": "Generato dalle schede in docs/famiglie/ (A7) e da docs/tipi_documento.md (A32). Solo testo generico, nessun nome di azienda.",
+  "famiglie": [
+    {
+      "nome": "corporate_parties",
+      "query": [
+        "parti del contratto: banca committente, Customer, Bank, istituzione notificante, submitting institution, entità firmataria",
+        "fornitore, service provider, Supplier, appaltatore: denominazione legale, ragione sociale, forma giuridica S.p.A. S.r.l.",
+        "sede legale del fornitore, registered office, legal seat, paese della sede",
+        "iscritta al Registro delle Imprese, codice fiscale __cf__, partita IVA __piva__, VAT number, LEI Legal Entity Identifier",
+        "entità vigilate coperte dall'accordo, Legal Entity Receiving the Service, società beneficiarie, destinatari del servizio",
+        "capogruppo del fornitore, società controllante, ultimate parent undertaking, gruppo societario, accordo infragruppo intra-group o fornitore esterno, autorità di vigilanza competente",
+        "subfornitori e subappaltatori, subcontractor, sub-provider: denominazione, sede, paese, ruolo nella fornitura",
+        "organo che ha approvato l'accordo, delibera del Consiglio di Amministrazione, Approving Body, Management Board, autorizzazione dell'outsourcing"
+      ],
+      "tipi_attesi": [
+        "contratto di appalto di servizi",
+        "notifica bce"
+      ]
+    },
+    {
+      "nome": "regulatory_criticality",
+      "query": [
+        "notifica BCE scope of outsourcing notification tipo di notifica notification type nuovo accordo pianificato new planned outsourcing modifica materiale material change rinnovo trasferimento",
+        "funzione critica o importante critical or important function FEI classificazione criticità materialità material outsourcing esternalizzazione materiale confermata preliminare",
+        "data valutazione criticità criticality assessment date date of last assessment materiality assessment __data__",
+        "motivi della criticità criticality reasons assessment reasons impatto interruzione dipendenza operativa impatto clienti impatto regolamentare",
+        "non-core support service servizio di supporto non core articolo 1(17) article 1(17) decisione BCE 2019/322",
+        "time critical operazioni critiche nel tempo permanent availability disponibilità permanente tolleranza all'interruzione",
+        "risk rating alto medio basso valutazione del rischio inherent risk questionnaire IRQ control assessment questionnaire outsourcing determination compliance determination approving body management body",
+        "sostituibilità substitutability exit strategy exit plan reinternalizzazione fornitore alternativo",
+        "obblighi regolamentari audit ispezioni diritti di accesso autorità di vigilanza sub-outsourcing"
+      ],
+      "tipi_attesi": [
+        "inherent risk questionnaire",
+        "control assessment questionnaire",
+        "outsourcing determination",
+        "compliance determination",
+        "notifica bce"
+      ]
+    },
+    {
+      "nome": "cloud_data_location",
+      "query": [
+        "modello di servizio cloud del fornitore: Software as a Service SaaS, Platform as a Service PaaS, Infrastructure as a Service IaaS, cloud provider, hosting",
+        "modello di deployment cloud: private cloud, public cloud, hybrid cloud, community cloud, cloud dedicato o condiviso, virtual private cloud VPC, infrastruttura logicamente isolata",
+        "paese e località di erogazione del servizio: service location, place of performance, luogo di esecuzione, sede operativa, centro di supporto",
+        "localizzazione dei dati: data center, cloud region, availability zone, paese in cui i dati sono conservati e trattati, storage location, processing location, data residency",
+        "backup e disaster recovery: backup location, disaster recovery site, replica dei dati, data center secondario, paese del sito di ripristino",
+        "categorie di dati trattati: dati personali, dati sensibili, dati riservati, confidential data, dati dei clienti, dati dei dipendenti, informazioni bancarie e finanziarie, credenziali",
+        "trasferimento internazionale dei dati verso paesi terzi fuori dall'Unione Europea: international transfer, cross-border transfer, third country",
+        "accesso remoto ai dati da un altro paese, modifica dei luoghi di trattamento e conservazione, sub-responsabili e sub-processor del fornitore cloud"
+      ],
+      "tipi_attesi": [
+        "nomina a responsabile del trattamento",
+        "contratto di appalto di servizi"
+      ]
+    },
+    {
+      "nome": "contacts",
+      "query": [
+        "oversight governance referente responsabile nome cognome ruolo",
+        "persona di contatto referente operativo funzione referente",
+        "responsabile dell'azienda appaltatrice nominativo e ruolo aziendale",
+        "recapito telefonico telefono cellulare del referente __telefono__",
+        "indirizzo e-mail casella e-mail del referente __email__",
+        "indirizzo della sede del committente contatto per le notifiche"
+      ],
+      "tipi_attesi": [
+        "governance"
+      ]
+    },
+    {
+      "nome": "contract_date_notice",
+      "query": [
+        "durata e recesso del contratto stipulato in data __data__ data di inizio e data di fine __data__",
+        "il contratto decorre e ha efficacia dal __data__ fino alla scadenza del __data__",
+        "rinnovo tacito proroga ed estensione del contratto per un ulteriore periodo di mesi",
+        "disdetta e mancato rinnovo del contratto con preavviso prima della scadenza",
+        "recesso della Banca e del fornitore con preavviso di giorni o mesi",
+        "assistenza alla cessazione e uscita dal contratto con transizione dei servizi",
+        "descrizione dei servizi forniti e della funzione esternalizzata",
+        "numero e riferimento del contratto"
+      ],
+      "tipi_attesi": [
+        "contratto di appalto di servizi"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+pydantic>=2.13,<3
+numpy>=2,<3
+rank-bm25==0.2.2
+snowballstemmer>=2.2,<4
+# Modello di embedding reale (scarica PyTorch); i test non lo usano
+sentence-transformers>=6,<7

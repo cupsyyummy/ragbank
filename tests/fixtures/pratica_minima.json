@@ -1,0 +1,49 @@
+{
+  "caseId": "CASO_SINTETICO_001",
+  "documents": [
+    {
+      "documentId": "DOC1",
+      "documentName": "contratto_sintetico.pdf",
+      "documentType": "contratto",
+      "pageCount": 2,
+      "pages": [
+        {
+          "pageNumber": 1,
+          "pageText": "1.\nOGGETTO DEL CONTRATTO\nIl presente testo è inventato.",
+          "lines": [
+            { "text": "1.", "top": 0.10, "left": 0.10, "width": 0.02, "height": 0.02 },
+            { "text": "OGGETTO DEL CONTRATTO", "top": 0.13, "left": 0.10, "width": 0.30, "height": 0.02 },
+            { "text": "Il presente testo è inventato.", "top": 0.16, "left": 0.10, "width": 0.50, "height": 0.02 }
+          ]
+        },
+        {
+          "pageNumber": 2,
+          "pageText": "2.\nDURATA\nLa durata è di dodici mesi.",
+          "lines": [
+            { "text": "2.", "top": 0.10, "left": 0.10, "width": 0.02, "height": 0.02 },
+            { "text": "DURATA", "top": 0.13, "left": 0.10, "width": 0.12, "height": 0.02 },
+            { "text": "La durata è di dodici mesi.", "top": 0.16, "left": 0.10, "width": 0.45, "height": 0.02 }
+          ]
+        }
+      ]
+    },
+    {
+      "documentId": "DOC2",
+      "documentName": "dichiarazione_sintetica.pdf",
+      "documentType": "",
+      "pageCount": 1,
+      "pages": [
+        {
+          "pageNumber": 1,
+          "pageText": "CONTRAENTE\n: Soggetto Fittizio\n[X] Dichiaro\n[ ] Non dichiaro",
+          "lines": [
+            { "text": "CONTRAENTE", "top": 0.20, "left": 0.10, "width": 0.20, "height": 0.02 },
+            { "text": ": Soggetto Fittizio", "top": 0.23, "left": 0.10, "width": 0.30, "height": 0.02 },
+            { "text": "[X] Dichiaro", "top": 0.26, "left": 0.10, "width": 0.20, "height": 0.02 },
+            { "text": "[ ] Non dichiaro", "top": 0.29, "left": 0.10, "width": 0.25, "height": 0.02 }
+          ]
+        }
+      ]
+    }
+  ]
+}

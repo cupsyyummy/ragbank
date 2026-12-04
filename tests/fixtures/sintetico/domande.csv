@@ -1,0 +1,139 @@
+set_id,famiglia,campo,domanda,query
+SINT-001,corporate_parties,fornitore_denominazione,Chi è il fornitore?,fornitore service provider denominazione legale ragione sociale
+SINT-001,corporate_parties,fornitore_identificativi,Qual è la partita IVA del fornitore?,partita IVA __piva__ codice fiscale del fornitore
+SINT-001,corporate_parties,fornitore_identificativi,Il fornitore ha un LEI?,LEI Legal Entity Identifier fornitore
+SINT-001,corporate_parties,fornitore_sede,Dove ha sede il fornitore?,sede legale registered office del fornitore paese
+SINT-001,corporate_parties,entita_coperte,Quali società della banca ricevono il servizio?,entità vigilate coperte Legal Entity Receiving the Service società beneficiarie
+SINT-001,corporate_parties,capogruppo_fornitore,Il fornitore fa parte di un gruppo? Chi è la capogruppo?,capogruppo ultimate parent società controllante del fornitore
+SINT-001,corporate_parties,relazione_intragruppo,È un accordo infragruppo?,accordo infragruppo intra-group fornitore esterno
+SINT-001,corporate_parties,subfornitori,Ci sono subappaltatori?,subappalto subappaltatori subcontractor sub-provider
+SINT-001,corporate_parties,organo_approvativo,Chi ha approvato l'outsourcing?,organo approvativo delibera Consiglio di Amministrazione approvazione dell'outsourcing
+SINT-001,corporate_parties,autorita_competente_fornitore,Il fornitore è vigilato da qualche autorità?,autorità di vigilanza competente competent authority del fornitore
+SINT-001,regulatory_criticality,funzione_critica_importante,La funzione è classificata come critica o importante?,funzione critica o importante critical or important function FEI classificazione
+SINT-001,regulatory_criticality,data_valutazione_criticita,Quando è stata fatta l'ultima valutazione di criticità?,data valutazione criticità criticality assessment date __data__
+SINT-001,regulatory_criticality,motivi_criticita,Perché la funzione è considerata critica?,motivi della criticità criticality reasons impatto interruzione dipendenza
+SINT-001,regulatory_criticality,tipo_notifica_bce,Che tipo di notifica va fatta alla BCE?,notifica BCE tipo di notifica notification type scope of outsourcing notification
+SINT-001,regulatory_criticality,servizio_non_core,È un servizio di supporto non core?,non-core support service articolo 1(17) decisione BCE 2019/322
+SINT-001,regulatory_criticality,time_critical,Il servizio richiede disponibilità permanente?,time critical permanent availability disponibilità permanente
+SINT-001,regulatory_criticality,risk_rating,Qual è il risk rating dell'accordo?,risk rating alto medio basso valutazione del rischio
+SINT-001,regulatory_criticality,sostituibilita_exit,C'è una exit strategy se il fornitore va sostituito?,exit strategy exit plan sostituibilità reinternalizzazione
+SINT-001,regulatory_criticality,obblighi_regolamentari,Il contratto prevede il diritto di audit per le autorità?,audit ispezioni diritti di accesso autorità di vigilanza
+SINT-001,cloud_data_location,modello_servizio,"Il servizio è SaaS, PaaS o IaaS?",modello di servizio cloud Software as a Service SaaS Platform as a Service PaaS Infrastructure as a Service IaaS
+SINT-001,cloud_data_location,modello_deployment,È un cloud pubblico o privato?,modello di deployment private cloud public cloud hybrid cloud virtual private cloud
+SINT-001,cloud_data_location,localita_erogazione,Da dove viene erogato il servizio?,paese e località di erogazione del servizio service location place of performance
+SINT-001,cloud_data_location,localizzazione_dati,In quale paese sono conservati i dati?,localizzazione dei dati data center cloud region paese di conservazione storage location data residency
+SINT-001,cloud_data_location,localizzazione_dati,Dove si trova il sito di disaster recovery?,backup location disaster recovery site data center secondario replica dei dati
+SINT-001,cloud_data_location,categorie_dati,Il fornitore tratta dati sensibili?,categorie di dati trattati dati personali dati sensibili dati riservati
+SINT-001,cloud_data_location,trasferimento_internazionale,I dati vengono trasferiti fuori dall'UE?,trasferimento internazionale dei dati paesi terzi extra UE cross-border transfer third country
+SINT-001,cloud_data_location,accesso_remoto,Il fornitore può accedere ai dati da un altro paese?,accesso remoto ai dati da un altro paese
+SINT-001,contacts,nome_cognome,Chi è il referente del fornitore?,referente responsabile dell'azienda appaltatrice nome cognome
+SINT-001,contacts,ruolo,Che ruolo ha il responsabile del fornitore?,ruolo aziendale del referente responsabile
+SINT-001,contacts,telefono,Qual è il numero di telefono del referente?,recapito telefonico telefono cellulare del referente __telefono__
+SINT-001,contacts,telefono,C'è un cellulare del referente?,cellulare mobile recapito telefonico referente __telefono__
+SINT-001,contacts,email,A che email posso scrivere al referente?,indirizzo e-mail casella e-mail del referente __email__
+SINT-001,contacts,indirizzo,Qual è l'indirizzo della sede del committente?,indirizzo sede del committente
+SINT-001,contacts,nome_cognome,Chi contattare per le notifiche al fornitore?,contatto per le notifiche persona di contatto referente
+SINT-001,contacts,nome_cognome,Chi è il contatto regolamentare?,contatto regolamentare referente responsabile
+SINT-001,contacts,nome_cognome,Cosa dice l'allegato di governance sui contatti?,oversight governance referente contatti
+SINT-001,contract_date_notice,data_stipula,Quando è stato firmato il contratto?,contratto stipulato e sottoscritto in data __data__
+SINT-001,contract_date_notice,data_decorrenza,Da quando è in vigore il contratto?,il contratto decorre e ha efficacia dal __data__
+SINT-001,contract_date_notice,data_scadenza,Quando scade il contratto?,durata del contratto fino alla scadenza del __data__
+SINT-001,contract_date_notice,rinnovo,Il contratto si rinnova automaticamente? Quando è il prossimo rinnovo?,rinnovo tacito del contratto alla scadenza per un ulteriore periodo
+SINT-001,contract_date_notice,preavviso_disdetta_banca,Con quanto anticipo la Banca deve dare disdetta?,disdetta della Banca con preavviso prima della scadenza
+SINT-001,contract_date_notice,preavviso_recesso_fornitore,Il fornitore può recedere prima della scadenza? Con che preavviso?,recesso del fornitore con preavviso di giorni o mesi
+SINT-001,contract_date_notice,proroga,Il contratto è stato prorogato?,proroga ed estensione della durata del contratto
+SINT-001,contract_date_notice,assistenza_uscita,Il fornitore deve assisterci in caso di uscita?,assistenza alla cessazione e transizione dei servizi
+SINT-001,contract_date_notice,descrizione_servizio,Quali servizi svolge il fornitore?,descrizione dei servizi forniti e funzione esternalizzata
+SINT-001,contract_date_notice,riferimento_contrattuale,Qual è il numero del contratto?,numero e riferimento del contratto
+SINT-002,corporate_parties,fornitore_denominazione,Chi è il fornitore?,fornitore service provider denominazione legale ragione sociale
+SINT-002,corporate_parties,fornitore_identificativi,Qual è la partita IVA del fornitore?,partita IVA __piva__ codice fiscale del fornitore
+SINT-002,corporate_parties,fornitore_identificativi,Il fornitore ha un LEI?,LEI Legal Entity Identifier fornitore
+SINT-002,corporate_parties,fornitore_sede,Dove ha sede il fornitore?,sede legale registered office del fornitore paese
+SINT-002,corporate_parties,entita_coperte,Quali società della banca ricevono il servizio?,entità vigilate coperte Legal Entity Receiving the Service società beneficiarie
+SINT-002,corporate_parties,capogruppo_fornitore,Il fornitore fa parte di un gruppo? Chi è la capogruppo?,capogruppo ultimate parent società controllante del fornitore
+SINT-002,corporate_parties,relazione_intragruppo,È un accordo infragruppo?,accordo infragruppo intra-group fornitore esterno
+SINT-002,corporate_parties,subfornitori,Ci sono subappaltatori?,subappalto subappaltatori subcontractor sub-provider
+SINT-002,corporate_parties,organo_approvativo,Chi ha approvato l'outsourcing?,organo approvativo delibera Consiglio di Amministrazione approvazione dell'outsourcing
+SINT-002,corporate_parties,autorita_competente_fornitore,Il fornitore è vigilato da qualche autorità?,autorità di vigilanza competente competent authority del fornitore
+SINT-002,regulatory_criticality,funzione_critica_importante,La funzione è classificata come critica o importante?,funzione critica o importante critical or important function FEI classificazione
+SINT-002,regulatory_criticality,data_valutazione_criticita,Quando è stata fatta l'ultima valutazione di criticità?,data valutazione criticità criticality assessment date __data__
+SINT-002,regulatory_criticality,motivi_criticita,Perché la funzione è considerata critica?,motivi della criticità criticality reasons impatto interruzione dipendenza
+SINT-002,regulatory_criticality,tipo_notifica_bce,Che tipo di notifica va fatta alla BCE?,notifica BCE tipo di notifica notification type scope of outsourcing notification
+SINT-002,regulatory_criticality,servizio_non_core,È un servizio di supporto non core?,non-core support service articolo 1(17) decisione BCE 2019/322
+SINT-002,regulatory_criticality,time_critical,Il servizio richiede disponibilità permanente?,time critical permanent availability disponibilità permanente
+SINT-002,regulatory_criticality,risk_rating,Qual è il risk rating dell'accordo?,risk rating alto medio basso valutazione del rischio
+SINT-002,regulatory_criticality,sostituibilita_exit,C'è una exit strategy se il fornitore va sostituito?,exit strategy exit plan sostituibilità reinternalizzazione
+SINT-002,regulatory_criticality,obblighi_regolamentari,Il contratto prevede il diritto di audit per le autorità?,audit ispezioni diritti di accesso autorità di vigilanza
+SINT-002,cloud_data_location,modello_servizio,"Il servizio è SaaS, PaaS o IaaS?",modello di servizio cloud Software as a Service SaaS Platform as a Service PaaS Infrastructure as a Service IaaS
+SINT-002,cloud_data_location,modello_deployment,È un cloud pubblico o privato?,modello di deployment private cloud public cloud hybrid cloud virtual private cloud
+SINT-002,cloud_data_location,localita_erogazione,Da dove viene erogato il servizio?,paese e località di erogazione del servizio service location place of performance
+SINT-002,cloud_data_location,localizzazione_dati,In quale paese sono conservati i dati?,localizzazione dei dati data center cloud region paese di conservazione storage location data residency
+SINT-002,cloud_data_location,localizzazione_dati,Dove si trova il sito di disaster recovery?,backup location disaster recovery site data center secondario replica dei dati
+SINT-002,cloud_data_location,categorie_dati,Il fornitore tratta dati sensibili?,categorie di dati trattati dati personali dati sensibili dati riservati
+SINT-002,cloud_data_location,trasferimento_internazionale,I dati vengono trasferiti fuori dall'UE?,trasferimento internazionale dei dati paesi terzi extra UE cross-border transfer third country
+SINT-002,cloud_data_location,accesso_remoto,Il fornitore può accedere ai dati da un altro paese?,accesso remoto ai dati da un altro paese
+SINT-002,contacts,nome_cognome,Chi è il referente del fornitore?,referente responsabile dell'azienda appaltatrice nome cognome
+SINT-002,contacts,ruolo,Che ruolo ha il responsabile del fornitore?,ruolo aziendale del referente responsabile
+SINT-002,contacts,telefono,Qual è il numero di telefono del referente?,recapito telefonico telefono cellulare del referente __telefono__
+SINT-002,contacts,telefono,C'è un cellulare del referente?,cellulare mobile recapito telefonico referente __telefono__
+SINT-002,contacts,email,A che email posso scrivere al referente?,indirizzo e-mail casella e-mail del referente __email__
+SINT-002,contacts,indirizzo,Qual è l'indirizzo della sede del committente?,indirizzo sede del committente
+SINT-002,contacts,nome_cognome,Chi contattare per le notifiche al fornitore?,contatto per le notifiche persona di contatto referente
+SINT-002,contacts,nome_cognome,Chi è il contatto regolamentare?,contatto regolamentare referente responsabile
+SINT-002,contacts,nome_cognome,Cosa dice l'allegato di governance sui contatti?,oversight governance referente contatti
+SINT-002,contract_date_notice,data_stipula,Quando è stato firmato il contratto?,contratto stipulato e sottoscritto in data __data__
+SINT-002,contract_date_notice,data_decorrenza,Da quando è in vigore il contratto?,il contratto decorre e ha efficacia dal __data__
+SINT-002,contract_date_notice,data_scadenza,Quando scade il contratto?,durata del contratto fino alla scadenza del __data__
+SINT-002,contract_date_notice,rinnovo,Il contratto si rinnova automaticamente? Quando è il prossimo rinnovo?,rinnovo tacito del contratto alla scadenza per un ulteriore periodo
+SINT-002,contract_date_notice,preavviso_disdetta_banca,Con quanto anticipo la Banca deve dare disdetta?,disdetta della Banca con preavviso prima della scadenza
+SINT-002,contract_date_notice,preavviso_recesso_fornitore,Il fornitore può recedere prima della scadenza? Con che preavviso?,recesso del fornitore con preavviso di giorni o mesi
+SINT-002,contract_date_notice,proroga,Il contratto è stato prorogato?,proroga ed estensione della durata del contratto
+SINT-002,contract_date_notice,assistenza_uscita,Il fornitore deve assisterci in caso di uscita?,assistenza alla cessazione e transizione dei servizi
+SINT-002,contract_date_notice,descrizione_servizio,Quali servizi svolge il fornitore?,descrizione dei servizi forniti e funzione esternalizzata
+SINT-002,contract_date_notice,riferimento_contrattuale,Qual è il numero del contratto?,numero e riferimento del contratto
+SINT-003,corporate_parties,fornitore_denominazione,Chi è il fornitore?,fornitore service provider denominazione legale ragione sociale
+SINT-003,corporate_parties,fornitore_identificativi,Qual è la partita IVA del fornitore?,partita IVA __piva__ codice fiscale del fornitore
+SINT-003,corporate_parties,fornitore_identificativi,Il fornitore ha un LEI?,LEI Legal Entity Identifier fornitore
+SINT-003,corporate_parties,fornitore_sede,Dove ha sede il fornitore?,sede legale registered office del fornitore paese
+SINT-003,corporate_parties,entita_coperte,Quali società della banca ricevono il servizio?,entità vigilate coperte Legal Entity Receiving the Service società beneficiarie
+SINT-003,corporate_parties,capogruppo_fornitore,Il fornitore fa parte di un gruppo? Chi è la capogruppo?,capogruppo ultimate parent società controllante del fornitore
+SINT-003,corporate_parties,relazione_intragruppo,È un accordo infragruppo?,accordo infragruppo intra-group fornitore esterno
+SINT-003,corporate_parties,subfornitori,Ci sono subappaltatori?,subappalto subappaltatori subcontractor sub-provider
+SINT-003,corporate_parties,organo_approvativo,Chi ha approvato l'outsourcing?,organo approvativo delibera Consiglio di Amministrazione approvazione dell'outsourcing
+SINT-003,corporate_parties,autorita_competente_fornitore,Il fornitore è vigilato da qualche autorità?,autorità di vigilanza competente competent authority del fornitore
+SINT-003,regulatory_criticality,funzione_critica_importante,La funzione è classificata come critica o importante?,funzione critica o importante critical or important function FEI classificazione
+SINT-003,regulatory_criticality,data_valutazione_criticita,Quando è stata fatta l'ultima valutazione di criticità?,data valutazione criticità criticality assessment date __data__
+SINT-003,regulatory_criticality,motivi_criticita,Perché la funzione è considerata critica?,motivi della criticità criticality reasons impatto interruzione dipendenza
+SINT-003,regulatory_criticality,tipo_notifica_bce,Che tipo di notifica va fatta alla BCE?,notifica BCE tipo di notifica notification type scope of outsourcing notification
+SINT-003,regulatory_criticality,servizio_non_core,È un servizio di supporto non core?,non-core support service articolo 1(17) decisione BCE 2019/322
+SINT-003,regulatory_criticality,time_critical,Il servizio richiede disponibilità permanente?,time critical permanent availability disponibilità permanente
+SINT-003,regulatory_criticality,risk_rating,Qual è il risk rating dell'accordo?,risk rating alto medio basso valutazione del rischio
+SINT-003,regulatory_criticality,sostituibilita_exit,C'è una exit strategy se il fornitore va sostituito?,exit strategy exit plan sostituibilità reinternalizzazione
+SINT-003,regulatory_criticality,obblighi_regolamentari,Il contratto prevede il diritto di audit per le autorità?,audit ispezioni diritti di accesso autorità di vigilanza
+SINT-003,cloud_data_location,modello_servizio,"Il servizio è SaaS, PaaS o IaaS?",modello di servizio cloud Software as a Service SaaS Platform as a Service PaaS Infrastructure as a Service IaaS
+SINT-003,cloud_data_location,modello_deployment,È un cloud pubblico o privato?,modello di deployment private cloud public cloud hybrid cloud virtual private cloud
+SINT-003,cloud_data_location,localita_erogazione,Da dove viene erogato il servizio?,paese e località di erogazione del servizio service location place of performance
+SINT-003,cloud_data_location,localizzazione_dati,In quale paese sono conservati i dati?,localizzazione dei dati data center cloud region paese di conservazione storage location data residency
+SINT-003,cloud_data_location,localizzazione_dati,Dove si trova il sito di disaster recovery?,backup location disaster recovery site data center secondario replica dei dati
+SINT-003,cloud_data_location,categorie_dati,Il fornitore tratta dati sensibili?,categorie di dati trattati dati personali dati sensibili dati riservati
+SINT-003,cloud_data_location,trasferimento_internazionale,I dati vengono trasferiti fuori dall'UE?,trasferimento internazionale dei dati paesi terzi extra UE cross-border transfer third country
+SINT-003,cloud_data_location,accesso_remoto,Il fornitore può accedere ai dati da un altro paese?,accesso remoto ai dati da un altro paese
+SINT-003,contacts,nome_cognome,Chi è il referente del fornitore?,referente responsabile dell'azienda appaltatrice nome cognome
+SINT-003,contacts,ruolo,Che ruolo ha il responsabile del fornitore?,ruolo aziendale del referente responsabile
+SINT-003,contacts,telefono,Qual è il numero di telefono del referente?,recapito telefonico telefono cellulare del referente __telefono__
+SINT-003,contacts,telefono,C'è un cellulare del referente?,cellulare mobile recapito telefonico referente __telefono__
+SINT-003,contacts,email,A che email posso scrivere al referente?,indirizzo e-mail casella e-mail del referente __email__
+SINT-003,contacts,indirizzo,Qual è l'indirizzo della sede del committente?,indirizzo sede del committente
+SINT-003,contacts,nome_cognome,Chi contattare per le notifiche al fornitore?,contatto per le notifiche persona di contatto referente
+SINT-003,contacts,nome_cognome,Chi è il contatto regolamentare?,contatto regolamentare referente responsabile
+SINT-003,contacts,nome_cognome,Cosa dice l'allegato di governance sui contatti?,oversight governance referente contatti
+SINT-003,contract_date_notice,data_stipula,Quando è stato firmato il contratto?,contratto stipulato e sottoscritto in data __data__
+SINT-003,contract_date_notice,data_decorrenza,Da quando è in vigore il contratto?,il contratto decorre e ha efficacia dal __data__
+SINT-003,contract_date_notice,data_scadenza,Quando scade il contratto?,durata del contratto fino alla scadenza del __data__
+SINT-003,contract_date_notice,rinnovo,Il contratto si rinnova automaticamente? Quando è il prossimo rinnovo?,rinnovo tacito del contratto alla scadenza per un ulteriore periodo
+SINT-003,contract_date_notice,preavviso_disdetta_banca,Con quanto anticipo la Banca deve dare disdetta?,disdetta della Banca con preavviso prima della scadenza
+SINT-003,contract_date_notice,preavviso_recesso_fornitore,Il fornitore può recedere prima della scadenza? Con che preavviso?,recesso del fornitore con preavviso di giorni o mesi
+SINT-003,contract_date_notice,proroga,Il contratto è stato prorogato?,proroga ed estensione della durata del contratto
+SINT-003,contract_date_notice,assistenza_uscita,Il fornitore deve assisterci in caso di uscita?,assistenza alla cessazione e transizione dei servizi
+SINT-003,contract_date_notice,descrizione_servizio,Quali servizi svolge il fornitore?,descrizione dei servizi forniti e funzione esternalizzata
+SINT-003,contract_date_notice,riferimento_contrattuale,Qual è il numero del contratto?,numero e riferimento del contratto

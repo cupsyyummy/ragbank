@@ -1,0 +1,10 @@
+[project]
+name = "rag-form-pratiche"
+version = "0.1.0"
+description = "Indicizzazione e ricerca dei passaggi utili a compilare un form da una pratica"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+python_functions = ["test_*"]

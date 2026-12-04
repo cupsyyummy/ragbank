@@ -1,0 +1,175 @@
+set_id,famiglia,campo,valore,file,pagina,estratto
+SINT-001,corporate_parties,istituzione_notificante,Banca Esempio S.p.A.,Notifica BCE - bozza.pdf,1,Banca Esempio S.p.A.
+SINT-001,corporate_parties,entita_firmataria,"Banca Esempio S.p.A., Committente",Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,1,"Banca Esempio S.p.A., con sede legale in Via Immaginaria 10, 20121 Milano"
+SINT-001,corporate_parties,entita_coperte,Banca Esempio S.p.A.; Esempio Leasing S.p.A.,Notifica BCE - bozza.pdf,1,Banca Esempio S.p.A.; Esempio Leasing S.p.A.
+SINT-001,corporate_parties,fornitore_denominazione,Servizi Digitali Esempio S.r.l.,Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,1,"Servizi Digitali Esempio S.r.l., con sede legale in"
+SINT-001,corporate_parties,fornitore_denominazione,Servizi Digitali Esempio S.r.l.,Notifica BCE - bozza.pdf,1,Servizi Digitali Esempio S.r.l.
+SINT-001,corporate_parties,fornitore_sede,"Via dell'Esempio 1, 20100 Milano, Italia",Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,1,"con sede legale in Via dell'Esempio 1, 20100 Milano, Italia"
+SINT-001,corporate_parties,fornitore_identificativi,P.IVA 12345678901,Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,1,partita IVA 12345678901
+SINT-001,corporate_parties,fornitore_identificativi,LEI 815600ABCDEF12345678,Notifica BCE - bozza.pdf,1,815600ABCDEF12345678
+SINT-001,corporate_parties,capogruppo_fornitore,Holding Esempio S.A. - Lussemburgo,Notifica BCE - bozza.pdf,1,Holding Esempio S.A. - Lussemburgo
+SINT-001,corporate_parties,autorita_competente_fornitore,ASSENTE,,,ASSENTE
+SINT-001,corporate_parties,relazione_intragruppo,esterno,Notifica BCE - bozza.pdf,1,Accordo infragruppo
+SINT-001,corporate_parties,organo_approvativo,"Consiglio di Amministrazione, delibera del 12/03/2026",Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,1,approvato dal Consiglio di Amministrazione della Banca con delibera del 12/03/2026
+SINT-001,corporate_parties,subfornitori,"Cloud Fittizio S.r.l., Torino, Italia, hosting",Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,10,"della società Cloud Fittizio S.r.l., con sede in Torino, Italia"
+SINT-001,regulatory_criticality,tipo_notifica_bce,Nuovo accordo pianificato,Notifica BCE - bozza.pdf,1,Nuovo accordo pianificato
+SINT-001,regulatory_criticality,funzione_critica_importante,Sì – confermata,Inherent Risk Questionnaire.pdf,1,Critical or Important Function (FEI)
+SINT-001,regulatory_criticality,funzione_critica_importante,Sì – confermata,Outsourcing Determination.pdf,1,Esito della determinazione
+SINT-001,regulatory_criticality,data_valutazione_criticita,14/03/2026,Inherent Risk Questionnaire.pdf,1,14/03/2026
+SINT-001,regulatory_criticality,motivi_criticita,L'interruzione del servizio avrebbe impatto diretto sui clienti e sulla continuità operativa; dipendenza elevata dal fornitore e difficoltà di sostituzione nel breve periodo.,Inherent Risk Questionnaire.pdf,1,L'interruzione del servizio avrebbe impatto diretto sui clienti
+SINT-001,regulatory_criticality,servizio_non_core,No,Compliance Determination.pdf,1,non-core support service ai sensi dell'articolo 1(17)
+SINT-001,regulatory_criticality,time_critical,Sì,Compliance Determination.pdf,1,supporta operazioni time-critical
+SINT-001,regulatory_criticality,risk_rating,Medio,Control Assessment Questionnaire.pdf,1,Medio
+SINT-001,regulatory_criticality,sostituibilita_exit,Sì,All. L - Exit Plan.pdf,1,È presente un exit plan che prevede la reinternalizzazione
+SINT-001,regulatory_criticality,obblighi_regolamentari,Sì,Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,10,"garantisce alle autorità di vigilanza pieni diritti di accesso, audit e ispezione"
+SINT-001,regulatory_criticality,obblighi_regolamentari,Sì,"All. M - Diritti di Accesso, di informazione e di audit.pdf",1,"consente alla Banca e alle autorità di vigilanza l'accesso ai locali, ai dati e ai sistemi"
+SINT-001,cloud_data_location,modello_servizio,SaaS,All. H - Nomina a responsabile del trattamento dei dati.pdf,1,erogato in modalità SaaS
+SINT-001,cloud_data_location,modello_deployment,Virtual Private Cloud (VPC) su public cloud,All. H - Nomina a responsabile del trattamento dei dati.pdf,1,su infrastruttura di Virtual Private Cloud (VPC) su public cloud
+SINT-001,cloud_data_location,localita_erogazione,Italia (Torino),Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,10,dalla sede operativa del Fornitore in Italia (Torino)
+SINT-001,cloud_data_location,localizzazione_dati,Primario: Italia (Milano),All. H - Nomina a responsabile del trattamento dei dati.pdf,1,La cloud region primaria è ubicata in Italia (Milano)
+SINT-001,cloud_data_location,localizzazione_dati,DR: Irlanda,All. H - Nomina a responsabile del trattamento dei dati.pdf,1,il disaster recovery site è ubicato in Irlanda
+SINT-001,cloud_data_location,categorie_dati,dati personali identificativi dei clienti; dati dei dipendenti del Committente; informazioni bancarie e finanziarie,All. H - Nomina a responsabile del trattamento dei dati.pdf,1,dati personali identificativi dei clienti
+SINT-001,cloud_data_location,categorie_dati,dati personali identificativi dei clienti; dati dei dipendenti del Committente; informazioni bancarie e finanziarie,All. H - Nomina a responsabile del trattamento dei dati.pdf,1,dati dei dipendenti del Committente
+SINT-001,cloud_data_location,categorie_dati,dati personali identificativi dei clienti; dati dei dipendenti del Committente; informazioni bancarie e finanziarie,All. H - Nomina a responsabile del trattamento dei dati.pdf,1,informazioni bancarie e finanziarie
+SINT-001,cloud_data_location,trasferimento_internazionale,no,All. H - Nomina a responsabile del trattamento dei dati.pdf,2,Non è previsto alcun trasferimento di Dati Personali verso paesi terzi
+SINT-001,cloud_data_location,accesso_remoto,sì,Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,10,può accedere da remoto ai sistemi dalla Spagna
+SINT-001,contacts,nome_cognome,Mario Esempio,All. N - Oversight Governance.pdf,1,Mario Esempio
+SINT-001,contacts,ruolo,Responsabile Servizi Gestiti,All. N - Oversight Governance.pdf,1,Responsabile Servizi Gestiti
+SINT-001,contacts,telefono,+39 000 0000001,All. N - Oversight Governance.pdf,1,+39 000 0000001
+SINT-001,contacts,telefono,+39 000 0000002,All. N - Oversight Governance.pdf,1,+39 000 0000002
+SINT-001,contacts,email,m.esempio@fornitore-fittizio.example,All. N - Oversight Governance.pdf,1,m.esempio@fornitore-fittizio.example
+SINT-001,contacts,indirizzo,"Via del Committente 3, 00000 Città Fittizia (XX)",All. N - Oversight Governance.pdf,2,"Via del Committente 3, 00000 Città Fittizia (XX)"
+SINT-001,contract_date_notice,riferimento_contrattuale,CTR-2027-0815,Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,1,CTR-2027-0815
+SINT-001,contract_date_notice,riferimento_contrattuale,CTR-2027-0815,All. B - Descrizione del Servizio e SLA.pdf,1,CTR-2027-0815
+SINT-001,contract_date_notice,engagement_id,ASSENTE,,,ASSENTE
+SINT-001,contract_date_notice,descrizione_servizio,gestione applicativa e hosting della piattaforma di simulazione finanziaria,All. B - Descrizione del Servizio e SLA.pdf,1,Il Fornitore eroga in favore della Banca la gestione applicativa e hosting della piattaforma di simulazione finanziaria
+SINT-001,contract_date_notice,funzione_esternalizzata,gestione dei sistemi di simulazione finanziaria,Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,3,La funzione esternalizzata è la gestione dei sistemi di simulazione finanziaria
+SINT-001,contract_date_notice,funzione_esternalizzata,gestione dei sistemi di simulazione finanziaria,All. B - Descrizione del Servizio e SLA.pdf,1,gestione dei sistemi di simulazione finanziaria
+SINT-001,contract_date_notice,data_prevista_firma,ASSENTE,,,ASSENTE
+SINT-001,contract_date_notice,data_stipula,15/01/2027,Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,7,è stipulato in data 15/01/2027
+SINT-001,contract_date_notice,data_decorrenza,01/02/2027,Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,7,decorre dal 01/02/2027
+SINT-001,contract_date_notice,durata,36 mesi,Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,7,per una durata complessiva di 36 (trentasei) mesi
+SINT-001,contract_date_notice,data_scadenza,31/01/2030,Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,7,ha efficacia fino al 31/01/2030
+SINT-001,contract_date_notice,rinnovo,sì,Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,7,si rinnova tacitamente per periodi successivi di 12
+SINT-001,contract_date_notice,durata_rinnovo,12 mesi,Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,7,periodi successivi di 12 (dodici) mesi
+SINT-001,contract_date_notice,data_prossimo_rinnovo,ASSENTE,,,ASSENTE
+SINT-001,contract_date_notice,proroga,ASSENTE,,,ASSENTE
+SINT-001,contract_date_notice,preavviso_disdetta_banca,90 giorni,Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,7,"almeno 90 giorni, se inviata dalla Banca"
+SINT-001,contract_date_notice,preavviso_disdetta_fornitore,180 giorni,Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,7,"almeno 180 giorni, se inviata dal Fornitore"
+SINT-001,contract_date_notice,preavviso_recesso_banca,60 giorni,Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,7,recedere dal Contratto in qualsiasi momento con un preavviso di 60 giorni
+SINT-001,contract_date_notice,preavviso_recesso_fornitore,6 mesi,Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,7,Il Fornitore può recedere con un preavviso non inferiore a 6 mesi
+SINT-001,contract_date_notice,assistenza_uscita,"sì, 6 mesi",Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf,7,assistenza alla Banca per la transizione dei servizi per un periodo di 6 mesi
+SINT-002,corporate_parties,istituzione_notificante,Banca Esempio S.p.A.,Notifica BCE - bozza.pdf,1,trasmessa da Banca Esempio S.p.A. in qualità di istituzione notificante
+SINT-002,corporate_parties,entita_firmataria,"Banca Esempio S.p.A., Committente",Contratto di Appalto di Servizi Consulenze Immaginarie SpA.pdf,1,"Banca Esempio S.p.A., con sede legale in Via Immaginaria 10, 20121 Milano"
+SINT-002,corporate_parties,entita_coperte,Banca Esempio S.p.A.,Notifica BCE - bozza.pdf,1,Il servizio è ricevuto da Banca Esempio S.p.A.
+SINT-002,corporate_parties,fornitore_denominazione,Consulenze Immaginarie S.p.A.,Contratto di Appalto di Servizi Consulenze Immaginarie SpA.pdf,1,"Consulenze Immaginarie S.p.A., con sede legale in"
+SINT-002,corporate_parties,fornitore_denominazione,Consulenze Immaginarie S.p.A.,Notifica BCE - bozza.pdf,1,con il service provider Consulenze Immaginarie S.p.A.
+SINT-002,corporate_parties,fornitore_sede,"Corso Inventato 25, 40100 Bologna, Italia",Contratto di Appalto di Servizi Consulenze Immaginarie SpA.pdf,1,"con sede legale in Corso Inventato 25, 40100 Bologna, Italia"
+SINT-002,corporate_parties,fornitore_identificativi,P.IVA 23456789012,Contratto di Appalto di Servizi Consulenze Immaginarie SpA.pdf,1,partita IVA 23456789012
+SINT-002,corporate_parties,capogruppo_fornitore,Gruppo Ipotetico N.V. - Paesi Bassi,Notifica BCE - bozza.pdf,1,capogruppo Gruppo Ipotetico N.V. - Paesi Bassi
+SINT-002,corporate_parties,autorita_competente_fornitore,Autorità di Vigilanza Fittizia,Notifica BCE - bozza.pdf,1,soggetto alla vigilanza di Autorità di Vigilanza Fittizia
+SINT-002,corporate_parties,relazione_intragruppo,esterno,Notifica BCE - bozza.pdf,1,Accordo infragruppo
+SINT-002,corporate_parties,organo_approvativo,"Comitato Esecutivo, delibera del 05/09/2026",Contratto di Appalto di Servizi Consulenze Immaginarie SpA.pdf,1,approvato dal Comitato Esecutivo della Banca con delibera del 05/09/2026
+SINT-002,corporate_parties,subfornitori,"Data Center Inventato S.p.A., Bologna, Italia, data center",Contratto di Appalto di Servizi Consulenze Immaginarie SpA.pdf,9,"della società Data Center Inventato S.p.A., con sede in Bologna, Italia"
+SINT-002,regulatory_criticality,tipo_notifica_bce,Modifica materiale di accordo esistente,Notifica BCE - bozza.pdf,1,modifica materiale di accordo esistente
+SINT-002,regulatory_criticality,funzione_critica_importante,Sì – confermata,Inherent Risk Questionnaire.pdf,1,Critical or Important Function (FEI)
+SINT-002,regulatory_criticality,funzione_critica_importante,Sì – preliminare,Outsourcing Determination.pdf,1,Esito della determinazione
+SINT-002,regulatory_criticality,data_valutazione_criticita,02/09/2026,Inherent Risk Questionnaire.pdf,1,02/09/2026
+SINT-002,regulatory_criticality,motivi_criticita,Il servizio supporta processi di pagamento con impatto regolamentare e finanziario rilevante; concentrazione elevata su un unico fornitore.,Inherent Risk Questionnaire.pdf,1,Il servizio supporta processi di pagamento con impatto
+SINT-002,regulatory_criticality,servizio_non_core,ASSENTE,,,ASSENTE
+SINT-002,regulatory_criticality,time_critical,No,Compliance Determination.pdf,1,supporta operazioni time-critical
+SINT-002,regulatory_criticality,risk_rating,Alto,Control Assessment Questionnaire.pdf,1,Alto
+SINT-002,regulatory_criticality,sostituibilita_exit,Sì,Allegato 8 - Exit Plan.pdf,1,È presente un exit plan che prevede la reinternalizzazione
+SINT-002,regulatory_criticality,obblighi_regolamentari,Sì,Contratto di Appalto di Servizi Consulenze Immaginarie SpA.pdf,9,"garantisce alle autorità di vigilanza pieni diritti di accesso, audit e ispezione"
+SINT-002,regulatory_criticality,obblighi_regolamentari,Sì,"Allegato 9 - Diritti di Accesso, di informazione e di audit.pdf",1,"consente alla Banca e alle autorità di vigilanza l'accesso ai locali, ai dati e ai sistemi"
+SINT-002,cloud_data_location,modello_servizio,IaaS,Allegato 6 - Nomina a responsabile del trattamento dei dati.pdf,1,erogato in modalità IaaS
+SINT-002,cloud_data_location,modello_deployment,private cloud dedicato,Allegato 6 - Nomina a responsabile del trattamento dei dati.pdf,1,su infrastruttura di private cloud dedicato
+SINT-002,cloud_data_location,localita_erogazione,Italia (Bologna),Contratto di Appalto di Servizi Consulenze Immaginarie SpA.pdf,8,dalla sede operativa del Fornitore in Italia (Bologna)
+SINT-002,cloud_data_location,localizzazione_dati,Primario: Italia (Bologna),Allegato 6 - Nomina a responsabile del trattamento dei dati.pdf,1,La cloud region primaria è ubicata in Italia (Bologna)
+SINT-002,cloud_data_location,localizzazione_dati,DR: Italia (Roma),Allegato 6 - Nomina a responsabile del trattamento dei dati.pdf,1,il disaster recovery site è ubicato in Italia (Roma)
+SINT-002,cloud_data_location,categorie_dati,dati personali dei clienti; dati relativi ai pagamenti,Allegato 6 - Nomina a responsabile del trattamento dei dati.pdf,1,dati personali dei clienti
+SINT-002,cloud_data_location,categorie_dati,dati personali dei clienti; dati relativi ai pagamenti,Allegato 6 - Nomina a responsabile del trattamento dei dati.pdf,1,dati relativi ai pagamenti
+SINT-002,cloud_data_location,trasferimento_internazionale,no,Allegato 6 - Nomina a responsabile del trattamento dei dati.pdf,2,Non è previsto alcun trasferimento di Dati Personali verso paesi terzi
+SINT-002,cloud_data_location,accesso_remoto,ASSENTE,,,ASSENTE
+SINT-002,contacts,nome_cognome,Paolo Fittizio,Allegato 10 - Oversight Governance.pdf,1,Paolo Fittizio
+SINT-002,contacts,ruolo,Responsabile contratto,Allegato 10 - Oversight Governance.pdf,1,Responsabile contratto
+SINT-002,contacts,telefono,+39 000 2222222,Allegato 10 - Oversight Governance.pdf,1,+39 000 2222222
+SINT-002,contacts,telefono,+39 000 3333333,Allegato 10 - Oversight Governance.pdf,1,+39 000 3333333
+SINT-002,contacts,email,p.fittizio@fornitore-demo.example,Allegato 10 - Oversight Governance.pdf,1,p.fittizio@fornitore-demo.example
+SINT-002,contacts,indirizzo,"Viale del Campione 12, 00000 Città di Prova",Allegato 10 - Oversight Governance.pdf,1,"Viale del Campione 12, 00000 Città di Prova"
+SINT-002,contract_date_notice,riferimento_contrattuale,ASSENTE,,,ASSENTE
+SINT-002,contract_date_notice,engagement_id,ASSENTE,,,ASSENTE
+SINT-002,contract_date_notice,descrizione_servizio,gestione dell'infrastruttura di elaborazione dei pagamenti e relativo supporto,Allegato 2 - Descrizione del Servizio e SLA.pdf,1,Il Fornitore eroga in favore della Banca la gestione dell'infrastruttura di elaborazione dei pagamenti e relativo supporto
+SINT-002,contract_date_notice,funzione_esternalizzata,gestione dei sistemi di pagamento,Contratto di Appalto di Servizi Consulenze Immaginarie SpA.pdf,2,La funzione esternalizzata è la gestione dei sistemi di pagamento
+SINT-002,contract_date_notice,funzione_esternalizzata,gestione dei sistemi di pagamento,Allegato 2 - Descrizione del Servizio e SLA.pdf,1,gestione dei sistemi di pagamento
+SINT-002,contract_date_notice,data_prevista_firma,ASSENTE,,,ASSENTE
+SINT-002,contract_date_notice,data_stipula,03/03/2027,Contratto di Appalto di Servizi Consulenze Immaginarie SpA.pdf,6,sottoscritto in data 3 marzo 2027
+SINT-002,contract_date_notice,data_decorrenza,01/04/2027,Contratto di Appalto di Servizi Consulenze Immaginarie SpA.pdf,6,ha decorrenza dal 1° aprile 2027
+SINT-002,contract_date_notice,durata,24 mesi,Contratto di Appalto di Servizi Consulenze Immaginarie SpA.pdf,6,per una durata di 24 mesi
+SINT-002,contract_date_notice,data_scadenza,31/03/2029,Contratto di Appalto di Servizi Consulenze Immaginarie SpA.pdf,6,termina il 31 marzo 2029
+SINT-002,contract_date_notice,rinnovo,sì,Contratto di Appalto di Servizi Consulenze Immaginarie SpA.pdf,6,si rinnova tra 1 anno alle medesime condizioni
+SINT-002,contract_date_notice,durata_rinnovo,ASSENTE,,,ASSENTE
+SINT-002,contract_date_notice,data_prossimo_rinnovo,si rinnova tra 1 anno,Contratto di Appalto di Servizi Consulenze Immaginarie SpA.pdf,6,si rinnova tra 1 anno
+SINT-002,contract_date_notice,proroga,6 mesi,Contratto di Appalto di Servizi Consulenze Immaginarie SpA.pdf,6,è stata concordata una proroga di 6 mesi
+SINT-002,contract_date_notice,preavviso_disdetta_banca,ASSENTE,,,ASSENTE
+SINT-002,contract_date_notice,preavviso_disdetta_fornitore,ASSENTE,,,ASSENTE
+SINT-002,contract_date_notice,preavviso_recesso_banca,3 mesi,Contratto di Appalto di Servizi Consulenze Immaginarie SpA.pdf,6,recedere anticipatamente con un preavviso scritto di 3 mesi
+SINT-002,contract_date_notice,preavviso_recesso_fornitore,ASSENTE,,,ASSENTE
+SINT-002,contract_date_notice,assistenza_uscita,"sì, 12 mesi",Contratto di Appalto di Servizi Consulenze Immaginarie SpA.pdf,6,assistenza alla Banca per la migrazione dei servizi per un periodo di 12 mesi
+SINT-003,corporate_parties,istituzione_notificante,Banca Esempio S.p.A.,Notifica BCE - bozza.pdf,1,Banca Esempio S.p.A.
+SINT-003,corporate_parties,entita_firmataria,"Banca Esempio S.p.A., Committente",Contratto di Appalto di Servizi Software Esemplare Srl.pdf,1,"Banca Esempio S.p.A., con sede legale in Via Immaginaria 10, 20121 Milano"
+SINT-003,corporate_parties,entita_coperte,Banca Esempio S.p.A.; Esempio Factoring S.p.A.,Notifica BCE - bozza.pdf,1,Banca Esempio S.p.A.; Esempio Factoring S.p.A.
+SINT-003,corporate_parties,fornitore_denominazione,Software Esemplare S.r.l.,Contratto di Appalto di Servizi Software Esemplare Srl.pdf,1,"Software Esemplare S.r.l., con sede legale in"
+SINT-003,corporate_parties,fornitore_denominazione,Software Esemplare S.r.l.,Notifica BCE - bozza.pdf,1,Software Esemplare S.r.l.
+SINT-003,corporate_parties,fornitore_sede,"Piazza Fittizia 8, 00100 Roma, Italia",Contratto di Appalto di Servizi Software Esemplare Srl.pdf,1,"con sede legale in Piazza Fittizia 8, 00100 Roma, Italia"
+SINT-003,corporate_parties,fornitore_identificativi,P.IVA 34567890123,Contratto di Appalto di Servizi Software Esemplare Srl.pdf,1,partita IVA 34567890123
+SINT-003,corporate_parties,capogruppo_fornitore,ASSENTE,,,ASSENTE
+SINT-003,corporate_parties,autorita_competente_fornitore,ASSENTE,,,ASSENTE
+SINT-003,corporate_parties,relazione_intragruppo,esterno,Notifica BCE - bozza.pdf,1,Accordo infragruppo
+SINT-003,corporate_parties,organo_approvativo,"Consiglio di Amministrazione, delibera del 20/11/2026",Contratto di Appalto di Servizi Software Esemplare Srl.pdf,1,approvato dal Consiglio di Amministrazione della Banca con delibera del 20/11/2026
+SINT-003,corporate_parties,subfornitori,ASSENTE,,,ASSENTE
+SINT-003,regulatory_criticality,tipo_notifica_bce,ASSENTE,,,ASSENTE
+SINT-003,regulatory_criticality,funzione_critica_importante,No – confermata,Inherent Risk Questionnaire.pdf,1,Critical or Important Function (FEI)
+SINT-003,regulatory_criticality,funzione_critica_importante,No – confermata,Outsourcing Determination.pdf,1,Esito della determinazione
+SINT-003,regulatory_criticality,data_valutazione_criticita,ASSENTE,,,ASSENTE
+SINT-003,regulatory_criticality,motivi_criticita,Impatto limitato in caso di interruzione; servizio facilmente sostituibile.,Inherent Risk Questionnaire.pdf,1,Impatto limitato in caso di interruzione; servizio facilmente
+SINT-003,regulatory_criticality,servizio_non_core,Sì,Compliance Determination.pdf,1,non-core support service ai sensi dell'articolo 1(17)
+SINT-003,regulatory_criticality,time_critical,ASSENTE,,,ASSENTE
+SINT-003,regulatory_criticality,risk_rating,Basso,Control Assessment Questionnaire.pdf,1,Basso
+SINT-003,regulatory_criticality,sostituibilita_exit,ASSENTE,,,ASSENTE
+SINT-003,regulatory_criticality,obblighi_regolamentari,Sì,Contratto di Appalto di Servizi Software Esemplare Srl.pdf,8,"garantisce alle autorità di vigilanza pieni diritti di accesso, audit e ispezione"
+SINT-003,regulatory_criticality,obblighi_regolamentari,Sì,"All. N -Diritti di Accesso, di informazione e di audit.pdf",1,"consente alla Banca e alle autorità di vigilanza l'accesso ai locali, ai dati e ai sistemi"
+SINT-003,cloud_data_location,modello_servizio,PaaS,All. I -Nomina a responsabile del trattamento dei dati.pdf,1,erogato in modalità PaaS
+SINT-003,cloud_data_location,modello_deployment,public cloud condiviso,All. I -Nomina a responsabile del trattamento dei dati.pdf,1,su infrastruttura di public cloud condiviso
+SINT-003,cloud_data_location,localita_erogazione,Italia (Roma),Contratto di Appalto di Servizi Software Esemplare Srl.pdf,8,dalla sede operativa del Fornitore in Italia (Roma)
+SINT-003,cloud_data_location,localizzazione_dati,Primario: Germania (Francoforte),All. I -Nomina a responsabile del trattamento dei dati.pdf,1,La cloud region primaria è ubicata in Germania (Francoforte)
+SINT-003,cloud_data_location,localizzazione_dati,DR: Paesi Bassi,All. I -Nomina a responsabile del trattamento dei dati.pdf,1,il disaster recovery site è ubicato in Paesi Bassi
+SINT-003,cloud_data_location,categorie_dati,dati anagrafici dei dipendenti; dati di contatto dei fornitori,All. I -Nomina a responsabile del trattamento dei dati.pdf,1,dati anagrafici dei dipendenti
+SINT-003,cloud_data_location,categorie_dati,dati anagrafici dei dipendenti; dati di contatto dei fornitori,All. I -Nomina a responsabile del trattamento dei dati.pdf,1,dati di contatto dei fornitori
+SINT-003,cloud_data_location,trasferimento_internazionale,sì,All. I -Nomina a responsabile del trattamento dei dati.pdf,2,È previsto il trasferimento di Dati Personali verso gli Stati Uniti
+SINT-003,cloud_data_location,accesso_remoto,sì,Contratto di Appalto di Servizi Software Esemplare Srl.pdf,8,può accedere da remoto ai sistemi dagli Stati Uniti
+SINT-003,contacts,nome_cognome,ASSENTE,,,ASSENTE
+SINT-003,contacts,ruolo,ASSENTE,,,ASSENTE
+SINT-003,contacts,telefono,ASSENTE,,,ASSENTE
+SINT-003,contacts,email,ASSENTE,,,ASSENTE
+SINT-003,contacts,indirizzo,ASSENTE,,,ASSENTE
+SINT-003,contract_date_notice,riferimento_contrattuale,CTR-2027-1102,Contratto di Appalto di Servizi Software Esemplare Srl.pdf,1,CTR-2027-1102
+SINT-003,contract_date_notice,riferimento_contrattuale,CTR-2027-1102,All. C -Descrizione del Servizio e SLA.pdf,1,CTR-2027-1102
+SINT-003,contract_date_notice,engagement_id,ASSENTE,,,ASSENTE
+SINT-003,contract_date_notice,descrizione_servizio,licenza e manutenzione della piattaforma di gestione delle presenze,All. C -Descrizione del Servizio e SLA.pdf,1,Il Fornitore eroga in favore della Banca la licenza e manutenzione della piattaforma di gestione delle presenze
+SINT-003,contract_date_notice,funzione_esternalizzata,gestione amministrativa del personale,Contratto di Appalto di Servizi Software Esemplare Srl.pdf,3,La funzione esternalizzata è la gestione amministrativa del personale
+SINT-003,contract_date_notice,funzione_esternalizzata,gestione amministrativa del personale,All. C -Descrizione del Servizio e SLA.pdf,1,gestione amministrativa del personale
+SINT-003,contract_date_notice,data_prevista_firma,20/05/2027,Contratto di Appalto di Servizi Software Esemplare Srl.pdf,1,è prevista per il 20/05/2027
+SINT-003,contract_date_notice,data_stipula,ASSENTE,,,ASSENTE
+SINT-003,contract_date_notice,data_decorrenza,01/06/2027,Contratto di Appalto di Servizi Software Esemplare Srl.pdf,6,Il Contratto decorre dal 01/06/2027
+SINT-003,contract_date_notice,durata,12 mesi,Contratto di Appalto di Servizi Software Esemplare Srl.pdf,6,per una durata di 12 mesi
+SINT-003,contract_date_notice,data_scadenza,31/05/2028,Contratto di Appalto di Servizi Software Esemplare Srl.pdf,6,scade il 31/05/2028
+SINT-003,contract_date_notice,rinnovo,no,Contratto di Appalto di Servizi Software Esemplare Srl.pdf,6,È escluso il rinnovo tacito
+SINT-003,contract_date_notice,durata_rinnovo,ASSENTE,,,ASSENTE
+SINT-003,contract_date_notice,data_prossimo_rinnovo,ASSENTE,,,ASSENTE
+SINT-003,contract_date_notice,proroga,ASSENTE,,,ASSENTE
+SINT-003,contract_date_notice,preavviso_disdetta_banca,ASSENTE,,,ASSENTE
+SINT-003,contract_date_notice,preavviso_disdetta_fornitore,ASSENTE,,,ASSENTE
+SINT-003,contract_date_notice,preavviso_recesso_banca,30 giorni,Contratto di Appalto di Servizi Software Esemplare Srl.pdf,6,La Banca può recedere in qualsiasi momento con un preavviso di 30 giorni
+SINT-003,contract_date_notice,preavviso_recesso_fornitore,90 giorni,Contratto di Appalto di Servizi Software Esemplare Srl.pdf,6,Il Fornitore può recedere con un preavviso di 90 giorni
+SINT-003,contract_date_notice,assistenza_uscita,ASSENTE,,,ASSENTE
