@@ -22,6 +22,7 @@ from core.indice import (
     vettori_di,
 )
 from core.input import ErroreInputPratica, analizza_pratica, valida_pratica
+from core.schemi import CodiceAvviso
 from core.storage import ArchivioLocale
 from core.tokenizzazione import tokenizza_query
 from tests.embedder_finto import EmbedderFinto
@@ -341,18 +342,35 @@ def test_due_salvataggi_sovrapposti_lasciano_un_indice_valido(
     secondo = indice_di(dati)
     originale = ArchivioLocale._attiva
     eseguito = []
+    esiti_secondo: list[bool] = []
 
     def attiva_con_sovrapposizione(self: ArchivioLocale, base: Path, versione: str) -> None:
         if not eseguito:
             eseguito.append(True)
-            self.salva(secondo)  # il secondo salvataggio finisce prima che il primo attivi
+            # il secondo salvataggio finisce prima che il primo attivi
+            esiti_secondo.append(self.salva(secondo))
         originale(self, base, versione)
 
     monkeypatch.setattr(ArchivioLocale, "_attiva", attiva_con_sovrapposizione)
-    archivio.salva(primo)
+    assert archivio.salva(primo) is False  # superato dal secondo: non attiva la sua versione
+    assert esiti_secondo == [True]  # il secondo è diventato attivo
     caricato = archivio.carica("CASO_SINTETICO_001")
     assert len(caricato.chunk) == 1  # vince il salvataggio iniziato per ultimo
     assert archivio.esiste("CASO_SINTETICO_001")
+    cartelle = list((archivio._cartella("CASO_SINTETICO_001") / "versioni").iterdir())
+    assert len(cartelle) == 1  # la cartella del salvataggio superato è stata tolta
+
+
+class _ArchivioSuperato:
+    """Archivio finto il cui salvataggio viene sempre superato."""
+
+    def salva(self, indice: IndicePratica) -> bool:
+        return False
+
+
+def test_indicizzazione_superata_segnala_indice_sostituito(dati: dict[str, Any]) -> None:
+    risposta = indicizza_pratica(dati, EmbedderFinto(), _ArchivioSuperato())
+    assert CodiceAvviso.INDICE_SOSTITUITO in [avviso.codice for avviso in risposta.avvisi]
 
 
 def test_versione_attivata_ma_sparita_ripiega_sulla_piu_recente(

@@ -573,7 +573,7 @@ sostituisce A30 e parte di A27-A28). Algoritmo in [sezione 5.3](#53-telefoni-reg
 `indicizza_pratica(dati: object, embedder: Embedder, archivio: Archivio, cfg: ConfigIndice = CONFIG_INDICE, contatore: ContatoreToken | None = None) -> RispostaIndice`
 : Operazione completa di POST /index: `analizza_pratica` (se `dati` non è già `PraticaInput`;
   solleva `ErroreInputPratica`), `valida_pratica`, `costruisci_indice`, `archivio.salva` (sostituisce
-  l'indice precedente, A10), risposta con conteggi, nome del modello e avvisi di input + chunking.
+  l'indice precedente, A10), risposta con conteggi, nome del modello e avvisi di input + chunking. Se `salva` restituisce `False` (versione superata da un salvataggio iniziato dopo), l'avviso `indice_sostituito` si aggiunge in coda; i conteggi descrivono l'indice scartato, non quello attivo.
 
 `verifica_compatibilita(indice, embedder) -> None`
 : Solleva `ModelloIncompatibile("indice costruito con un altro modello di embedding: reindicizzare la pratica")`
@@ -598,7 +598,7 @@ Persistenza degli indici. Formato e concorrenza in [sezione 5.6](#56-formato-di-
 
 | Metodo | Comportamento | Errori |
 | --- | --- | --- |
-| `salva(indice)` | scrive una versione nuova, la attiva con il manifest se è la più recente, toglie le versioni più vecchie dell'attiva | eccezioni di I/O propagate |
+| `salva(indice) -> bool` | scrive una versione nuova, la attiva con il manifest se è la più recente, toglie le versioni più vecchie dell'attiva; restituisce `False` se la versione non è diventata attiva | eccezioni di I/O propagate |
 | `carica(case_id) -> IndicePratica` | legge una sola versione; se sparisce durante la lettura riprova (fino a `tentativi_lettura` = 3) | `IndiceNonDisponibile` |
 | `esiste(case_id) -> bool` | vero se esiste e non è scaduto (uno scaduto viene cancellato) | nessuno |
 | `elimina(case_id)` | `shutil.rmtree(..., ignore_errors=True)` | nessuno |
@@ -1451,7 +1451,9 @@ ricostruisce dai token al caricamento.
    versione attiva più recente ("vince l'ultimo iniziato");
 3. se nel frattempo la propria versione è stata tolta da un salvataggio più recente, il manifest
    viene puntato alla versione completa più recente;
-4. toglie le versioni più vecchie di quella attiva (le più recenti sono salvataggi in corso).
+4. toglie le versioni più vecchie di quella attiva (le più recenti sono salvataggi in corso); la cartella della versione superata viene tolta così.
+
+`salva` restituisce `True` se la versione è diventata attiva, `False` altrimenti.
 
 **Caricamento** (`carica`): legge il manifest una volta, valida `meta.json` (pydantic, data con
 fuso), controlla caseId e versione di formato, controlla la scadenza, poi legge chunk, token e
@@ -1556,7 +1558,7 @@ sola pagina presente):
 }
 ```
 
-Messaggi fissi degli avvisi di input e chunking:
+Messaggi fissi degli avvisi di input, chunking e indicizzazione:
 
 | Codice | Messaggio |
 | --- | --- |
@@ -1573,6 +1575,7 @@ Messaggi fissi degli avvisi di input e chunking:
 | `documento_senza_chunk` | "Il documento non ha testo indicizzabile" |
 | `paragrafo_diviso_per_frasi` | "Paragrafo oltre il massimo diviso per frasi" |
 | `blocco_oltre_massimo` | "Blocco indivisibile oltre il massimo di token" |
+| `indice_sostituito` | "Indice non attivato: un'altra indicizzazione della pratica lo ha superato; la ricerca usa quella attiva" (POST /index, quando il salvataggio viene superato) |
 
 ### 6.3 POST /search: richiesta
 
@@ -1718,9 +1721,9 @@ non conta (B27). La pagina del gold non è usata nel confronto.
 5. coseni giusti/sbagliati: candidati (gruppo, posizione) giusti o no per quella famiglia, per tarare tau;
 6. `restituiti` = unione delle posizioni passate (dopo la deduplica).
 
-`EsitoCampo(set_id, famiglia, campo, trovato, coseno_giusto)`.
+`EsitoCampo(set_id, famiglia, campo, trovato, coseno_giusto, estratto_nell_indice=True)`; `estratto_nell_indice` è falso se nessuna riga del campo ha l'estratto in un chunk.
 `Riepilogo(campi, trovati, recall_per_famiglia, chunk_restituiti, token_restituiti, coseni_giusti,
-coseni_sbagliati)` con proprietà `recall`. `riepiloga(...)` aggrega più pratiche (medie per pratica
+coseni_sbagliati, campi_senza_estratto_nell_indice=0)` con proprietà `recall`. `riepiloga(...)` aggrega più pratiche (medie per pratica
 o per caso).
 
 Metriche della specifica sez. 10 implementate: recall per famiglia, distribuzione dei coseni dei
@@ -1865,10 +1868,10 @@ Per un solo file: `.venv\Scripts\python -m pytest -q tests/test_ricerca.py`.
 | `test_telefono.py` | 106 | indizio (prefisso o etichetta), numeri non validi, esteri, tratto con prefisso, più numeri dopo un indizio, P.IVA (A28), vicinanza con date e importi, parametri di configurazione, tempi lineari, revisione di A31 |
 | `test_bm25.py` | 11 | filtro sui termini prima del top-k (A2), parità per posizione, documenti vuoti, parametri |
 | `test_embedding.py` | 26 | `normalizza` (norma 1, valori estremi, righe nulle, forme e valori non validi), embedder finto, adattatore con modulo finto (configurazione, prompt, lista vuota, metodo non deprecato, revisione nel nome, float32, revisione non commit, tipo di dati non valido), configurazione Granite |
-| `test_indice.py` | 45 | costruzione (allineamento chunk/token/vettori, una sola chiamata al modello, BM25 per documento, documenti senza testo, pratica senza chunk, compatibilità, determinismo), `indicizza_pratica`, archivio locale (salvataggio e caricamento identici, nessun pickle, caseId fuori dal percorso, sostituzione, danni), scadenza A11 con orologio finto, operazioni sovrapposte simulate, metadati danneggiati |
+| `test_indice.py` | 46 | costruzione (allineamento chunk/token/vettori, una sola chiamata al modello, BM25 per documento, documenti senza testo, pratica senza chunk, compatibilità, determinismo), `indicizza_pratica`, archivio locale (salvataggio e caricamento identici, nessun pickle, caseId fuori dal percorso, sostituzione, danni), scadenza A11 con orologio finto, operazioni sovrapposte simulate, metadati danneggiati |
 | `test_famiglie.py` | 31 | file del progetto valido, file non valido o mancante, tipi attesi puliti, hash (ordine e spazi), sottoinsieme, gruppo sconosciuto o duplicato, query diverse, avvisi senza testo delle query, `pulisci_tipo`, `e_tipo_atteso`, parametri A32 |
 | `test_ricerca.py` | 37 | tau (anche sul primo del top-k, uguaglianza), top-k per documento e parità, unione e varianti di canale, tau su BM25 e variante esente (A1), filtro BM25 (A2), preferenza per tipo e mai esclusione, A9, deduplica, coseno massimo, ordine, modalità non valida, query vuote o di soli token di tipo, `cerca` in "form" e "domanda" (A14), determinismo, registrazione della ricerca, pratica inesistente, modello diverso, una sola codifica delle query, `ConfigModalita` negativa |
-| `test_valutazione.py` | 24 | CSV del gold, `normalizza_testo`, impaginazione (pagine, intestazione, celle vuote, sillabazione), generatore deterministico e file aggiornati, pratiche senza avvisi, copertura dei campi, terza pratica senza governance, tipi attesi trovati, ogni estratto in un solo chunk, valutazione con embedder finto, `EmbedderConMemoria`, cache degli indici, metriche su un indice minimo |
+| `test_valutazione.py` | 25 | CSV del gold, `normalizza_testo`, impaginazione (pagine, intestazione, celle vuote, sillabazione), generatore deterministico e file aggiornati, pratiche senza avvisi, copertura dei campi, terza pratica senza governance, tipi attesi trovati, ogni estratto in un solo chunk, valutazione con embedder finto, `EmbedderConMemoria`, cache degli indici, metriche su un indice minimo |
 
 (I numeri sono i test raccolti da pytest, compresi i casi di `parametrize`.)
 
@@ -1891,7 +1894,9 @@ Per un solo file: `.venv\Scripts\python -m pytest -q tests/test_ricerca.py`.
 - Modello reale provato solo su dati sintetici e su un PC; i tempi nell'ambiente definitivo vanno misurati.
 - Coseni di Granite compressi: tau fissa fragile (sezione 7.6).
 - Archivio locale: con salvataggi sovrapposti della stessa pratica vince quello iniziato per
-  ultimo; resta una finestra di microsecondi tra controllo e scrittura del manifest.
+  ultimo; resta una finestra di microsecondi tra controllo e scrittura del manifest, in cui un
+  salvataggio più vecchio può sovrascrivere uno più nuovo e l'avviso `indice_sostituito` può essere
+  errato (rimedio: scrittura condizionale, Fase 6).
 - Il gold sintetico è ottimista; i documenti sul rischio hanno nomi di tipo inventati.
 
 ### 9.2 Rimandato alla Fase 7

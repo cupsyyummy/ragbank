@@ -316,10 +316,14 @@ CODICI_RICERCA = {
     CodiceAvviso.FAMIGLIE_MANCANTI,
     CodiceAvviso.QUERY_DIVERSE,
 }
+# Avviso di /index quando il salvataggio viene superato: coperto da tests/test_indice.py
+CODICI_INDICIZZAZIONE = {CodiceAvviso.INDICE_SOSTITUITO}
 
 
 def test_scenari_coprono_tutti_i_codici() -> None:
-    assert set(SCENARI_AVVISI) == set(CodiceAvviso) - CODICI_CHUNKING - CODICI_RICERCA
+    assert set(SCENARI_AVVISI) == (
+        set(CodiceAvviso) - CODICI_CHUNKING - CODICI_RICERCA - CODICI_INDICIZZAZIONE
+    )
 
 
 @pytest.mark.parametrize("codice", list(SCENARI_AVVISI))

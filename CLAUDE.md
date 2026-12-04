@@ -16,7 +16,7 @@
 - Configurazioni per modalità ("form", "domanda") in un dizionario CONFIG, non if/else sparsi.
 - Una sola chiamata di ricerca per tutte le famiglie; output deduplicato per chunk.
 - Lingua dei documenti: italiano.
-- Filtro tau anche sui candidati BM25 (decisione A1); la variante `tau_su_bm25` resta disattivata.
+- Filtro tau anche sui candidati BM25 (decisione A1). Il flag `tau_su_bm25` è True: tau vale anche per BM25; l'esenzione dal filtro per i candidati BM25 è disattivata.
 - Modello di embedding: `ibm-granite/granite-embedding-311m-multilingual-r2`, fissato alla revisione
   `44399559930365213510b1ee2eb15ded83374f0e` (A23). Le altre decisioni sono in `docs/piano.md`.
 Se pensi che una decisione sia sbagliata, spiegalo e chiedi: non cambiarla di tua iniziativa.

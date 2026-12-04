@@ -190,8 +190,8 @@ anche con PyTorch bloccato.
 
 ## Da fare nelle prossime fasi
 - Fase 7: completare le metriche della specifica sez. 10 (recall per documento, token per
-  famiglia, indicatori dei campi ASSENTE di A13), contare gli estratti del gold non localizzati in
-  nessun chunk, valutare il confronto per parole intere per gli estratti brevi ("Alto", "Medio");
+  famiglia, indicatori dei campi ASSENTE di A13); il conteggio dei campi con estratto assente dall'indice
+  è già in `campi_senza_estratto_nell_indice`; valutare il confronto per parole intere per gli estratti brevi ("Alto", "Medio");
   ritarare `CONFIG` sul gold reale; se la separazione dei coseni resta stretta, proporre
   alternative al filtro tau fisso (A24).
 - Fase 6: valutare un limite di lunghezza dei nomi di gruppo riportati negli avvisi B20.

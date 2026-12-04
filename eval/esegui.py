@@ -146,7 +146,10 @@ def valuta_domande(
             indice, gruppi, embedder, catalogo, cfg, documenti=_preparati(indice)
         )
         e, g, s, restituiti = valuta_pratica(indice, righe, candidati)
-        esiti.extend(EsitoCampo(x.set_id, caso.famiglia, x.campo, x.trovato, x.coseno_giusto) for x in e)
+        esiti.extend(
+            EsitoCampo(x.set_id, caso.famiglia, x.campo, x.trovato, x.coseno_giusto, x.estratto_nell_indice)
+            for x in e
+        )
         giusti.extend(g)
         sbagliati.extend(s)
         chunk.append(len(restituiti))

@@ -12,7 +12,14 @@ from core.chunking import ContatoreToken, crea_chunk
 from core.config import CONFIG_INDICE, ConfigBM25, ConfigIndice
 from core.embedding import Embedder, Matrice, normalizza
 from core.input import analizza_pratica, valida_pratica
-from core.schemi import Avviso, Chunk, PraticaInput, PraticaNormalizzata, RispostaIndice
+from core.schemi import (
+    Avviso,
+    Chunk,
+    CodiceAvviso,
+    PraticaInput,
+    PraticaNormalizzata,
+    RispostaIndice,
+)
 from core.tokenizzazione import tokenizza
 
 
@@ -49,8 +56,8 @@ class RisultatoIndicizzazione:
 class Archivio(Protocol):
     """Parte dell'archivio usata dall'indicizzazione."""
 
-    def salva(self, indice: IndicePratica) -> None:
-        """Salva l'indice sostituendo quello precedente."""
+    def salva(self, indice: IndicePratica) -> bool:
+        """Salva l'indice sostituendo quello precedente; False se un salvataggio più recente lo supera."""
         ...
 
 
@@ -94,13 +101,22 @@ def indicizza_pratica(
     pratica = dati if isinstance(dati, PraticaInput) else analizza_pratica(dati)
     normalizzata, avvisi_input = valida_pratica(pratica, cfg.input)
     risultato = costruisci_indice(normalizzata, embedder, cfg, contatore)
-    archivio.salva(risultato.indice)
+    attivata = archivio.salva(risultato.indice)
+    avvisi = [*avvisi_input, *risultato.avvisi]
+    if not attivata:
+        avvisi.append(
+            Avviso(
+                codice=CodiceAvviso.INDICE_SOSTITUITO,
+                messaggio="Indice non attivato: un'altra indicizzazione della pratica lo ha superato; la ricerca usa quella attiva",
+                documentId=None,
+            )
+        )
     return RispostaIndice(
         index_id=normalizzata.caseId,
         documenti=len(normalizzata.documenti),
         chunk=len(risultato.indice.chunk),
         modello_embedding=risultato.indice.modello,
-        avvisi=[*avvisi_input, *risultato.avvisi],
+        avvisi=avvisi,
     )
 
 

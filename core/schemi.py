@@ -119,6 +119,7 @@ class CodiceAvviso(StrEnum):
     COORDINATE_ANOMALE = "coordinate_anomale"
     TESTO_NON_VALIDO = "testo_non_valido"
     DOCUMENTO_SENZA_CHUNK = "documento_senza_chunk"
+    INDICE_SOSTITUITO = "indice_sostituito"
     PARAGRAFO_DIVISO_PER_FRASI = "paragrafo_diviso_per_frasi"
     BLOCCO_OLTRE_MASSIMO = "blocco_oltre_massimo"
     # Ricerca (Fase 5, B20): perché le query di "form" non risultano ufficiali

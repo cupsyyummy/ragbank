@@ -248,6 +248,13 @@ def test_estratto_in_documento_sbagliato_non_conta() -> None:
     assert chunk_con_estratto(_indice_minimo(), riga) == {0}  # il chunk di b.pdf non conta
 
 
+def test_estratto_assente_dall_indice_viene_contato() -> None:
+    gold = [RigaGold("CASO", "durata", "fantasma", "v", "a.pdf", "1", "questo testo non esiste")]
+    esiti, _, _, _ = valuta_pratica(_indice_minimo(), gold, [])
+    assert [e.estratto_nell_indice for e in esiti] == [False]
+    assert riepiloga(esiti, [], [], [1], [1]).campi_senza_estratto_nell_indice == 1
+
+
 def test_riepiloga() -> None:
     esiti = [EsitoCampo("S", "f", "a", True, 0.9), EsitoCampo("S", "f", "b", False, None),
              EsitoCampo("S", "g", "c", True, 0.8)]

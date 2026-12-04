@@ -6,12 +6,16 @@ Formato di una pratica, in una cartella con nome derivato dal caseId:
   versioni/<id>/meta.json  caseId, modello, dimensione, versione_formato, creato_il
   versioni/<id>/chunks.jsonl, tokens.jsonl, embeddings.npy
 Le versioni hanno nomi ordinati nel tempo. Operazioni sovrapposte sulla stessa pratica:
-  - due salvataggi: vince l'ultimo manifest scritto; nessuno cancella versioni più recenti
-    della propria, quindi l'indice attivo resta sempre leggibile;
+  - due salvataggi: vince l'ultimo iniziato (il nome della versione viene dall'ora di inizio);
+    il salvataggio superato non attiva la sua versione e `salva` restituisce False; nessuno
+    cancella versioni più recenti della propria, quindi l'indice attivo resta sempre leggibile;
   - lettura durante un salvataggio: si legge il manifest una volta sola e, se la versione
     sparisce, si riprova sulla nuova;
   - scadenza durante un salvataggio: si cancella solo se il manifest punta ancora alla
     versione giudicata scaduta.
+  - finestra residua: tra il controllo di `_attiva` e la scrittura del manifest un salvataggio più
+    vecchio può sovrascrivere uno più nuovo. Il manifest resta leggibile, ma l'avviso al salvataggio
+    sovrascritto può risultare errato. Rimedio: scrittura condizionale, da fare in Fase 6.
 Nessun pickle: i file restano leggibili e sicuri anche su uno storage remoto.
 """
 
@@ -70,8 +74,8 @@ class _Meta(BaseModel):
 class ArchivioIndici(Protocol):
     """Salvataggio e caricamento degli indici di pratica, con scadenza."""
 
-    def salva(self, indice: IndicePratica) -> None:
-        """Salva l'indice sostituendo in modo atomico quello precedente."""
+    def salva(self, indice: IndicePratica) -> bool:
+        """Salva l'indice sostituendo in modo atomico quello precedente; False se superato."""
         ...
 
     def carica(self, case_id: str) -> IndicePratica:
@@ -107,12 +111,18 @@ class ArchivioLocale:
 
     # ------------------------------------------------------------ scrittura
 
-    def salva(self, indice: IndicePratica) -> None:
-        """Scrive una versione nuova, la attiva con il manifest e toglie solo le più vecchie."""
+    def salva(self, indice: IndicePratica) -> bool:
+        """Scrive una versione nuova, la attiva con il manifest e toglie solo le più vecchie.
+
+        Restituisce False se la versione non è diventata attiva perché un salvataggio iniziato
+        dopo l'ha superata: in quel caso la sua cartella viene tolta.
+        """
         base = self._cartella(indice.caseId)
         versione = _scrivi_versione(base, indice, self._meta(indice))
         self._attiva(base, versione)
+        attivata = _leggi_manifest_o_none(base) == versione
         _togli_versioni_precedenti(base, versione)
+        return attivata
 
     def elimina(self, case_id: str) -> None:
         """Cancella l'indice, se esiste."""

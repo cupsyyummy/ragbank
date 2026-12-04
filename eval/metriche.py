@@ -32,6 +32,8 @@ class EsitoCampo:
     campo: str
     trovato: bool
     coseno_giusto: float | None  # tra tutti i candidati, anche scartati da tau
+    # False se nessuna riga del campo ha il suo estratto in un chunk: errore nel gold o nel testo
+    estratto_nell_indice: bool = True
 
 
 @dataclass(frozen=True)
@@ -45,6 +47,7 @@ class Riepilogo:
     token_restituiti: float  # media per pratica
     coseni_giusti: tuple[float, ...]
     coseni_sbagliati: tuple[float, ...]
+    campi_senza_estratto_nell_indice: int = 0  # campi il cui estratto non compare in nessun chunk
 
     @property
     def recall(self) -> float:
@@ -89,6 +92,7 @@ def valuta_pratica(
                 (coseni[(famiglia, p)] for posizioni in elenco for p in posizioni if (famiglia, p) in coseni),
                 default=None,
             ),
+            estratto_nell_indice=any(posizioni for posizioni in elenco),
         )
         for (famiglia, campo), elenco in righe_per_campo.items()
     ]
@@ -119,4 +123,5 @@ def riepiloga(
         token_restituiti=sum(token_per_pratica) / pratiche,
         coseni_giusti=tuple(sorted(coseni_giusti)),
         coseni_sbagliati=tuple(sorted(coseni_sbagliati)),
+        campi_senza_estratto_nell_indice=sum(1 for e in elenco if not e.estratto_nell_indice),
     )
