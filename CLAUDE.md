@@ -16,13 +16,26 @@
 - Configurazioni per modalità ("form", "domanda") in un dizionario CONFIG, non if/else sparsi.
 - Una sola chiamata di ricerca per tutte le famiglie; output deduplicato per chunk.
 - Lingua dei documenti: italiano.
+- Filtro tau anche sui candidati BM25 (decisione A1); la variante `tau_su_bm25` resta disattivata.
+- Modello di embedding: `ibm-granite/granite-embedding-311m-multilingual-r2`, fissato alla revisione
+  `44399559930365213510b1ee2eb15ded83374f0e` (A23). Le altre decisioni sono in `docs/piano.md`.
 Se pensi che una decisione sia sbagliata, spiegalo e chiedi: non cambiarla di tua iniziativa.
 
 ## Architettura
 - `core/`: logica pura (input, chunking, tokenizzazione, indice, ricerca). Nessuna dipendenza da Azure.
-- `api/`: adattatore HTTP (Azure Functions), sottile, chiama solo `core/`.
+- `api/`: adattatore HTTP (Azure Functions), sottile, chiama solo `core/`. Non ancora creata: è la Fase 6.
 - `eval/`: valutazione su gold set.
 - Il modello di embedding è dietro un'interfaccia: deve essere sostituibile e falsificabile nei test.
+
+## Repository e Git
+- La cartella di questo progetto è un repository git a sé, separato da `C:/Users/table/Desktop/python`.
+- Remote `origin`: `https://github.com/cupsyyummy/ragbank.git`, branch `main`.
+- Commit e push solo su richiesta esplicita dell'utente.
+
+## Ambiente e test
+- Test: `pytest` dal `.venv`.
+- Eval con il modello Granite: impostare `HF_HUB_OFFLINE=1`, altrimenti Hugging Face controlla la
+  cache online e stampa l'avviso "unauthenticated requests".
 
 ## Stile e qualità
 - Python 3.11+, type hints ovunque, dataclass o pydantic per gli schemi.
