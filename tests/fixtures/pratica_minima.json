@@ -2,7 +2,7 @@
   "caseID": "CASO_SINTETICO_001",
   "documents": [
     {
-      "documentId": "DOC1",
+      "documentID": "DOC1",
       "documentName": "contratto_sintetico.pdf",
       "documentType": "contratto",
       "pageCount": 2,
@@ -28,7 +28,7 @@
       ]
     },
     {
-      "documentId": "DOC2",
+      "documentID": "DOC2",
       "documentName": "dichiarazione_sintetica.pdf",
       "documentType": "",
       "pageCount": 1,

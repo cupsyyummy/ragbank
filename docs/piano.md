@@ -139,7 +139,7 @@ chiamano solo `indicizza_pratica` e `cerca`.
 ```text
 LineaOCR        text, top, left, width, height     (coordinate 0-1)
 PaginaInput     pageNumber, pageText, lines[]
-DocumentoInput  documentId, documentName, documentType = "", pageCount, pages[]
+DocumentoInput  documentID, documentName, documentType = "", pageCount, pages[]
 PraticaInput    caseID, documents[] (almeno 1)
 ```
 
@@ -148,19 +148,19 @@ Un JSON strutturalmente non valido produce errore. Le incoerenze di contenuto (s
 **Avviso**, senza testo dei documenti:
 
 ```text
-Avviso  codice, messaggio, documentId?, pageNumber?
+Avviso  codice, messaggio, documentID?, pageNumber?
 ```
 
 **Chunk** (metadati della specifica sez. 5, più i campi interni):
 
 ```text
-Chunk  caseID, documentId, documentName, documentType, chunk_id, posizione,
+Chunk  caseID, documentID, documentName, documentType, chunk_id, posizione,
        pageIds[], pagine[inizio, fine], sezione, percorso, parte?, testo,
        testo_indicizzato, layout
 ```
 
-- `chunk_id` = `{documentId}#{posizione:04d}`
-- `pageIds` = `{documentId}_P{pageNumber}`
+- `chunk_id` = `{documentID}#{posizione:04d}`
+- `pageIds` = `{documentID}_P{pageNumber}`
 
 **Risposta di `POST /index`** (la specifica non la definisce):
 
@@ -183,9 +183,9 @@ RispostaRicerca  index_id, modalita, query_ufficiali, avvisi[], chunk[]
 ```text
 RigaNormalizzata       testo, top?, left?, width?, height?, pagina
 PaginaNormalizzata     pageNumber, pageId, righe[], ha_coordinate
-DocumentoNormalizzato  documentId, documentName, documentType, pagine[] (ordinate)
+DocumentoNormalizzato  documentID, documentName, documentType, pagine[] (ordinate)
 PraticaNormalizzata    caseID, documenti[]
-Candidato              gruppo, indice_query, documentId, posizione, chunk_id, coseno, canali[],
+Candidato              gruppo, indice_query, documentID, posizione, chunk_id, coseno, canali[],
                        tipo_atteso, tau_applicata, passa
 IndicePratica          caseID, modello, dimensione, creato_il, ultima_ricerca?, chunk[], embeddings, token_per_chunk[]
 RisultatoIndicizzazione indice, avvisi[]
@@ -311,7 +311,7 @@ serve una descrizione della struttura, **senza dati reali**.
 applicarla se `gruppi[].nome` è una famiglia nota, altrimenti nessuna preferenza.
 
 **A10. Contenuto di ogni `POST /index`.** Proposta: il payload contiene sempre l'intera pratica e
-sostituisce l'indice in modo atomico. Se esistono invii parziali, serve l'aggiornamento per `documentId`,
+sostituisce l'indice in modo atomico. Se esistono invii parziali, serve l'aggiornamento per `documentID`,
 altrimenti i documenti non reinviati sparirebbero dalla ricerca.
 
 **A11. Conservazione degli indici.** Contengono il testo delle pratiche. Decisione: 30 minuti
@@ -366,7 +366,7 @@ possono finire in chunk diversi. Proposta: agganciare alle caselle la riga breve
 | --- | --- | --- |
 | B1 | Fonte quando `pageText` e `lines` divergono | `lines`; se vuote si usa `pageText` senza coordinate, con avviso |
 | B2 | `pageNumber` duplicato | si tiene la prima pagina, con avviso |
-| B3 | `documentId` duplicato nella pratica | errore di input: renderebbe ambigui i `chunk_id` |
+| B3 | `documentID` duplicato nella pratica | errore di input: renderebbe ambigui i `chunk_id` |
 | B4 | Coerenza `pageText`/`lines` | confronto dopo normalizzazione di spazi e a capo; differenza = avviso |
 | B5 | Ordine delle righe nella pagina | quello dell'OCR; riordinare per coordinate romperebbe le colonne |
 | B6 | Intestazioni con una sola pagina | rimozione solo per pattern certi; la sola posizione non basta |
@@ -382,7 +382,7 @@ possono finire in chunk diversi. Proposta: agganciare alle caselle la riga breve
 | B16 | Numeri ambigui | precedenza: date, percentuali, importi; "3,5%" dà solo `__percentuale__`; 11 cifre isolate solo `__piva__` (A15) |
 | B17 | `coseno` in output | massimo tra le query che hanno selezionato il chunk |
 | B18 | `trovato_da` | unione dei canali tra le query in cui il chunk ha superato tau |
-| B19 | Ordinamento | chunk per `documentName`, `documentId`, `posizione`; top-k a parità per posizione; `gruppi`, `trovato_da` e `avvisi` in ordine stabile |
+| B19 | Ordinamento | chunk per `documentName`, `documentID`, `posizione`; top-k a parità per posizione; `gruppi`, `trovato_da` e `avvisi` in ordine stabile |
 | B20 | Hash delle query | SHA-256 globale di JSON canonico; ignora l'ordine di gruppi e query, normalizza gli spazi; sottoinsieme, gruppo sconosciuto o nome duplicato = `false` con avviso specifico |
 | B21 | Coordinate fuori da 0-1 | accettate con avviso; la riga resta, ma non viene usata per la posizione |
 | B22 | `documentType` vuoto | nessuna preferenza, il documento resta sempre cercato |

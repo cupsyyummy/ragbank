@@ -52,7 +52,7 @@ def test_pratica_valida_senza_avvisi(dati: dict[str, Any]) -> None:
     pratica, avvisi = normalizza(dati)
     assert avvisi == []
     assert pratica.caseID == "CASO_SINTETICO_001"
-    assert [documento.documentId for documento in pratica.documenti] == ["DOC1", "DOC2"]
+    assert [documento.documentID for documento in pratica.documenti] == ["DOC1", "DOC2"]
     pagina = pratica.documenti[0].pagine[1]
     assert pagina.pageId == "DOC1_P2"
     assert pagina.ha_coordinate is True
@@ -245,7 +245,7 @@ def test_intervallo_coordinate_configurabile(dati: dict[str, Any]) -> None:
         (lambda d: d.update(caseID="  "), "caseID"),
         (lambda d: d.update(caseID=7), "caseID"),
         (lambda d: d.update(documents=[]), "documents"),
-        (lambda d: d["documents"][0].update(documentId=""), "documents.0.documentId"),
+        (lambda d: d["documents"][0].update(documentID=""), "documents.0.documentID"),
         (lambda d: d["documents"][0].pop("documentName"), "documents.0.documentName"),
         (lambda d: d["documents"][0].update(pageCount=-1), "documents.0.pageCount"),
         (lambda d: d["documents"][0].update(pageCount="2"), "documents.0.pageCount"),
@@ -271,7 +271,7 @@ def test_radice_non_valida(valore: object) -> None:
 
 
 def test_document_id_duplicato(dati: dict[str, Any]) -> None:
-    dati["documents"][1]["documentId"] = "DOC1"
+    dati["documents"][1]["documentID"] = "DOC1"
     assert campi_errore(dati) == {"pratica": "documento_duplicato"}
 
 
@@ -364,8 +364,8 @@ def test_repr_e_str_non_espongono_testo(dati: dict[str, Any]) -> None:
 
 
 def test_identificativo_con_surrogato_rifiutato(dati: dict[str, Any]) -> None:
-    dati["documents"][0]["documentId"] = "DOC\ud800"
-    assert campi_errore(dati) == {"documents.0.documentId": "identificativo_non_valido"}
+    dati["documents"][0]["documentID"] = "DOC\ud800"
+    assert campi_errore(dati) == {"documents.0.documentID": "identificativo_non_valido"}
 
 
 def test_surrogati_nel_testo_sostituiti(dati: dict[str, Any]) -> None:

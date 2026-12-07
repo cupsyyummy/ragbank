@@ -2,7 +2,7 @@
  "caseID": "SINT-001",
  "documents": [
   {
-   "documentId": "SINT-001-DOC01",
+   "documentID": "SINT-001-DOC01",
    "documentName": "Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf",
    "documentType": "Contratto di Appalto di Servizi Servizi Digitali Esempio Srl.pdf",
    "pageCount": 19,
@@ -3694,7 +3694,7 @@
    ]
   },
   {
-   "documentId": "SINT-001-DOC02",
+   "documentID": "SINT-001-DOC02",
    "documentName": "All. A - Condizioni generali appalto di servizi.pdf",
    "documentType": "All. A - Condizioni generali appalto di servizi.pdf",
    "pageCount": 13,
@@ -6356,7 +6356,7 @@
    ]
   },
   {
-   "documentId": "SINT-001-DOC03",
+   "documentID": "SINT-001-DOC03",
    "documentName": "All. B - Descrizione del Servizio e SLA.pdf",
    "documentType": "All. B - Descrizione del Servizio e SLA.pdf",
    "pageCount": 12,
@@ -8641,7 +8641,7 @@
    ]
   },
   {
-   "documentId": "SINT-001-DOC04",
+   "documentID": "SINT-001-DOC04",
    "documentName": "All. E - Elenco società del Gruppo Esempio e delle beneficiarie.pdf",
    "documentType": "All. E - Elenco società del Gruppo Esempio e delle beneficiarie.pdf",
    "pageCount": 1,
@@ -8830,7 +8830,7 @@
    ]
   },
   {
-   "documentId": "SINT-001-DOC05",
+   "documentID": "SINT-001-DOC05",
    "documentName": "All. F - Polizze assicurative - dichiarazione di assicurazione 2026.pdf",
    "documentType": "All. F - Polizze assicurative - dichiarazione di assicurazione 2026.pdf",
    "pageCount": 1,
@@ -8921,7 +8921,7 @@
    ]
   },
   {
-   "documentId": "SINT-001-DOC06",
+   "documentID": "SINT-001-DOC06",
    "documentName": "All. F - Polizze assicurative - Dichiarazione di copertura 2026.pdf",
    "documentType": "All. F - Polizze assicurative - Dichiarazione di copertura 2026.pdf",
    "pageCount": 1,
@@ -9005,7 +9005,7 @@
    ]
   },
   {
-   "documentId": "SINT-001-DOC07",
+   "documentID": "SINT-001-DOC07",
    "documentName": "All. G - Informativa D.Lgs 81-08.pdf",
    "documentType": "All. G - Informativa D.Lgs 81-08.pdf",
    "pageCount": 3,
@@ -9570,7 +9570,7 @@
    ]
   },
   {
-   "documentId": "SINT-001-DOC08",
+   "documentID": "SINT-001-DOC08",
    "documentName": "All. H - Nomina a responsabile del trattamento dei dati.pdf",
    "documentType": "All. H - Nomina a responsabile del trattamento dei dati.pdf",
    "pageCount": 8,
@@ -11075,7 +11075,7 @@
    ]
   },
   {
-   "documentId": "SINT-001-DOC09",
+   "documentID": "SINT-001-DOC09",
    "documentName": "All. I - Elenco delle Policy Esempio applicabili al Fornitore.pdf",
    "documentType": "All. I - Elenco delle Policy Esempio applicabili al Fornitore.pdf",
    "pageCount": 1,
@@ -11180,7 +11180,7 @@
    ]
   },
   {
-   "documentId": "SINT-001-DOC10",
+   "documentID": "SINT-001-DOC10",
    "documentName": "All. M - Diritti di Accesso, di informazione e di audit.pdf",
    "documentType": "All. M - Diritti di Accesso, di informazione e di audit.pdf",
    "pageCount": 2,
@@ -11585,7 +11585,7 @@
    ]
   },
   {
-   "documentId": "SINT-001-DOC11",
+   "documentID": "SINT-001-DOC11",
    "documentName": "Inherent Risk Questionnaire.pdf",
    "documentType": "Inherent Risk Questionnaire.pdf",
    "pageCount": 2,
@@ -11927,7 +11927,7 @@
    ]
   },
   {
-   "documentId": "SINT-001-DOC12",
+   "documentID": "SINT-001-DOC12",
    "documentName": "Control Assessment Questionnaire.pdf",
    "documentType": "Control Assessment Questionnaire.pdf",
    "pageCount": 2,
@@ -12276,7 +12276,7 @@
    ]
   },
   {
-   "documentId": "SINT-001-DOC13",
+   "documentID": "SINT-001-DOC13",
    "documentName": "Outsourcing Determination.pdf",
    "documentType": "Outsourcing Determination.pdf",
    "pageCount": 2,
@@ -12527,7 +12527,7 @@
    ]
   },
   {
-   "documentId": "SINT-001-DOC14",
+   "documentID": "SINT-001-DOC14",
    "documentName": "Compliance Determination.pdf",
    "documentType": "Compliance Determination.pdf",
    "pageCount": 2,
@@ -12848,7 +12848,7 @@
    ]
   },
   {
-   "documentId": "SINT-001-DOC15",
+   "documentID": "SINT-001-DOC15",
    "documentName": "Notifica BCE - bozza.pdf",
    "documentType": "Notifica BCE - bozza.pdf",
    "pageCount": 3,
@@ -13308,7 +13308,7 @@
    ]
   },
   {
-   "documentId": "SINT-001-DOC16",
+   "documentID": "SINT-001-DOC16",
    "documentName": "All. L - Exit Plan.pdf",
    "documentType": "All. L - Exit Plan.pdf",
    "pageCount": 2,
@@ -13650,7 +13650,7 @@
    ]
   },
   {
-   "documentId": "SINT-001-DOC17",
+   "documentID": "SINT-001-DOC17",
    "documentName": "All. N - Oversight Governance.pdf",
    "documentType": "All. N - Oversight Governance.pdf",
    "pageCount": 3,

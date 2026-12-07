@@ -270,6 +270,15 @@ def test_indice_con_caseid_vecchio_dice_non_compatibile(
         ArchivioLocale(config_archivio(tmp_path), orologio).carica("CASO_SINTETICO_001")
 
 
+def test_indice_formato_2_con_documentid_dice_non_compatibile(
+    dati: dict[str, Any], tmp_path: Path, orologio: Orologio
+) -> None:
+    """Un indice di formato 2 (chunk con documentId) è segnalato come non compatibile, non come danneggiato."""
+    ArchivioLocale(config_archivio(tmp_path, versione_formato=2), orologio).salva(indice_di(dati))
+    with pytest.raises(IndiceNonDisponibile, match="non compatibile"):
+        ArchivioLocale(config_archivio(tmp_path), orologio).carica("CASO_SINTETICO_001")
+
+
 # ---------------------------------------------------------------- scadenza (decisione A11)
 
 

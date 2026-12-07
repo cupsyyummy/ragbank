@@ -66,7 +66,7 @@ def documento(
         "caseID": "CASO_SINTETICO",
         "documents": [
             {
-                "documentId": identificativo,
+                "documentID": identificativo,
                 "documentName": nome,
                 "documentType": tipo,
                 "pageCount": len(pagine),

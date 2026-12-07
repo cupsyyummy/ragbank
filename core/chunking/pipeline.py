@@ -41,7 +41,7 @@ def crea_chunk(
         _crea_chunk_singolo(documento, case_id, posizione, parte, radice, cfg)
         for posizione, parte in enumerate(parti)
     ]
-    return chunk, _avvisi(documento.documentId, codici)
+    return chunk, _avvisi(documento.documentID, codici)
 
 
 def _crea_chunk_singolo(
@@ -58,12 +58,12 @@ def _crea_chunk_singolo(
     testo = renderizza(parte.blocchi)
     return Chunk(
         caseID=case_id,
-        documentId=documento.documentId,
+        documentID=documento.documentID,
         documentName=documento.documentName,
         documentType=documento.documentType,
-        chunk_id=f"{documento.documentId}#{posizione:04d}",
+        chunk_id=f"{documento.documentID}#{posizione:04d}",
         posizione=posizione,
-        pageIds=tuple(f"{documento.documentId}_P{numero}" for numero in pagine),
+        pageIds=tuple(f"{documento.documentID}_P{numero}" for numero in pagine),
         pagine=(pagine[0], pagine[-1]),
         sezione=parte.sezione.titolo,
         percorso=percorso,
@@ -86,6 +86,6 @@ def _pagine_della_parte(parte: ParteChunk) -> list[int]:
 def _avvisi(document_id: str, codici: Sequence[CodiceAvviso]) -> list[Avviso]:
     """Crea gli avvisi del documento, senza testo."""
     return [
-        Avviso(codice=codice, messaggio=MESSAGGI[codice], documentId=document_id)
+        Avviso(codice=codice, messaggio=MESSAGGI[codice], documentID=document_id)
         for codice in codici
     ]

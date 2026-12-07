@@ -61,7 +61,7 @@ class Candidato:
 
     gruppo: str
     indice_query: int
-    documentId: str
+    documentID: str
     posizione: int  # posizione del chunk nell'indice della pratica
     chunk_id: str
     coseno: float
@@ -231,7 +231,7 @@ def _candidati_documento(
             Candidato(
                 gruppo=gruppo,
                 indice_query=indice_query,
-                documentId=documento_id,
+                documentID=documento_id,
                 posizione=posizione,
                 chunk_id=indice.chunk[posizione].chunk_id,
                 coseno=coseno,
@@ -305,8 +305,8 @@ def componi_risultato(
 
 
 def _chiave_ordine(chunk: Chunk) -> tuple[str, str, int]:
-    """Ordine dell'output: documentName, documentId, posizione (B19)."""
-    return chunk.documentName, chunk.documentId, chunk.posizione
+    """Ordine dell'output: documentName, documentID, posizione (B19)."""
+    return chunk.documentName, chunk.documentID, chunk.posizione
 
 
 def _chunk_trovato(

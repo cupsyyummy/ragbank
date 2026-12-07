@@ -75,7 +75,7 @@ class PaginaInput(_ModelloInput):
 class DocumentoInput(_ModelloInput):
     """Documento di una pratica."""
 
-    documentId: Identificativo
+    documentID: Identificativo
     documentName: StrictStr = Field(repr=False)
     documentType: StrictStr = ""
     pageCount: Annotated[StrictInt, Field(ge=0)]
@@ -96,11 +96,11 @@ class PraticaInput(_ModelloInput):
 
     @model_validator(mode="after")
     def _verifica_documenti_unici(self) -> "PraticaInput":
-        """Rifiuta i documentId duplicati, che renderebbero ambigui i chunk_id."""
-        identificativi = [documento.documentId for documento in self.documents]
+        """Rifiuta i documentID duplicati, che renderebbero ambigui i chunk_id."""
+        identificativi = [documento.documentID for documento in self.documents]
         if len(identificativi) != len(set(identificativi)):
             raise PydanticCustomError(
-                "documento_duplicato", "documentId duplicato nella pratica"
+                "documento_duplicato", "documentID duplicato nella pratica"
             )
         return self
 
@@ -137,7 +137,7 @@ class Avviso(BaseModel):
 
     codice: CodiceAvviso
     messaggio: str
-    documentId: str | None = None
+    documentID: str | None = None
     pageNumber: int | None = None
 
 
@@ -172,7 +172,7 @@ class PaginaNormalizzata:
 class DocumentoNormalizzato:
     """Documento validato, con pagine uniche in ordine crescente."""
 
-    documentId: str
+    documentID: str
     documentName: str = field(repr=False)
     documentType: str
     pagine: tuple[PaginaNormalizzata, ...] = field(repr=False)
@@ -210,7 +210,7 @@ class Chunk:
     """Unità di ricerca con i metadati della specifica, sez. 5."""
 
     caseID: str
-    documentId: str
+    documentID: str
     documentName: str = field(repr=False)
     documentType: str
     chunk_id: str

@@ -20,7 +20,7 @@ Il servizio non usa LLM.
 {
   "caseID": "string",
   "documents": [{
-    "documentId": "string, stabile tra un caricamento e l'altro",
+    "documentID": "string, stabile tra un caricamento e l'altro",
     "documentName": "string",
     "documentType": "string, può essere vuota",
     "pageCount": 0,
@@ -70,7 +70,7 @@ Il servizio non usa LLM.
 8. Inserire "[pag. N]" nel testo nel punto in cui cambia pagina.
 9. Testo indicizzato = percorso dei titoli + testo del chunk.
 
-Metadati per chunk: caseID, documentId, documentName, documentType, chunk_id, posizione
+Metadati per chunk: caseID, documentID, documentName, documentType, chunk_id, posizione
 (indice nel documento), pageIds, pagine [inizio, fine], sezione, percorso, parte ("1/2" se diviso).
 
 ## 6. Tokenizzazione (per BM25)

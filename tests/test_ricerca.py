@@ -55,7 +55,7 @@ class EmbedderVettori:
 
 def chunk(documento: str, posizione: int, testo: str, tipo: str = "", nome: str | None = None) -> Chunk:
     return Chunk(
-        caseID="CASO", documentId=documento, documentName=nome or f"{documento}.pdf",
+        caseID="CASO", documentID=documento, documentName=nome or f"{documento}.pdf",
         documentType=tipo, chunk_id=f"{documento}#{posizione:04d}", posizione=posizione,
         pageIds=(f"{documento}_P1",), pagine=(1, 1), sezione="", percorso=documento, parte=None,
         testo=testo, testo_indicizzato=testo, layout=Layout.CLAUSOLE,
@@ -109,7 +109,7 @@ def test_top_k_per_documento() -> None:
     indice = crea_indice([(chunk("A", 0, "a"), [1, 0, 0]), (chunk("B", 0, "b"), [0.1, 1, 0])])
     emb = EmbedderVettori({"q": [1, 0, 0]})
     candidati = trova_candidati(indice, [gruppo("x", "q")], emb, CATALOGO, replace(SOLO_DENSO, tau=-1))
-    assert [c.documentId for c in candidati] == ["A", "B"]  # un candidato per documento
+    assert [c.documentID for c in candidati] == ["A", "B"]  # un candidato per documento
 
 
 # ---------------------------------------------------------------- BM25 e canali
@@ -183,7 +183,7 @@ def test_altri_documenti_mai_esclusi() -> None:
     cfg = ConfigModalita(k_denso=1, k_bm25=0, tau=-1.0)
     emb = EmbedderVettori({"q": [1, 0, 0]})
     candidati = trova_candidati(_indice_tipi(), [gruppo("durata", "q")], emb, CATALOGO, cfg)
-    assert {c.documentId for c in candidati} == {"A", "B"}
+    assert {c.documentID for c in candidati} == {"A", "B"}
 
 
 @pytest.mark.parametrize("nome", ["contatti", "domanda_libera"])

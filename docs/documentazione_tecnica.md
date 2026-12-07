@@ -181,7 +181,7 @@ dal servizio, **dataclass frozen** per gli oggetti interni.
 - `_verifica_identificativo(valore: str) -> str`: rifiuta un identificativo vuoto o di soli spazi
   (`PydanticCustomError("identificativo_vuoto")`) o con surrogati (`identificativo_non_valido`).
 - `Identificativo = Annotated[StrictStr, AfterValidator(_verifica_identificativo)]`: usato per
-  `caseID`, `documentId`, `index_id`, `GruppoQuery.nome`.
+  `caseID`, `documentID`, `index_id`, `GruppoQuery.nome`.
 - `_verifica_testo_query(valore: str) -> str` e `TestoQuery`: come sopra per le query
   (`query_vuota`, `query_non_valida`).
 - `_ModelloInput(BaseModel)`: base degli schemi di input con
@@ -197,13 +197,13 @@ dal servizio, **dataclass frozen** per gli oggetti interni.
 | `PaginaInput` | `pageNumber` | `StrictInt`, 1 ≤ n ≤ `numero_pagina_max` (100.000) |
 | | `pageText` | `StrictStr` |
 | | `lines` | `list[LineaOCR]` |
-| `DocumentoInput` | `documentId` | `Identificativo` |
+| `DocumentoInput` | `documentID` | `Identificativo` |
 | | `documentName` | `StrictStr` |
 | | `documentType` | `StrictStr = ""`; `null` diventa `""` (validatore `_tipo_nullo_come_vuoto`) |
 | | `pageCount` | `StrictInt ≥ 0` |
 | | `pages` | `list[PaginaInput]` (anche vuota: produce un avviso) |
 | `PraticaInput` | `caseID` | `Identificativo` |
-| | `documents` | `list[DocumentoInput]`, almeno 1; `documentId` duplicati rifiutati (`documento_duplicato`, B3) |
+| | `documents` | `list[DocumentoInput]`, almeno 1; `documentID` duplicati rifiutati (`documento_duplicato`, B3) |
 
 "Strict" significa che pydantic non converte i tipi: `"3"` non vale come intero, `1` non vale come
 stringa. Gli interi però valgono come `StrictFloat` (pydantic accetta int per float strict:
@@ -234,7 +234,7 @@ verificato da `test_coordinate_ai_limiti_e_intere`).
 | `famiglie_mancanti` | ricerca | famiglie del catalogo assenti dalla richiesta |
 | `query_diverse` | ricerca | gruppo noto con query diverse da quelle ufficiali |
 
-`Avviso(BaseModel, frozen)`: `codice: CodiceAvviso`, `messaggio: str`, `documentId: str | None`,
+`Avviso(BaseModel, frozen)`: `codice: CodiceAvviso`, `messaggio: str`, `documentID: str | None`,
 `pageNumber: int | None`.
 
 #### Dataclass interne della pratica normalizzata
@@ -242,16 +242,16 @@ verificato da `test_coordinate_ai_limiti_e_intere`).
 | Classe | Campi |
 | --- | --- |
 | `RigaNormalizzata` | `testo` (spazi compattati), `pagina`, `top`, `left`, `width`, `height` (tutti `None` se le coordinate non sono affidabili); proprietà `ha_coordinate` (`top is not None`) |
-| `PaginaNormalizzata` | `pageNumber`, `pageId` (`"{documentId}_P{pageNumber}"`), `righe: tuple`, `ha_coordinate` (vero solo se tutte le righe le hanno) |
-| `DocumentoNormalizzato` | `documentId`, `documentName`, `documentType`, `pagine` (uniche, ordinate) |
+| `PaginaNormalizzata` | `pageNumber`, `pageId` (`"{documentID}_P{pageNumber}"`), `righe: tuple`, `ha_coordinate` (vero solo se tutte le righe le hanno) |
+| `DocumentoNormalizzato` | `documentID`, `documentName`, `documentType`, `pagine` (uniche, ordinate) |
 | `PraticaNormalizzata` | `caseID`, `documenti` (ordine di input) |
 
 #### Chunk
 
 `Layout(StrEnum)`: `CLAUSOLE = "clausole"`, `MODULO = "modulo"`.
 
-`Chunk` (dataclass frozen): `caseID`, `documentId`, `documentName`, `documentType`, `chunk_id`
-(`"{documentId}#{posizione:04d}"`), `posizione` (indice nel documento, da 0), `pageIds: tuple[str]`,
+`Chunk` (dataclass frozen): `caseID`, `documentID`, `documentName`, `documentType`, `chunk_id`
+(`"{documentID}#{posizione:04d}"`), `posizione` (indice nel documento, da 0), `pageIds: tuple[str]`,
 `pagine: tuple[int, int]` (prima e ultima), `sezione`, `percorso`, `parte: str | None` (`"1/2"`),
 `testo` (restituito, con `[pag. N]`), `testo_indicizzato` (percorso + testo senza marcatori),
 `layout`.
@@ -451,7 +451,7 @@ spiegato nella [sezione 5.1](#51-chunking); qui l'elenco delle API.
   `sezione = parte.sezione.titolo`, `percorso`, `testo`, `testo_indicizzato`, `layout`.
 - `_pagine_della_parte(parte)`: pagine dei blocchi; la prima parte (o l'unica) comprende anche la
   pagina del titolo della sezione.
-- `_avvisi(document_id, codici)`: un `Avviso` per codice, con `documentId`.
+- `_avvisi(document_id, codici)`: un `Avviso` per codice, con `documentID`.
 
 ### 2.5 `core/tokenizzazione.py`
 
@@ -644,7 +644,7 @@ versione di formato diversi), `"indice scaduto: reindicizzare la pratica"`,
 - `ErroreRichiestaRicerca(ValueError)`: messaggio `"richiesta non valida: N errori"`, attributo
   `dettagli: tuple[DettaglioErrore, ...]`.
 - `Candidato` (dataclass frozen): `gruppo`, `indice_query` (posizione della query nel gruppo),
-  `documentId`, `posizione` (nell'indice della **pratica**), `chunk_id`, `coseno`,
+  `documentID`, `posizione` (nell'indice della **pratica**), `chunk_id`, `coseno`,
   `canali: tuple[Canale]`, `tipo_atteso: bool`, `tau_applicata: float`, `passa: bool`.
   La valutazione lo usa direttamente per vedere anche i chunk scartati da tau.
 - `DocumentoPreparato` (dataclass frozen): `posizioni` (nell'indice della pratica), `vettori`,
@@ -679,7 +679,7 @@ parità vince la posizione più bassa), `prepara_documenti(indice, cfg) -> dict[
 `componi_risultato(indice, candidati, cfg=CONFIG_RICERCA) -> list[ChunkTrovato]`
 : Tiene solo i candidati con `passa`; per posizione accumula i gruppi (in ordine di prima
   comparsa, cioè quello della richiesta), l'unione dei canali (in output nell'ordine dell'enum:
-  `denso` prima di `bm25`) e il coseno massimo (B17, B18); ordina per `(documentName, documentId,
+  `denso` prima di `bm25`) e il coseno massimo (B17, B18); ordina per `(documentName, documentID,
   posizione)` (B19); arrotonda il coseno a `decimali_coseno` (4).
 
 ---
@@ -793,7 +793,7 @@ dell'import, quindi una `ConfigInput` diversa passata a `valida_pratica` non cam
 | Parametro | Valore | Significato |
 | --- | --- | --- |
 | `cartella` | `Path("data/indici")` | radice degli indici (relativa alla cartella di lavoro; nel `.gitignore`); il percorso definitivo è ancora da definire |
-| `versione_formato` | 2 | versione del formato su disco; diversa = indice non compatibile |
+| `versione_formato` | 3 | versione del formato su disco; diversa = indice non compatibile |
 | `ttl_minuti` | 30 | A11: scadenza dall'ultima ricerca, o dalla creazione |
 | `grazia_secondi` | 300 | cartelle senza indice attivo cancellate solo dopo questo tempo |
 | `tentativi_lettura` | 3 | riletture se la versione sparisce durante il caricamento |
@@ -1207,7 +1207,7 @@ I token si contano sul **testo indicizzato** (percorso + testo, senza marcatori)
 - `testo_indicizzato = percorso + "\n" + testo senza "[pag. N] "` (A5; specifica sez. 5.9).
 - Radice del percorso = `documentType`, oppure `documentName` se il tipo è vuoto (B26); separatore
   `" › "`.
-- `chunk_id = "{documentId}#{posizione:04d}"`; `pageIds = "{documentId}_P{n}"` per ogni pagina
+- `chunk_id = "{documentID}#{posizione:04d}"`; `pageIds = "{documentID}_P{n}"` per ogni pagina
   toccata; la prima parte comprende anche la pagina del titolo.
 
 Esempio eseguito sul codice (dati inventati, documento di 2 pagine con intestazione e piè di pagina):
@@ -1384,7 +1384,7 @@ A32, B17-B20, B22.
    volta** con l'elenco dei gruppi che l'hanno selezionato (in ordine di richiesta), l'unione dei
    canali (`trovato_da`, B18, sempre "denso" prima di "bm25") e il **coseno massimo** tra le query
    che l'hanno selezionato (B17), arrotondato a 4 decimali.
-5. **Ordinamento** (B19): per `documentName`, poi `documentId`, poi `posizione`.
+5. **Ordinamento** (B19): per `documentName`, poi `documentID`, poi `posizione`.
 6. **Query ufficiali** (solo se `verifica_query_ufficiali`, cioè in "form"): sezione 5.5.
 
 Nessun tetto di token nell'output (specifica sez. 9). Il risultato è deterministico a parità di
@@ -1496,7 +1496,7 @@ produce, cioè quello che gli handler dovranno solo convertire. Tutti i dati son
   "caseID": "PRATICA-ESEMPIO-0001",
   "documents": [
     {
-      "documentId": "DOC01",
+      "documentID": "DOC01",
       "documentName": "Contratto di Appalto di Servizi Fornitore Esempio S.r.l.pdf",
       "documentType": "Contratto di Appalto di Servizi Fornitore Esempio S.r.l.pdf",
       "pageCount": 2,
@@ -1514,7 +1514,7 @@ produce, cioè quello che gli handler dovranno solo convertire. Tutti i dati son
       ]
     },
     {
-      "documentId": "DOC02",
+      "documentID": "DOC02",
       "documentName": "All. N - Oversight Governance.pdf",
       "documentType": null,
       "pageCount": 1,
@@ -1552,8 +1552,8 @@ sola pagina presente):
   "chunk": 2,
   "modello_embedding": "ibm-granite/granite-embedding-311m-multilingual-r2@44399559930365213510b1ee2eb15ded83374f0e",
   "avvisi": [
-    { "codice": "page_count_incoerente", "messaggio": "pageCount 2, pagine presenti 1", "documentId": "DOC01", "pageNumber": null },
-    { "codice": "pagine_mancanti", "messaggio": "Pagine mancanti rispetto a pageCount: 1", "documentId": "DOC01", "pageNumber": null }
+    { "codice": "page_count_incoerente", "messaggio": "pageCount 2, pagine presenti 1", "documentID": "DOC01", "pageNumber": null },
+    { "codice": "pagine_mancanti", "messaggio": "Pagine mancanti rispetto a pageCount: 1", "documentID": "DOC01", "pageNumber": null }
   ]
 }
 ```
@@ -1613,9 +1613,9 @@ In "domanda", se `nome` è una famiglia nota vale la preferenza per tipo (A9); u
   "modalita": "form",
   "query_ufficiali": false,
   "avvisi": [
-    { "codice": "query_non_ufficiali", "messaggio": "le query non sono quelle ufficiali", "documentId": null, "pageNumber": null },
-    { "codice": "famiglie_mancanti", "messaggio": "famiglie assenti: corporate_parties, regulatory_criticality, cloud_data_location", "documentId": null, "pageNumber": null },
-    { "codice": "query_diverse", "messaggio": "query diverse da quelle ufficiali: contacts", "documentId": null, "pageNumber": null }
+    { "codice": "query_non_ufficiali", "messaggio": "le query non sono quelle ufficiali", "documentID": null, "pageNumber": null },
+    { "codice": "famiglie_mancanti", "messaggio": "famiglie assenti: corporate_parties, regulatory_criticality, cloud_data_location", "documentID": null, "pageNumber": null },
+    { "codice": "query_diverse", "messaggio": "query diverse da quelle ufficiali: contacts", "documentID": null, "pageNumber": null }
   ],
   "chunk": [
     {
@@ -1651,7 +1651,7 @@ Nota sull'ordine: "All. N ..." precede "Contratto ..." perché l'ordinamento è 
 complete, `query_ufficiali` è `true` e `avvisi` è vuoto. In "domanda" `query_ufficiali` è sempre
 `false` e `avvisi` vuoto.
 
-Campi non restituiti all'agente: `caseID`, `documentId`, `documentType`, `posizione`, `parte`,
+Campi non restituiti all'agente: `caseID`, `documentID`, `documentType`, `posizione`, `parte`,
 `layout`, `testo_indicizzato` (restano nell'indice). `parte` ("1/2", "2/2") indica che una
 sezione lunga è stata divisa in più chunk: è un metadato della specifica sez. 5, non previsto
 nell'output della sez. 9, e resta interno.
@@ -1664,7 +1664,7 @@ compito della Fase 6, non ancora iniziata; l'unica regola già decisa è B24 (pr
 
 | Eccezione | Quando | Contenuto |
 | --- | --- | --- |
-| `ErroreInputPratica` (`ValueError`) | JSON di `/index` strutturalmente non valido, `documentId` duplicato, identificativi vuoti | `dettagli`: lista di `(campo, codice)` |
+| `ErroreInputPratica` (`ValueError`) | JSON di `/index` strutturalmente non valido, `documentID` duplicato, identificativi vuoti | `dettagli`: lista di `(campo, codice)` |
 | `ErroreRichiestaRicerca` (`ValueError`) | richiesta di `/search` non valida, modalità non valida (codice `enum` sul campo `modalita`), query vuote o di sola punteggiatura (`query_vuota`) | `dettagli` |
 | `IndiceNonDisponibile` (`LookupError`) | pratica mai indicizzata, scaduta, danneggiata, formato non compatibile, versione sparita più volte | messaggio fisso |
 | `ModelloIncompatibile` (`ValueError`) | indice costruito con un altro modello o dimensione | messaggio fisso |
@@ -1759,7 +1759,7 @@ stessa versione del codice, stessi file (verificato da `test_file_generati_aggio
 | Modulo | Contenuto |
 | --- | --- |
 | `scenari.py` | `Scenario` (tutti i valori di una pratica, `None` = campo assente), `Subfornitore`, `LayoutContatti` (`modulo`, `tabella`, `assente`), le 3 pratiche `SCENARI`, `CAMPI` per famiglia (come nelle schede) |
-| `blocchi.py` | blocchi di contenuto: `Titolo` (anche su due righe), `Paragrafo` (con `rumore`), `Elenco`, `Modulo`, `Caselle`, `Tabella`, `Riga`, `Indice`, `NuovaPagina`; `Valore(famiglia, campo, valore, estratto)`; `Documento(documentId, nome, blocchi, intestazione, tipo)` con `document_type` = nome del file |
+| `blocchi.py` | blocchi di contenuto: `Titolo` (anche su due righe), `Paragrafo` (con `rumore`), `Elenco`, `Modulo`, `Caselle`, `Tabella`, `Riga`, `Indice`, `NuovaPagina`; `Valore(famiglia, campo, valore, estratto)`; `Documento(documentID, nome, blocchi, intestazione, tipo)` con `document_type` = nome del file |
 | `documenti.py` | i documenti di una pratica (contratto, condizioni generali, descrizione del servizio, elenco del gruppo, 2 polizze, informativa sicurezza, nomina responsabile, elenco policy, diritti di accesso, IRQ, control assessment, outsourcing determination, compliance determination, notifica BCE, exit plan e governance se previsti), con i valori del gold e i casi difficili delle schede; prefisso dell'allegato variabile per pratica ("All. N - ", "Allegato 10 - ", "All. O -") |
 | `riempitivo.py` | testo generico deterministico (`random.Random(seme)`): frasi, paragrafi, articoli numerati di riempimento come distrattori |
 | `impagina.py` | `impagina(documento, set_id, cfg=ConfigImpaginazione())`: posa le righe nelle pagine con coordinate (margine alto 0,12, fondo 0,86, passo 0,02, spazio tra paragrafi 0,03, 78 caratteri per riga), intestazione ripetuta a `top` 0,04 e "Pagina N di M" a 0,95 (solo se più pagine), indice con le pagine vere dei titoli (due passate), sillabazione OCR ogni 4 righe nei paragrafi con rumore; restituisce il JSON e le righe del gold con la pagina in cui inizia ogni estratto (`ValueError` se l'estratto non è nel blocco) |
@@ -1955,7 +1955,7 @@ Trovate durante la stesura e corrette il 25/11/2026.
 | --- | --- |
 | **Pratica** | insieme dei 13-18 documenti di un accordo di outsourcing, identificato da `caseID` |
 | **caseID / index_id** | identificativo della pratica; `index_id` della ricerca è il `caseID` |
-| **documentId** | identificativo stabile di un documento nella pratica; base di `chunk_id` e `pageIds` |
+| **documentID** | identificativo stabile di un documento nella pratica; base di `chunk_id` e `pageIds` |
 | **documentType** | nome del file del documento (A32); può essere vuoto |
 | **Nome di tipo** | parte del nome del file, pulita, che identifica il tipo di documento (`governance`) |
 | **Tipo atteso** | documento il cui nome pulito contiene un nome di tipo della famiglia: riceve k più alto e tau più bassa, mai esclusione per gli altri |

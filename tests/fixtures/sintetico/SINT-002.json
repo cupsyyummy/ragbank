@@ -2,7 +2,7 @@
  "caseID": "SINT-002",
  "documents": [
   {
-   "documentId": "SINT-002-DOC01",
+   "documentID": "SINT-002-DOC01",
    "documentName": "Contratto di Appalto di Servizi Consulenze Immaginarie SpA.pdf",
    "documentType": "Contratto di Appalto di Servizi Consulenze Immaginarie SpA.pdf",
    "pageCount": 18,
@@ -3499,7 +3499,7 @@
    ]
   },
   {
-   "documentId": "SINT-002-DOC02",
+   "documentID": "SINT-002-DOC02",
    "documentName": "Allegato 1 - Condizioni generali appalto di servizi.pdf",
    "documentType": "Allegato 1 - Condizioni generali appalto di servizi.pdf",
    "pageCount": 14,
@@ -6202,7 +6202,7 @@
    ]
   },
   {
-   "documentId": "SINT-002-DOC03",
+   "documentID": "SINT-002-DOC03",
    "documentName": "Allegato 2 - Descrizione del Servizio e SLA.pdf",
    "documentType": "Allegato 2 - Descrizione del Servizio e SLA.pdf",
    "pageCount": 9,
@@ -8014,7 +8014,7 @@
    ]
   },
   {
-   "documentId": "SINT-002-DOC04",
+   "documentID": "SINT-002-DOC04",
    "documentName": "Allegato 3 - Elenco società del Gruppo Esempio e delle beneficiarie.pdf",
    "documentType": "Allegato 3 - Elenco società del Gruppo Esempio e delle beneficiarie.pdf",
    "pageCount": 1,
@@ -8210,7 +8210,7 @@
    ]
   },
   {
-   "documentId": "SINT-002-DOC05",
+   "documentID": "SINT-002-DOC05",
    "documentName": "Allegato 4 - Polizze assicurative - dichiarazione di assicurazione 2026.pdf",
    "documentType": "Allegato 4 - Polizze assicurative - dichiarazione di assicurazione 2026.pdf",
    "pageCount": 1,
@@ -8308,7 +8308,7 @@
    ]
   },
   {
-   "documentId": "SINT-002-DOC06",
+   "documentID": "SINT-002-DOC06",
    "documentName": "Allegato 4 - Polizze assicurative - Dichiarazione di copertura 2026.pdf",
    "documentType": "Allegato 4 - Polizze assicurative - Dichiarazione di copertura 2026.pdf",
    "pageCount": 1,
@@ -8399,7 +8399,7 @@
    ]
   },
   {
-   "documentId": "SINT-002-DOC07",
+   "documentID": "SINT-002-DOC07",
    "documentName": "Allegato 5 - Informativa D.Lgs 81-08.pdf",
    "documentType": "Allegato 5 - Informativa D.Lgs 81-08.pdf",
    "pageCount": 2,
@@ -8783,7 +8783,7 @@
    ]
   },
   {
-   "documentId": "SINT-002-DOC08",
+   "documentID": "SINT-002-DOC08",
    "documentName": "Allegato 6 - Nomina a responsabile del trattamento dei dati.pdf",
    "documentType": "Allegato 6 - Nomina a responsabile del trattamento dei dati.pdf",
    "pageCount": 7,
@@ -10065,7 +10065,7 @@
    ]
   },
   {
-   "documentId": "SINT-002-DOC09",
+   "documentID": "SINT-002-DOC09",
    "documentName": "Allegato 7 - Elenco delle Policy Esempio applicabili al Fornitore.pdf",
    "documentType": "Allegato 7 - Elenco delle Policy Esempio applicabili al Fornitore.pdf",
    "pageCount": 1,
@@ -10170,7 +10170,7 @@
    ]
   },
   {
-   "documentId": "SINT-002-DOC10",
+   "documentID": "SINT-002-DOC10",
    "documentName": "Allegato 9 - Diritti di Accesso, di informazione e di audit.pdf",
    "documentType": "Allegato 9 - Diritti di Accesso, di informazione e di audit.pdf",
    "pageCount": 3,
@@ -10609,7 +10609,7 @@
    ]
   },
   {
-   "documentId": "SINT-002-DOC11",
+   "documentID": "SINT-002-DOC11",
    "documentName": "Inherent Risk Questionnaire.pdf",
    "documentType": "Inherent Risk Questionnaire.pdf",
    "pageCount": 2,
@@ -10951,7 +10951,7 @@
    ]
   },
   {
-   "documentId": "SINT-002-DOC12",
+   "documentID": "SINT-002-DOC12",
    "documentName": "Control Assessment Questionnaire.pdf",
    "documentType": "Control Assessment Questionnaire.pdf",
    "pageCount": 2,
@@ -11293,7 +11293,7 @@
    ]
   },
   {
-   "documentId": "SINT-002-DOC13",
+   "documentID": "SINT-002-DOC13",
    "documentName": "Outsourcing Determination.pdf",
    "documentType": "Outsourcing Determination.pdf",
    "pageCount": 2,
@@ -11635,7 +11635,7 @@
    ]
   },
   {
-   "documentId": "SINT-002-DOC14",
+   "documentID": "SINT-002-DOC14",
    "documentName": "Compliance Determination.pdf",
    "documentType": "Compliance Determination.pdf",
    "pageCount": 2,
@@ -11977,7 +11977,7 @@
    ]
   },
   {
-   "documentId": "SINT-002-DOC15",
+   "documentID": "SINT-002-DOC15",
    "documentName": "Notifica BCE - bozza.pdf",
    "documentType": "Notifica BCE - bozza.pdf",
    "pageCount": 2,
@@ -12319,7 +12319,7 @@
    ]
   },
   {
-   "documentId": "SINT-002-DOC16",
+   "documentID": "SINT-002-DOC16",
    "documentName": "Allegato 8 - Exit Plan.pdf",
    "documentType": "Allegato 8 - Exit Plan.pdf",
    "pageCount": 3,
@@ -12807,7 +12807,7 @@
    ]
   },
   {
-   "documentId": "SINT-002-DOC17",
+   "documentID": "SINT-002-DOC17",
    "documentName": "Allegato 10 - Oversight Governance.pdf",
    "documentType": "Allegato 10 - Oversight Governance.pdf",
    "pageCount": 3,

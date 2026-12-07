@@ -2,7 +2,7 @@
   "caseID": "CASO_SINTETICO_OCR_002",
   "documents": [
     {
-      "documentId": "DOC_OCR_1",
+      "documentID": "DOC_OCR_1",
       "documentName": "contratto_ocr_sintetico.pdf",
       "documentType": "contratto",
       "pageCount": 2,

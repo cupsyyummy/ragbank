@@ -108,7 +108,7 @@ def indicizza_pratica(
             Avviso(
                 codice=CodiceAvviso.INDICE_SOSTITUITO,
                 messaggio="Indice non attivato: un'altra indicizzazione della pratica lo ha superato; la ricerca usa quella attiva",
-                documentId=None,
+                documentID=None,
             )
         )
     return RispostaIndice(
@@ -132,7 +132,7 @@ def posizioni_per_documento(indice: IndicePratica) -> dict[str, list[int]]:
     """Posizioni dei chunk di ogni documento, nell'ordine dell'indice."""
     posizioni: dict[str, list[int]] = {}
     for i, voce in enumerate(indice.chunk):
-        posizioni.setdefault(voce.documentId, []).append(i)
+        posizioni.setdefault(voce.documentID, []).append(i)
     return posizioni
 
 

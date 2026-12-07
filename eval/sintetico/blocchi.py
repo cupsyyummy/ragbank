@@ -92,7 +92,7 @@ Blocco = Titolo | Paragrafo | Elenco | Modulo | Caselle | Tabella | Riga | Indic
 class Documento:
     """Documento sintetico: nome del file (= documentType, A32) e blocchi."""
 
-    documentId: str
+    documentID: str
     nome: str
     blocchi: tuple[Blocco, ...]
     intestazione: str | None = None

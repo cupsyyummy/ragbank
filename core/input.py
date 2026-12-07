@@ -81,16 +81,16 @@ def _normalizza_documento(
             Avviso(
                 codice=CodiceAvviso.TESTO_NON_VALIDO,
                 messaggio="Caratteri non validi sostituiti nei metadati del documento",
-                documentId=documento.documentId,
+                documentID=documento.documentID,
             )
         )
     normalizzate: list[PaginaNormalizzata] = []
     for pagina in pagine:
-        normalizzata, avvisi_pagina = _normalizza_pagina(documento.documentId, pagina, cfg)
+        normalizzata, avvisi_pagina = _normalizza_pagina(documento.documentID, pagina, cfg)
         normalizzate.append(normalizzata)
         avvisi.extend(avvisi_pagina)
     risultato = DocumentoNormalizzato(
-        documentId=documento.documentId,
+        documentID=documento.documentID,
         documentName=nome,
         documentType=tipo,
         pagine=tuple(normalizzate),
@@ -104,7 +104,7 @@ def _seleziona_pagine(documento: DocumentoInput) -> tuple[list[PaginaInput], lis
         avviso = Avviso(
             codice=CodiceAvviso.DOCUMENTO_SENZA_PAGINE,
             messaggio="Il documento non contiene pagine",
-            documentId=documento.documentId,
+            documentID=documento.documentID,
         )
         return [], [avviso]
 
@@ -116,7 +116,7 @@ def _seleziona_pagine(documento: DocumentoInput) -> tuple[list[PaginaInput], lis
                 Avviso(
                     codice=CodiceAvviso.PAGINA_DUPLICATA,
                     messaggio="Pagina duplicata: viene tenuta la prima ricevuta",
-                    documentId=documento.documentId,
+                    documentID=documento.documentID,
                     pageNumber=pagina.pageNumber,
                 )
             )
@@ -136,7 +136,7 @@ def _controlla_page_count(
             Avviso(
                 codice=CodiceAvviso.PAGE_COUNT_INCOERENTE,
                 messaggio=f"pageCount {dichiarate}, pagine presenti {len(pagine)}",
-                documentId=documento.documentId,
+                documentID=documento.documentID,
             )
         )
 
@@ -148,14 +148,14 @@ def _controlla_page_count(
             Avviso(
                 codice=CodiceAvviso.PAGINE_MANCANTI,
                 messaggio=f"Pagine mancanti rispetto a pageCount: {_numero_leggibile(mancanti, cfg)}",
-                documentId=documento.documentId,
+                documentID=documento.documentID,
             )
         )
     avvisi.extend(
         Avviso(
             codice=CodiceAvviso.PAGINA_OLTRE_PAGE_COUNT,
             messaggio="Numero di pagina maggiore di pageCount",
-            documentId=documento.documentId,
+            documentID=documento.documentID,
             pageNumber=pagina.pageNumber,
         )
         for pagina in pagine
@@ -310,6 +310,6 @@ def _avviso_pagina(
     return Avviso(
         codice=codice,
         messaggio=messaggio,
-        documentId=document_id,
+        documentID=document_id,
         pageNumber=pagina.pageNumber,
     )

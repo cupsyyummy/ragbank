@@ -246,3 +246,8 @@ Dettagli e proposte in `docs/piano.md`, sezione 5.
   Risolti dopo la revisione: `.gitattributes` fissa a LF i fixture JSON; `versione_formato` passa da 1 a
   2 e `_leggi_meta` controlla il formato prima dello schema, quindi gli indici di formato precedente
   risultano "non compatibili" (test dedicato). Nessun indice esisteva in `data/indici`.
+- Campo del documento rinominato da `documentId` a `documentID` in tutto il progetto, per lo stesso
+  motivo di `caseID` (output OCR di AI Builder). Un JSON con `documentId` viene rifiutato per campo
+  mancante. `versione_formato` passa da 2 a 3: i chunk salvati in formato 2 contengono `documentId`
+  e ora risultano "non compatibili" (test dedicato). Revisione del sub-agente: un solo problema, il
+  formato non alzato, già corretto.

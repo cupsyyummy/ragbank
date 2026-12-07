@@ -74,7 +74,7 @@ def _allegato(s: Scenario, lettera: str, titolo: str) -> str:
 
 
 def _id(s: Scenario, numero: int) -> str:
-    """documentId stabile."""
+    """documentID stabile."""
     return f"{s.set_id}-DOC{numero:02d}"
 
 

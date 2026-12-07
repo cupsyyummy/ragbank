@@ -77,7 +77,7 @@ def impagina(
         for numero in range(1, totale + 1)
     ]
     dati = {
-        "documentId": documento.documentId,
+        "documentID": documento.documentID,
         "documentName": documento.nome,
         "documentType": documento.document_type,
         "pageCount": totale,
