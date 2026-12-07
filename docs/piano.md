@@ -140,7 +140,7 @@ chiamano solo `indicizza_pratica` e `cerca`.
 LineaOCR        text, top, left, width, height     (coordinate 0-1)
 PaginaInput     pageNumber, pageText, lines[]
 DocumentoInput  documentId, documentName, documentType = "", pageCount, pages[]
-PraticaInput    caseId, documents[] (almeno 1)
+PraticaInput    caseID, documents[] (almeno 1)
 ```
 
 Un JSON strutturalmente non valido produce errore. Le incoerenze di contenuto (sez. 3) producono avvisi.
@@ -154,7 +154,7 @@ Avviso  codice, messaggio, documentId?, pageNumber?
 **Chunk** (metadati della specifica sez. 5, più i campi interni):
 
 ```text
-Chunk  caseId, documentId, documentName, documentType, chunk_id, posizione,
+Chunk  caseID, documentId, documentName, documentType, chunk_id, posizione,
        pageIds[], pagine[inizio, fine], sezione, percorso, parte?, testo,
        testo_indicizzato, layout
 ```
@@ -184,10 +184,10 @@ RispostaRicerca  index_id, modalita, query_ufficiali, avvisi[], chunk[]
 RigaNormalizzata       testo, top?, left?, width?, height?, pagina
 PaginaNormalizzata     pageNumber, pageId, righe[], ha_coordinate
 DocumentoNormalizzato  documentId, documentName, documentType, pagine[] (ordinate)
-PraticaNormalizzata    caseId, documenti[]
+PraticaNormalizzata    caseID, documenti[]
 Candidato              gruppo, indice_query, documentId, posizione, chunk_id, coseno, canali[],
                        tipo_atteso, tau_applicata, passa
-IndicePratica          caseId, modello, dimensione, creato_il, ultima_ricerca?, chunk[], embeddings, token_per_chunk[]
+IndicePratica          caseID, modello, dimensione, creato_il, ultima_ricerca?, chunk[], embeddings, token_per_chunk[]
 RisultatoIndicizzazione indice, avvisi[]
 Famiglia               nome, query[], tipi_attesi[]
 CatalogoFamiglie       famiglie[], hash_query
@@ -216,7 +216,7 @@ ConfigArchivio        cartella, versione_formato, ttl_minuti (30), grazia_second
 ConfigIndice          input, chunking, tokenizzazione, bm25, embedding, archivio
 ```
 
-**Indice salvato** (aggiornato in Fase 4: dettagli in `core/storage.py`): `meta.json` (`caseId`,
+**Indice salvato** (aggiornato in Fase 4: dettagli in `core/storage.py`): `meta.json` (`caseID`,
 versione formato, modello, dimensione, `creato_il`), `accesso.json` (ultima ricerca, legata alla versione),
 `chunks.jsonl`,
 `embeddings.npy`, `tokens.jsonl`. BM25 viene ricostruito dai token al caricamento, così non serve
@@ -388,12 +388,12 @@ possono finire in chunk diversi. Proposta: agganciare alle caselle la riga breve
 | B22 | `documentType` vuoto | nessuna preferenza, il documento resta sempre cercato |
 | B23 | Pagina vuota o documento senza chunk | avviso; il documento resta nella pratica e la ricerca lo salta senza errori |
 | B24 | Pratica inesistente in ricerca | errore esplicito (HTTP 404) |
-| B25 | `caseId` usato come chiave di storage | codificato, per impedire percorsi fuori dalla cartella |
+| B25 | `caseID` usato come chiave di storage | codificato, per impedire percorsi fuori dalla cartella |
 | B26 | Radice del `percorso` | `documentType` se presente, altrimenti `documentName`; `sezione` vuota se il chunk non ha titolo |
 | B27 | Confronto dell'estratto | normalizza spazi, a capo, sillabazione e `[pag. N]`; vale solo su pratica, documento e famiglia giusti; un estratto a cavallo di due chunk non conta |
 | B28 | Determinismo | garantito a parità di modello e ambiente; ordinamenti stabili |
 | B29 | Log ed errori | solo identificativi e conteggi; errori pydantic sanificati, mai valori dell'input |
-| B30 | Corrispondenze del gold | `set_id` = `caseId`, `file` = `documentName`, `famiglia` = nome del gruppo |
+| B30 | Corrispondenze del gold | `set_id` = `caseID`, `file` = `documentName`, `famiglia` = nome del gruppo |
 | B31 | Rotte Azure | `routePrefix` vuoto, per esporre `/index` e `/search` come da specifica |
 
 ## 6. Piano delle fasi

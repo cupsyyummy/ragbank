@@ -39,7 +39,7 @@ Fuori ambito (specifica sez. 11): estrazione dei valori, OCR, reranker, segmenta
 
 ```text
 Flusso OCR (AI Builder)                         Agente Copilot Studio
-        │ JSON della pratica                           │ index_id = caseId
+        │ JSON della pratica                           │ index_id = caseID
         ▼                                              ▼
   POST /index  ─────────────────────────►  POST /search (una chiamata, tutte le famiglie,
         │                                   modalità "form"; oppure query di una domanda,
@@ -181,7 +181,7 @@ dal servizio, **dataclass frozen** per gli oggetti interni.
 - `_verifica_identificativo(valore: str) -> str`: rifiuta un identificativo vuoto o di soli spazi
   (`PydanticCustomError("identificativo_vuoto")`) o con surrogati (`identificativo_non_valido`).
 - `Identificativo = Annotated[StrictStr, AfterValidator(_verifica_identificativo)]`: usato per
-  `caseId`, `documentId`, `index_id`, `GruppoQuery.nome`.
+  `caseID`, `documentId`, `index_id`, `GruppoQuery.nome`.
 - `_verifica_testo_query(valore: str) -> str` e `TestoQuery`: come sopra per le query
   (`query_vuota`, `query_non_valida`).
 - `_ModelloInput(BaseModel)`: base degli schemi di input con
@@ -202,7 +202,7 @@ dal servizio, **dataclass frozen** per gli oggetti interni.
 | | `documentType` | `StrictStr = ""`; `null` diventa `""` (validatore `_tipo_nullo_come_vuoto`) |
 | | `pageCount` | `StrictInt ≥ 0` |
 | | `pages` | `list[PaginaInput]` (anche vuota: produce un avviso) |
-| `PraticaInput` | `caseId` | `Identificativo` |
+| `PraticaInput` | `caseID` | `Identificativo` |
 | | `documents` | `list[DocumentoInput]`, almeno 1; `documentId` duplicati rifiutati (`documento_duplicato`, B3) |
 
 "Strict" significa che pydantic non converte i tipi: `"3"` non vale come intero, `1` non vale come
@@ -244,13 +244,13 @@ verificato da `test_coordinate_ai_limiti_e_intere`).
 | `RigaNormalizzata` | `testo` (spazi compattati), `pagina`, `top`, `left`, `width`, `height` (tutti `None` se le coordinate non sono affidabili); proprietà `ha_coordinate` (`top is not None`) |
 | `PaginaNormalizzata` | `pageNumber`, `pageId` (`"{documentId}_P{pageNumber}"`), `righe: tuple`, `ha_coordinate` (vero solo se tutte le righe le hanno) |
 | `DocumentoNormalizzato` | `documentId`, `documentName`, `documentType`, `pagine` (uniche, ordinate) |
-| `PraticaNormalizzata` | `caseId`, `documenti` (ordine di input) |
+| `PraticaNormalizzata` | `caseID`, `documenti` (ordine di input) |
 
 #### Chunk
 
 `Layout(StrEnum)`: `CLAUSOLE = "clausole"`, `MODULO = "modulo"`.
 
-`Chunk` (dataclass frozen): `caseId`, `documentId`, `documentName`, `documentType`, `chunk_id`
+`Chunk` (dataclass frozen): `caseID`, `documentId`, `documentName`, `documentType`, `chunk_id`
 (`"{documentId}#{posizione:04d}"`), `posizione` (indice nel documento, da 0), `pageIds: tuple[str]`,
 `pagine: tuple[int, int]` (prima e ultima), `sezione`, `percorso`, `parte: str | None` (`"1/2"`),
 `testo` (restituito, con `[pag. N]`), `testo_indicizzato` (percorso + testo senza marcatori),
@@ -555,7 +555,7 @@ sostituisce A30 e parte di A27-A28). Algoritmo in [sezione 5.3](#53-telefoni-reg
 
 - `IndiceNonDisponibile(LookupError)`: pratica non indicizzata, scaduta o illeggibile.
 - `ModelloIncompatibile(ValueError)`: indice costruito con un altro modello o dimensione.
-- `IndicePratica` (dataclass frozen): `caseId`, `modello`, `dimensione`, `chunk: tuple[Chunk]`,
+- `IndicePratica` (dataclass frozen): `caseID`, `modello`, `dimensione`, `chunk: tuple[Chunk]`,
   `embeddings: Matrice` (`compare=False`), `token_per_chunk: tuple[tuple[str]]`, `creato_il`,
   `ultima_ricerca` (valorizzati dall'archivio al caricamento). Le posizioni coincidono tra
   `chunk`, `embeddings` e `token_per_chunk`.
@@ -589,7 +589,7 @@ Persistenza degli indici. Formato e concorrenza in [sezione 5.6](#56-formato-di-
 - Costanti dei nomi dei file: `MANIFEST`, `ACCESSO`, `VERSIONI`, `META`, `CHUNKS`, `TOKENS`,
   `EMBEDDINGS`; `ERRORI_DI_LETTURA = (OSError, ValueError, KeyError, TypeError, ValidationError)`.
 - `Orologio = Callable[[], datetime]`; `adesso_utc()` restituisce l'ora UTC con fuso.
-- `_Meta(BaseModel)`: `caseId: StrictStr`, `modello: StrictStr`, `dimensione: StrictInt`,
+- `_Meta(BaseModel)`: `caseID: StrictStr`, `modello: StrictStr`, `dimensione: StrictInt`,
   `versione_formato: StrictInt`, `creato_il: AwareDatetime` (con fuso orario obbligatorio).
 - `ArchivioIndici(Protocol)`: `salva`, `carica`, `esiste`, `elimina`, `registra_ricerca`,
   `elimina_scaduti` (ttl, grazia e orologio arrivano dal costruttore).
@@ -605,7 +605,7 @@ Persistenza degli indici. Formato e concorrenza in [sezione 5.6](#56-formato-di-
 | `registra_ricerca(case_id)` | scrive `accesso.json` = `{versione, ultima_ricerca}` sulla versione attiva valida | `IndiceNonDisponibile` |
 | `elimina_scaduti() -> int` | pulisce ogni cartella della radice; restituisce quante ne ha cancellate | nessuno |
 
-Private principali: `_cartella` (SHA-256 del caseId, B25), `_meta`, `_attiva`, `_versione_valida`,
+Private principali: `_cartella` (SHA-256 del caseID, B25), `_meta`, `_attiva`, `_versione_valida`,
 `_leggi_indice`, `_scaduto`, `_pulisci`, `_scrivi_atomico`; funzioni di modulo `_scrivi_versione`,
 `_togli_versioni_precedenti`, `_versione_completa_piu_recente`, `_elimina_se_ancora_attiva`,
 `_leggi_manifest`, `_leggi_manifest_o_none` (accetta solo nomi alfanumerici: nessun percorso
@@ -614,7 +614,7 @@ arbitrario dal manifest), `_leggi_meta`, `_ultima_ricerca` (ignora date senza fu
 `_chunk_in_dizionario`, `_chunk_da_dizionario`, `_scrivi_json`, `_scrivi_righe`, `_leggi_righe`.
 
 Messaggi di `IndiceNonDisponibile` (senza dati della pratica): `"indice non trovato"`,
-`"indice danneggiato"`, `"indice non compatibile: reindicizzare la pratica"` (caseId o
+`"indice danneggiato"`, `"indice non compatibile: reindicizzare la pratica"` (caseID o
 versione di formato diversi), `"indice scaduto: reindicizzare la pratica"`,
 `"indice non disponibile: riprovare"`, `"indice non disponibile"`.
 
@@ -793,7 +793,7 @@ dell'import, quindi una `ConfigInput` diversa passata a `valida_pratica` non cam
 | Parametro | Valore | Significato |
 | --- | --- | --- |
 | `cartella` | `Path("data/indici")` | radice degli indici (relativa alla cartella di lavoro; nel `.gitignore`); il percorso definitivo è ancora da definire |
-| `versione_formato` | 1 | versione del formato su disco; diversa = indice non compatibile |
+| `versione_formato` | 2 | versione del formato su disco; diversa = indice non compatibile |
 | `ttl_minuti` | 30 | A11: scadenza dall'ultima ricerca, o dalla creazione |
 | `grazia_secondi` | 300 | cartelle senza indice attivo cancellate solo dopo questo tempo |
 | `tentativi_lettura` | 3 | riletture se la versione sparisce durante il caricamento |
@@ -1426,15 +1426,15 @@ In "domanda" il confronto non si fa mai: `query_ufficiali = false` e nessun avvi
 
 ### 5.6 Formato di salvataggio su disco
 
-Cartella di una pratica: `<cartella>/<sha256(caseId)>/` (il caseId non entra mai nel percorso, B25).
+Cartella di una pratica: `<cartella>/<sha256(caseID)>/` (il caseID non entra mai nel percorso, B25).
 
 ```text
-<sha256(caseId)>/
+<sha256(caseID)>/
 ├── manifest.json              {"versione": "<id>"}: versione attiva, scritto per ultimo
 ├── accesso.json               {"ultima_ricerca": "2026-11-25T10:00:00+00:00", "versione": "<id>"}
 └── versioni/
     └── <id>/                  id = time_ns a 20 cifre + 12 caratteri esadecimali casuali
-        ├── meta.json          {"caseId", "creato_il", "dimensione", "modello", "versione_formato"}
+        ├── meta.json          {"caseID", "creato_il", "dimensione", "modello", "versione_formato"}
         ├── chunks.jsonl       un Chunk per riga (asdict, layout come stringa)
         ├── tokens.jsonl       una lista di token per riga
         └── embeddings.npy     matrice float32 (n_chunk × dimensione), senza pickle
@@ -1456,7 +1456,7 @@ ricostruisce dai token al caricamento.
 `salva` restituisce `True` se la versione è diventata attiva, `False` altrimenti.
 
 **Caricamento** (`carica`): legge il manifest una volta, valida `meta.json` (pydantic, data con
-fuso), controlla caseId e versione di formato, controlla la scadenza, poi legge chunk, token e
+fuso), controlla caseID e versione di formato, controlla la scadenza, poi legge chunk, token e
 vettori dalla stessa cartella. Se un file manca perché il manifest è cambiato, riprova (fino a 3
 volte) sulla nuova versione. Verifica la coerenza: stesso numero di righe nei tre file, dimensione
 uguale a quella dei metadati, valori finiti; altrimenti `IndiceNonDisponibile("indice danneggiato")`.
@@ -1493,7 +1493,7 @@ produce, cioè quello che gli handler dovranno solo convertire. Tutti i dati son
 
 ```json
 {
-  "caseId": "PRATICA-ESEMPIO-0001",
+  "caseID": "PRATICA-ESEMPIO-0001",
   "documents": [
     {
       "documentId": "DOC01",
@@ -1651,7 +1651,7 @@ Nota sull'ordine: "All. N ..." precede "Contratto ..." perché l'ordinamento è 
 complete, `query_ufficiali` è `true` e `avvisi` è vuoto. In "domanda" `query_ufficiali` è sempre
 `false` e `avvisi` vuoto.
 
-Campi non restituiti all'agente: `caseId`, `documentId`, `documentType`, `posizione`, `parte`,
+Campi non restituiti all'agente: `caseID`, `documentId`, `documentType`, `posizione`, `parte`,
 `layout`, `testo_indicizzato` (restano nell'indice). `parte` ("1/2", "2/2") indica che una
 sezione lunga è stata divisa in più chunk: è un metadato della specifica sez. 5, non previsto
 nell'output della sez. 9, e resta interno.
@@ -1682,7 +1682,7 @@ documenti non esce mai. La valutazione sul gold set reale la lancia l'utente (pi
 
 - `ASSENTE = "ASSENTE"`.
 - `RigaGold(set_id, famiglia, campo, valore, file, pagina, estratto)`; proprietà `assente`
-  (`estratto == "ASSENTE"`). Corrispondenze (B30): `set_id` = `caseId`, `file` = `documentName`,
+  (`estratto == "ASSENTE"`). Corrispondenze (B30): `set_id` = `caseID`, `file` = `documentName`,
   `famiglia` = nome del gruppo.
 - `CasoDomanda(set_id, famiglia, campo, domanda, query)`: domanda di esempio, query che l'agente
   dovrebbe generare e campo cercato.
@@ -1868,7 +1868,7 @@ Per un solo file: `.venv\Scripts\python -m pytest -q tests/test_ricerca.py`.
 | `test_telefono.py` | 106 | indizio (prefisso o etichetta), numeri non validi, esteri, tratto con prefisso, più numeri dopo un indizio, P.IVA (A28), vicinanza con date e importi, parametri di configurazione, tempi lineari, revisione di A31 |
 | `test_bm25.py` | 11 | filtro sui termini prima del top-k (A2), parità per posizione, documenti vuoti, parametri |
 | `test_embedding.py` | 26 | `normalizza` (norma 1, valori estremi, righe nulle, forme e valori non validi), embedder finto, adattatore con modulo finto (configurazione, prompt, lista vuota, metodo non deprecato, revisione nel nome, float32, revisione non commit, tipo di dati non valido), configurazione Granite |
-| `test_indice.py` | 46 | costruzione (allineamento chunk/token/vettori, una sola chiamata al modello, BM25 per documento, documenti senza testo, pratica senza chunk, compatibilità, determinismo), `indicizza_pratica`, archivio locale (salvataggio e caricamento identici, nessun pickle, caseId fuori dal percorso, sostituzione, danni), scadenza A11 con orologio finto, operazioni sovrapposte simulate, metadati danneggiati |
+| `test_indice.py` | 46 | costruzione (allineamento chunk/token/vettori, una sola chiamata al modello, BM25 per documento, documenti senza testo, pratica senza chunk, compatibilità, determinismo), `indicizza_pratica`, archivio locale (salvataggio e caricamento identici, nessun pickle, caseID fuori dal percorso, sostituzione, danni), scadenza A11 con orologio finto, operazioni sovrapposte simulate, metadati danneggiati |
 | `test_famiglie.py` | 31 | file del progetto valido, file non valido o mancante, tipi attesi puliti, hash (ordine e spazi), sottoinsieme, gruppo sconosciuto o duplicato, query diverse, avvisi senza testo delle query, `pulisci_tipo`, `e_tipo_atteso`, parametri A32 |
 | `test_ricerca.py` | 37 | tau (anche sul primo del top-k, uguaglianza), top-k per documento e parità, unione e varianti di canale, tau su BM25 e variante esente (A1), filtro BM25 (A2), preferenza per tipo e mai esclusione, A9, deduplica, coseno massimo, ordine, modalità non valida, query vuote o di soli token di tipo, `cerca` in "form" e "domanda" (A14), determinismo, registrazione della ricerca, pratica inesistente, modello diverso, una sola codifica delle query, `ConfigModalita` negativa |
 | `test_valutazione.py` | 25 | CSV del gold, `normalizza_testo`, impaginazione (pagine, intestazione, celle vuote, sillabazione), generatore deterministico e file aggiornati, pratiche senza avvisi, copertura dei campi, terza pratica senza governance, tipi attesi trovati, ogni estratto in un solo chunk, valutazione con embedder finto, `EmbedderConMemoria`, cache degli indici, metriche su un indice minimo |
@@ -1953,8 +1953,8 @@ Trovate durante la stesura e corrette il 25/11/2026.
 
 | Termine | Significato nel progetto |
 | --- | --- |
-| **Pratica** | insieme dei 13-18 documenti di un accordo di outsourcing, identificato da `caseId` |
-| **caseId / index_id** | identificativo della pratica; `index_id` della ricerca è il `caseId` |
+| **Pratica** | insieme dei 13-18 documenti di un accordo di outsourcing, identificato da `caseID` |
+| **caseID / index_id** | identificativo della pratica; `index_id` della ricerca è il `caseID` |
 | **documentId** | identificativo stabile di un documento nella pratica; base di `chunk_id` e `pageIds` |
 | **documentType** | nome del file del documento (A32); può essere vuoto |
 | **Nome di tipo** | parte del nome del file, pulita, che identifica il tipo di documento (`governance`) |

@@ -12,6 +12,7 @@ from core.input import ErroreInputPratica, analizza_pratica, valida_pratica
 from core.schemi import Avviso, CodiceAvviso, PraticaNormalizzata
 
 FIXTURE = Path(__file__).parent / "fixtures" / "pratica_minima.json"
+FIXTURE_OCR = Path(__file__).parent / "fixtures" / "ocr_sintetico_contratto.json"
 TESTO_RISERVATO = "TESTO_RISERVATO_FINTO"
 
 
@@ -38,10 +39,19 @@ def campi_errore(dati: object) -> dict[str, str]:
     return {dettaglio.campo: dettaglio.codice for dettaglio in info.value.dettagli}
 
 
+def test_fixture_ocr_con_case_id_si_normalizza() -> None:
+    """Il JSON sintetico con la forma dell'output OCR (caseID, documentType) passa la validazione senza avvisi."""
+    dati = json.loads(FIXTURE_OCR.read_text(encoding="utf-8"))
+    pratica, avvisi = normalizza(dati)
+    assert avvisi == []
+    assert pratica.caseID == dati["caseID"]
+    assert len(pratica.documenti) == len(dati["documents"])
+
+
 def test_pratica_valida_senza_avvisi(dati: dict[str, Any]) -> None:
     pratica, avvisi = normalizza(dati)
     assert avvisi == []
-    assert pratica.caseId == "CASO_SINTETICO_001"
+    assert pratica.caseID == "CASO_SINTETICO_001"
     assert [documento.documentId for documento in pratica.documenti] == ["DOC1", "DOC2"]
     pagina = pratica.documenti[0].pagine[1]
     assert pagina.pageId == "DOC1_P2"
@@ -231,9 +241,9 @@ def test_intervallo_coordinate_configurabile(dati: dict[str, Any]) -> None:
 @pytest.mark.parametrize(
     ("modifica", "campo"),
     [
-        (lambda d: d.pop("caseId"), "caseId"),
-        (lambda d: d.update(caseId="  "), "caseId"),
-        (lambda d: d.update(caseId=7), "caseId"),
+        (lambda d: d.pop("caseID"), "caseID"),
+        (lambda d: d.update(caseID="  "), "caseID"),
+        (lambda d: d.update(caseID=7), "caseID"),
         (lambda d: d.update(documents=[]), "documents"),
         (lambda d: d["documents"][0].update(documentId=""), "documents.0.documentId"),
         (lambda d: d["documents"][0].pop("documentName"), "documents.0.documentName"),

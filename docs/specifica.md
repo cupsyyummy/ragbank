@@ -10,7 +10,7 @@ Il servizio non usa LLM.
 ## 2. Flusso
 1. Il flusso OCR (AI Builder) produce il JSON della pratica (sez. 3) e chiama POST /index.
    Il testo completo NON passa mai dall'agente.
-2. L'agente riceve l'index_id (= caseId).
+2. L'agente riceve l'index_id (= caseID).
 3. L'agente chiama POST /search UNA volta con tutte le famiglie (modalità "form"),
    oppure con le query di una domanda dell'utente (modalità "domanda").
 4. L'agente legge i chunk restituiti e risponde.
@@ -18,7 +18,7 @@ Il servizio non usa LLM.
 ## 3. Input (POST /index)
 ```json
 {
-  "caseId": "string",
+  "caseID": "string",
   "documents": [{
     "documentId": "string, stabile tra un caricamento e l'altro",
     "documentName": "string",
@@ -70,7 +70,7 @@ Il servizio non usa LLM.
 8. Inserire "[pag. N]" nel testo nel punto in cui cambia pagina.
 9. Testo indicizzato = percorso dei titoli + testo del chunk.
 
-Metadati per chunk: caseId, documentId, documentName, documentType, chunk_id, posizione
+Metadati per chunk: caseID, documentId, documentName, documentType, chunk_id, posizione
 (indice nel documento), pageIds, pagine [inizio, fine], sezione, percorso, parte ("1/2" se diviso).
 
 ## 6. Tokenizzazione (per BM25)
@@ -87,14 +87,14 @@ Metadati per chunk: caseId, documentId, documentName, documentType, chunk_id, po
 - Embedding: interfaccia sostituibile; default ibm-granite/granite-embedding-311m-multilingual-r2;
   vettori normalizzati; similarità coseno.
 - BM25Plus (rank_bm25), un indice per documento.
-- Indice per caseId, salvabile e ricaricabile tramite un'interfaccia di storage
+- Indice per caseID, salvabile e ricaricabile tramite un'interfaccia di storage
   (locale ora, Azure Blob in futuro). Salvare il nome del modello di embedding usato.
 
 ## 8. Ricerca (POST /search)
 Input:
 ```json
 {
-  "index_id": "caseId",
+  "index_id": "caseID",
   "modalita": "form | domanda",
   "gruppi": [{ "nome": "durata", "query": ["...", "..."] }]
 }

@@ -233,3 +233,16 @@ Dettagli e proposte in `docs/piano.md`, sezione 5.
 - **Tutte le decisioni prima della Fase 5 sono prese.**
 - Da discutere in Fase 6: A6 (hosting e distribuzione su Azure).
 - Da chiudere prima della Fase 7: A13.
+
+## Modifiche recenti
+- Campo di ingresso rinominato da `caseId` a `caseID` in tutto il progetto (specifica, schemi, parser,
+  fixture, test, documentazione), per allinearsi all'output OCR di AI Builder. Un JSON con `caseId`
+  viene rifiutato per campo mancante. Il nome interno `case_id` resta nelle firme Python.
+- `eval/sintetico/genera.py` scrive i JSON con `\n` esplicito: su Windows `write_text` scriveva `\r\n`
+  e il test dei fixture generati falliva.
+- Aggiunto `tests/fixtures/ocr_sintetico_contratto.json` (dati inventati, forma dell'output OCR) e il
+  test che lo valida.
+- Revisione del rename da parte di un sub-agente a contesto pulito: nessun problema bloccante.
+  Risolti dopo la revisione: `.gitattributes` fissa a LF i fixture JSON; `versione_formato` passa da 1 a
+  2 e `_leggi_meta` controlla il formato prima dello schema, quindi gli indici di formato precedente
+  risultano "non compatibili" (test dedicato). Nessun indice esisteva in `data/indici`.

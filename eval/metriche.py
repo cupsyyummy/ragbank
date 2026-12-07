@@ -72,7 +72,7 @@ def valuta_pratica(
     giusti_per_famiglia: dict[str, set[int]] = defaultdict(set)
     righe_per_campo: dict[tuple[str, str], list[set[int]]] = defaultdict(list)
     for riga in gold:
-        if riga.set_id != indice.caseId or riga.assente:
+        if riga.set_id != indice.caseID or riga.assente:
             continue
         posizioni = chunk_con_estratto(indice, riga)
         righe_per_campo[(riga.famiglia, riga.campo)].append(posizioni)
@@ -86,7 +86,7 @@ def valuta_pratica(
             passati[candidato.gruppo].add(candidato.posizione)
     esiti = [
         EsitoCampo(
-            indice.caseId, famiglia, campo,
+            indice.caseID, famiglia, campo,
             trovato=any(posizioni & passati[famiglia] for posizioni in elenco),
             coseno_giusto=max(
                 (coseni[(famiglia, p)] for posizioni in elenco for p in posizioni if (famiglia, p) in coseni),

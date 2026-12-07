@@ -14,7 +14,7 @@ _T = TypeVar("_T")
 class RigaGold:
     """Un valore di un campo in un punto di un documento; ASSENTE se il campo manca (B30).
 
-    set_id = caseId, file = documentName, famiglia = nome del gruppo.
+    set_id = caseID, file = documentName, famiglia = nome del gruppo.
     """
 
     set_id: str

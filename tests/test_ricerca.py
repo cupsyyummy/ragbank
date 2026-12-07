@@ -55,7 +55,7 @@ class EmbedderVettori:
 
 def chunk(documento: str, posizione: int, testo: str, tipo: str = "", nome: str | None = None) -> Chunk:
     return Chunk(
-        caseId="CASO", documentId=documento, documentName=nome or f"{documento}.pdf",
+        caseID="CASO", documentId=documento, documentName=nome or f"{documento}.pdf",
         documentType=tipo, chunk_id=f"{documento}#{posizione:04d}", posizione=posizione,
         pageIds=(f"{documento}_P1",), pagine=(1, 1), sezione="", percorso=documento, parte=None,
         testo=testo, testo_indicizzato=testo, layout=Layout.CLAUSOLE,
@@ -65,7 +65,7 @@ def chunk(documento: str, posizione: int, testo: str, tipo: str = "", nome: str 
 def crea_indice(voci: list[tuple[Chunk, Sequence[float]]]) -> IndicePratica:
     vettori = normalizza(np.array([v for _, v in voci], dtype=np.float32), 3, len(voci))
     return IndicePratica(
-        caseId="CASO", modello="vettori-test", dimensione=3,
+        caseID="CASO", modello="vettori-test", dimensione=3,
         chunk=tuple(c for c, _ in voci), embeddings=vettori,
         token_per_chunk=tuple(tuple(tokenizza(c.testo_indicizzato)) for c, _ in voci),
     )

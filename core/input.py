@@ -65,7 +65,7 @@ def valida_pratica(
         normalizzato, avvisi_documento = _normalizza_documento(documento, cfg)
         documenti.append(normalizzato)
         avvisi.extend(avvisi_documento)
-    return PraticaNormalizzata(pratica.caseId, tuple(documenti)), avvisi
+    return PraticaNormalizzata(pratica.caseID, tuple(documenti)), avvisi
 
 
 def _normalizza_documento(

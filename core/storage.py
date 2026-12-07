@@ -1,9 +1,9 @@
 """Archivio degli indici: interfaccia e versione su disco locale (in futuro Azure Blob).
 
-Formato di una pratica, in una cartella con nome derivato dal caseId:
+Formato di una pratica, in una cartella con nome derivato dal caseID:
   manifest.json            versione attiva, scritto per ultimo con una sostituzione atomica
   accesso.json             ultima ricerca e versione a cui si riferisce (decisione A11)
-  versioni/<id>/meta.json  caseId, modello, dimensione, versione_formato, creato_il
+  versioni/<id>/meta.json  caseID, modello, dimensione, versione_formato, creato_il
   versioni/<id>/chunks.jsonl, tokens.jsonl, embeddings.npy
 Le versioni hanno nomi ordinati nel tempo. Operazioni sovrapposte sulla stessa pratica:
   - due salvataggi: vince l'ultimo iniziato (il nome della versione viene dall'ora di inizio);
@@ -64,7 +64,7 @@ class _Meta(BaseModel):
 
     model_config = ConfigDict(extra="ignore", hide_input_in_errors=True)
 
-    caseId: StrictStr
+    caseID: StrictStr
     modello: StrictStr
     dimensione: StrictInt
     versione_formato: StrictInt
@@ -117,7 +117,7 @@ class ArchivioLocale:
         Restituisce False se la versione non è diventata attiva perché un salvataggio iniziato
         dopo l'ha superata: in quel caso la sua cartella viene tolta.
         """
-        base = self._cartella(indice.caseId)
+        base = self._cartella(indice.caseID)
         versione = _scrivi_versione(base, indice, self._meta(indice))
         self._attiva(base, versione)
         attivata = _leggi_manifest_o_none(base) == versione
@@ -168,13 +168,13 @@ class ArchivioLocale:
     # ------------------------------------------------------------ interni
 
     def _cartella(self, case_id: str) -> Path:
-        """Cartella della pratica: il caseId non entra mai nel percorso (B25)."""
+        """Cartella della pratica: il caseID non entra mai nel percorso (B25)."""
         return self._radice / hashlib.sha256(case_id.encode("utf-8")).hexdigest()
 
     def _meta(self, indice: IndicePratica) -> dict[str, Any]:
         """Metadati della versione da salvare."""
         return {
-            "caseId": indice.caseId,
+            "caseID": indice.caseID,
             "modello": indice.modello,
             "dimensione": indice.dimensione,
             "versione_formato": self._cfg.versione_formato,
@@ -199,8 +199,8 @@ class ArchivioLocale:
     def _versione_valida(self, base: Path, case_id: str) -> tuple[str, _Meta]:
         """Versione attiva e suoi metadati; uno scaduto viene cancellato al primo accesso."""
         versione = _leggi_manifest(base)
-        meta = _leggi_meta(base, versione)
-        if meta.caseId != case_id or meta.versione_formato != self._cfg.versione_formato:
+        meta = _leggi_meta(base, versione, self._cfg.versione_formato)
+        if meta.caseID != case_id or meta.versione_formato != self._cfg.versione_formato:
             raise IndiceNonDisponibile("indice non compatibile: reindicizzare la pratica")
         if self._scaduto(base, versione, meta):
             _elimina_se_ancora_attiva(base, versione)
@@ -222,7 +222,7 @@ class ArchivioLocale:
             raise IndiceNonDisponibile("indice danneggiato") from errore
         _verifica_coerenza(meta, chunk, token, vettori)
         return IndicePratica(
-            caseId=meta.caseId,
+            caseID=meta.caseID,
             modello=meta.modello,
             dimensione=meta.dimensione,
             chunk=chunk,
@@ -325,10 +325,19 @@ def _leggi_manifest_o_none(base: Path) -> str | None:
     return versione if isinstance(versione, str) and versione.isalnum() else None
 
 
-def _leggi_meta(base: Path, versione: str) -> _Meta:
-    """Metadati validati della versione."""
+def _leggi_meta(base: Path, versione: str, formato_atteso: int | None = None) -> _Meta:
+    """Metadati validati della versione.
+
+    Con `formato_atteso` il formato è controllato prima dello schema: un indice di formato precedente
+    (che può non avere più i campi attuali) risulta "non compatibile", non "danneggiato".
+    """
     try:
-        return _Meta.model_validate_json((base / VERSIONI / versione / META).read_text(encoding="utf-8"))
+        testo = (base / VERSIONI / versione / META).read_text(encoding="utf-8")
+        if formato_atteso is not None and json.loads(testo).get("versione_formato") != formato_atteso:
+            raise IndiceNonDisponibile("indice non compatibile: reindicizzare la pratica")
+        return _Meta.model_validate_json(testo)
+    except IndiceNonDisponibile:
+        raise
     except ERRORI_DI_LETTURA as errore:
         raise IndiceNonDisponibile("indice danneggiato") from errore
 

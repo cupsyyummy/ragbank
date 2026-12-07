@@ -1,5 +1,6 @@
 """Test della costruzione dell'indice, dell'archivio locale e della scadenza."""
 
+import hashlib
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -77,7 +78,7 @@ def indice_di(dati: dict[str, Any], embedder: EmbedderFinto | None = None) -> In
 
 def test_costruzione_allinea_chunk_token_e_vettori(dati: dict[str, Any]) -> None:
     indice = indice_di(dati)
-    assert indice.caseId == "CASO_SINTETICO_001"
+    assert indice.caseID == "CASO_SINTETICO_001"
     assert len(indice.chunk) == len(indice.token_per_chunk) == indice.embeddings.shape[0]
     assert indice.embeddings.shape[1] == 32
     assert np.allclose(np.linalg.norm(indice.embeddings, axis=1), 1.0)
@@ -179,7 +180,7 @@ def test_risposta_senza_testo(dati: dict[str, Any], archivio: ArchivioLocale) ->
 def test_salvataggio_e_caricamento_identici(dati: dict[str, Any], archivio: ArchivioLocale) -> None:
     indice = indice_di(dati)
     archivio.salva(indice)
-    caricato = archivio.carica(indice.caseId)
+    caricato = archivio.carica(indice.caseID)
     assert caricato.chunk == indice.chunk
     assert caricato.token_per_chunk == indice.token_per_chunk
     assert np.array_equal(caricato.embeddings, indice.embeddings)
@@ -193,13 +194,13 @@ def test_salvataggio_e_caricamento_identici(dati: dict[str, Any], archivio: Arch
 def test_nessun_pickle_e_case_id_fuori_dal_percorso(
     dati: dict[str, Any], tmp_path: Path, archivio: ArchivioLocale
 ) -> None:
-    dati["caseId"] = "../../fuori/CASO"
+    dati["caseID"] = "../../fuori/CASO"
     indice = indice_di(dati)
     archivio.salva(indice)
     file = [p for p in (tmp_path / "indici").rglob("*") if p.is_file()]
     assert all("fuori" not in str(p.relative_to(tmp_path)) for p in file)
     assert not (tmp_path / "fuori").exists()
-    assert archivio.carica("../../fuori/CASO").caseId == "../../fuori/CASO"
+    assert archivio.carica("../../fuori/CASO").caseID == "../../fuori/CASO"
     assert {p.suffix for p in file} <= {".json", ".jsonl", ".npy"}
 
 
@@ -248,9 +249,25 @@ def test_indice_con_righe_incoerenti(dati: dict[str, Any], tmp_path: Path, archi
 def test_formato_diverso_non_compatibile(dati: dict[str, Any], tmp_path: Path, orologio: Orologio) -> None:
     ArchivioLocale(config_archivio(tmp_path), orologio).salva(indice_di(dati))
     with pytest.raises(IndiceNonDisponibile):
-        ArchivioLocale(config_archivio(tmp_path, versione_formato=2), orologio).carica(
+        versione_diversa = ConfigArchivio().versione_formato + 1
+        ArchivioLocale(config_archivio(tmp_path, versione_formato=versione_diversa), orologio).carica(
             "CASO_SINTETICO_001"
         )
+
+
+def test_indice_con_caseid_vecchio_dice_non_compatibile(
+    dati: dict[str, Any], tmp_path: Path, orologio: Orologio
+) -> None:
+    """Un indice salvato col formato precedente (campo caseId) è segnalato come non compatibile, non come danneggiato."""
+    archivio_vecchio = ArchivioLocale(config_archivio(tmp_path, versione_formato=1), orologio)
+    archivio_vecchio.salva(indice_di(dati))
+    base = tmp_path / hashlib.sha256("CASO_SINTETICO_001".encode()).hexdigest()
+    meta_file = next((base / "versioni").glob("*/meta.json"))
+    meta = json.loads(meta_file.read_text(encoding="utf-8"))
+    meta["caseId"] = meta.pop("caseID")
+    meta_file.write_text(json.dumps(meta), encoding="utf-8")
+    with pytest.raises(IndiceNonDisponibile, match="non compatibile"):
+        ArchivioLocale(config_archivio(tmp_path), orologio).carica("CASO_SINTETICO_001")
 
 
 # ---------------------------------------------------------------- scadenza (decisione A11)
@@ -310,7 +327,7 @@ def test_reindicizzare_azzera_la_scadenza(
 def test_elimina_scaduti(dati: dict[str, Any], tmp_path: Path, archivio: ArchivioLocale, orologio: Orologio) -> None:
     archivio.salva(indice_di(dati))
     orologio.avanza(20)
-    dati["caseId"] = "SECONDO"
+    dati["caseID"] = "SECONDO"
     archivio.salva(indice_di(dati))
     orologio.avanza(15)
     assert archivio.elimina_scaduti() == 1
@@ -427,7 +444,7 @@ def test_salvataggio_in_corso_protetto_dalla_grazia(
 ) -> None:
     con_grazia = ArchivioLocale(config_archivio(tmp_path, grazia_secondi=300), orologio)
     indice = indice_di(dati)
-    base = con_grazia._cartella(indice.caseId)
+    base = con_grazia._cartella(indice.caseID)
     storage._scrivi_versione(base, indice, con_grazia._meta(indice))  # manifest non ancora scritto
     assert con_grazia.elimina_scaduti() == 0
     assert any(base.rglob("*.npy"))
@@ -525,7 +542,7 @@ def test_metadati_danneggiati_non_bloccano_la_pulizia(
     archivio.salva(indice_di(dati))
     file_meta = _cartella_attiva(tmp_path) / "meta.json"
     file_meta.write_text('{"creato_il": "xx"}', encoding="utf-8")
-    dati["caseId"] = "SECONDO"
+    dati["caseID"] = "SECONDO"
     archivio.salva(indice_di(dati))
     orologio.avanza(31)
     assert archivio.elimina_scaduti() == 2

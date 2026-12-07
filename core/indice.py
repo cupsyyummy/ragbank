@@ -35,7 +35,7 @@ class ModelloIncompatibile(ValueError):
 class IndicePratica:
     """Tutto ciò che serve alla ricerca su una pratica; le posizioni coincidono tra i campi."""
 
-    caseId: str
+    caseID: str
     modello: str
     dimensione: int
     chunk: tuple[Chunk, ...] = field(repr=False)
@@ -72,7 +72,7 @@ def costruisci_indice(
     avvisi: list[Avviso] = []
     for documento in pratica.documenti:
         chunk_documento, avvisi_documento = crea_chunk(
-            documento, pratica.caseId, cfg.chunking, contatore
+            documento, pratica.caseID, cfg.chunking, contatore
         )
         chunk.extend(chunk_documento)
         avvisi.extend(avvisi_documento)
@@ -80,7 +80,7 @@ def costruisci_indice(
     token = tuple(tuple(tokenizza(testo, cfg.tokenizzazione)) for testo in testi)
     vettori = normalizza(embedder.codifica_passaggi(testi), embedder.dimensione, len(testi))
     indice = IndicePratica(
-        caseId=pratica.caseId,
+        caseID=pratica.caseID,
         modello=embedder.nome_modello,
         dimensione=embedder.dimensione,
         chunk=tuple(chunk),
@@ -112,7 +112,7 @@ def indicizza_pratica(
             )
         )
     return RispostaIndice(
-        index_id=normalizzata.caseId,
+        index_id=normalizzata.caseID,
         documenti=len(normalizzata.documenti),
         chunk=len(risultato.indice.chunk),
         modello_embedding=risultato.indice.modello,

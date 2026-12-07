@@ -132,7 +132,7 @@ def genera_pratica(scenario: Scenario) -> tuple[dict[str, Any], list[RigaGold]]:
         raise ValueError(f"campi non previsti dalle schede: {sorted(sconosciuti)}")
     ordine = {(f, c): i for i, (f, c) in enumerate((f, c) for f, campi in CAMPI.items() for c in campi)}
     gold.sort(key=lambda r: ordine[(r.famiglia, r.campo)])
-    return {"caseId": scenario.set_id, "documents": documenti_json}, gold
+    return {"caseID": scenario.set_id, "documents": documenti_json}, gold
 
 
 def casi_domanda(scenario: Scenario) -> list[CasoDomanda]:
@@ -153,7 +153,8 @@ def genera(cartella: Path = CARTELLA) -> list[Path]:
     for scenario in SCENARI:
         pratica, righe = genera_pratica(scenario)
         percorso = cartella / f"{scenario.set_id}.json"
-        percorso.write_text(json.dumps(pratica, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        # Byte esatti con \n: write_text su Windows scriverebbe \r\n e il file non coinciderebbe più.
+        percorso.write_bytes((json.dumps(pratica, ensure_ascii=False, indent=1) + "\n").encode("utf-8"))
         scritti.append(percorso)
         gold.extend(righe)
         domande.extend(casi_domanda(scenario))

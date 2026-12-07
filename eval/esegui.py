@@ -72,7 +72,7 @@ def carica_indici(
     indici: list[IndicePratica] = []
     for percorso in percorsi:
         pratica, _ = valida_pratica(analizza_pratica(json.loads(percorso.read_text(encoding="utf-8"))))
-        indice = _da_archivio(archivio, pratica.caseId, embedder)
+        indice = _da_archivio(archivio, pratica.caseID, embedder)
         if indice is None:
             indice = costruisci_indice(pratica, embedder).indice
             if archivio is not None:
@@ -130,7 +130,7 @@ def valuta_domande(
     sbagliati: list[float] = []
     chunk: list[int] = []
     token: list[int] = []
-    per_id = {indice.caseId: indice for indice in indici}
+    per_id = {indice.caseID: indice for indice in indici}
     contatore = ContatoreStimato(CONFIG_INDICE.chunking.fattore_token)
     for caso in casi:
         indice = per_id[caso.set_id]

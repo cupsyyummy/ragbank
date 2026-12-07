@@ -156,7 +156,7 @@ def test_estratti_interi_in_un_chunk(indici: list[IndicePratica]) -> None:
     gold = leggi_gold(CARTELLA / "gold.csv")
     for indice in indici:
         for riga in gold:
-            if riga.set_id == indice.caseId and not riga.assente:
+            if riga.set_id == indice.caseID and not riga.assente:
                 assert len(chunk_con_estratto(indice, riga)) == 1, (riga.famiglia, riga.campo)
 
 

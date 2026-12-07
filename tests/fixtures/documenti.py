@@ -63,7 +63,7 @@ def documento(
 ) -> DocumentoNormalizzato:
     """Costruisce un documento passando dalla vera validazione dell'input."""
     dati = {
-        "caseId": "CASO_SINTETICO",
+        "caseID": "CASO_SINTETICO",
         "documents": [
             {
                 "documentId": identificativo,

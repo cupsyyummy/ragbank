@@ -689,7 +689,7 @@ def test_metadati_del_chunk() -> None:
     )
     chunk, _ = crea_chunk(doc, "CASO_X", CFG_PICCOLA)
     secondo = chunk[1]
-    assert secondo.caseId == "CASO_X"
+    assert secondo.caseID == "CASO_X"
     assert secondo.documentId == "DOC1"
     assert secondo.documentName == "contratto_sintetico.pdf"
     assert secondo.documentType == "contratto"

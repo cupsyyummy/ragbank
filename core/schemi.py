@@ -91,7 +91,7 @@ class DocumentoInput(_ModelloInput):
 class PraticaInput(_ModelloInput):
     """Corpo della richiesta POST /index."""
 
-    caseId: Identificativo
+    caseID: Identificativo
     documents: Annotated[list[DocumentoInput], Field(min_length=1, repr=False)]
 
     @model_validator(mode="after")
@@ -182,7 +182,7 @@ class DocumentoNormalizzato:
 class PraticaNormalizzata:
     """Pratica validata, con i documenti nell'ordine di input."""
 
-    caseId: str
+    caseID: str
     documenti: tuple[DocumentoNormalizzato, ...] = field(repr=False)
 
 
@@ -209,7 +209,7 @@ class Layout(StrEnum):
 class Chunk:
     """Unità di ricerca con i metadati della specifica, sez. 5."""
 
-    caseId: str
+    caseID: str
     documentId: str
     documentName: str = field(repr=False)
     documentType: str

@@ -57,7 +57,7 @@ def _crea_chunk_singolo(
     percorso = percorso_di(radice, parte.sezione)
     testo = renderizza(parte.blocchi)
     return Chunk(
-        caseId=case_id,
+        caseID=case_id,
         documentId=documento.documentId,
         documentName=documento.documentName,
         documentType=documento.documentType,

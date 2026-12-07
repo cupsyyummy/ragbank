@@ -180,7 +180,7 @@ class ConfigArchivio:
     """Archivio degli indici e loro conservazione."""
 
     cartella: Path = Path("data/indici")  # coperta dal .gitignore
-    versione_formato: int = 1
+    versione_formato: int = 2  # 2: il campo del caso è caseID (1 aveva caseId)
     ttl_minuti: int = 30  # dall'ultima ricerca, o dalla creazione (decisione A11)
     # Cartelle senza indice attivo (salvataggio in corso o interrotto) cancellate solo dopo questo
     grazia_secondi: int = 300

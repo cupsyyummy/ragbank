@@ -1,0 +1,46 @@
+{
+  "caseID": "CASO_SINTETICO_OCR_002",
+  "documents": [
+    {
+      "documentId": "DOC_OCR_1",
+      "documentName": "contratto_ocr_sintetico.pdf",
+      "documentType": "contratto",
+      "pageCount": 2,
+      "pages": [
+        {
+          "pageNumber": 1,
+          "pageText": "BANCA ESEMPIO S.p.A.\nDISPOSIZIONI DI INTEGRAZIONE\nContratto di servizio sintetico\nMilano, 01.01.2030\nArticolo 1 - Oggetto\nIl presente testo è inventato\ne serve solo per prove.\nImporto\n1.000,00\n[X] Accetto\n[ ] Non accetto\nPagina 1 di 2\n1",
+          "lines": [
+            { "text": "BANCA ESEMPIO S.p.A.", "top": 0.05, "left": 0.10, "width": 0.35, "height": 0.02 },
+            { "text": "DISPOSIZIONI DI INTEGRAZIONE", "top": 0.10, "left": 0.10, "width": 0.45, "height": 0.02 },
+            { "text": "Contratto di servizio sintetico", "top": 0.14, "left": 0.10, "width": 0.40, "height": 0.02 },
+            { "text": "Milano, 01.01.2030", "top": 0.18, "left": 0.70, "width": 0.20, "height": 0.02 },
+            { "text": "Articolo 1 - Oggetto", "top": 0.22, "left": 0.10, "width": 0.25, "height": 0.02 },
+            { "text": "Il presente testo è inventato", "top": 0.26, "left": 0.10, "width": 0.50, "height": 0.02 },
+            { "text": "e serve solo per prove.", "top": 0.29, "left": 0.10, "width": 0.35, "height": 0.02 },
+            { "text": "Importo", "top": 0.36, "left": 0.10, "width": 0.10, "height": 0.02 },
+            { "text": "1.000,00", "top": 0.36, "left": 0.45, "width": 0.12, "height": 0.02 },
+            { "text": "[X] Accetto", "top": 0.44, "left": 0.10, "width": 0.20, "height": 0.02 },
+            { "text": "[ ] Non accetto", "top": 0.47, "left": 0.10, "width": 0.25, "height": 0.02 },
+            { "text": "Pagina 1 di 2", "top": 0.94, "left": 0.10, "width": 0.20, "height": 0.02 },
+            { "text": "1", "top": 0.97, "left": 0.50, "width": 0.02, "height": 0.02 }
+          ]
+        },
+        {
+          "pageNumber": 2,
+          "pageText": "BANCA ESEMPIO S.p.A.\nINDICE\n1. OGGETTO........1\n2. DURATA E RECESSO........2\nArticolo 2 - Durata\nLa durata è di dodici mesi.\nPagina 2 di 2\n2",
+          "lines": [
+            { "text": "BANCA ESEMPIO S.p.A.", "top": 0.05, "left": 0.10, "width": 0.35, "height": 0.02 },
+            { "text": "INDICE", "top": 0.10, "left": 0.10, "width": 0.10, "height": 0.02 },
+            { "text": "1. OGGETTO........1", "top": 0.15, "left": 0.10, "width": 0.35, "height": 0.02 },
+            { "text": "2. DURATA E RECESSO........2", "top": 0.18, "left": 0.10, "width": 0.45, "height": 0.02 },
+            { "text": "Articolo 2 - Durata", "top": 0.30, "left": 0.10, "width": 0.25, "height": 0.02 },
+            { "text": "La durata è di dodici mesi.", "top": 0.34, "left": 0.10, "width": 0.45, "height": 0.02 },
+            { "text": "Pagina 2 di 2", "top": 0.94, "left": 0.10, "width": 0.20, "height": 0.02 },
+            { "text": "2", "top": 0.97, "left": 0.50, "width": 0.02, "height": 0.02 }
+          ]
+        }
+      ]
+    }
+  ]
+}
