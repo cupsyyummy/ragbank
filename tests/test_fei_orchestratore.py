@@ -1,0 +1,95 @@
+"""Test di una prova completa sui contratti sintetici, con embedder e modello finti."""
+
+import json
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from core.config import CONFIG, Modalita
+from fei_agent.campi import DEFINIZIONI, catalogo_cloud
+from fei_agent.orchestratore import RichiestaCaso, analizza_caso, costo_in_valuta
+from fei_agent.schemi import CampoCloud, EsitoCaso, Stato
+from fei_agent.valutazione import valuta
+from tests.embedder_finto import EmbedderFinto
+from tests.fixtures.fei.contratti import casi, genera
+from tests.llm_finto import LlmRegole
+
+# L'embedder finto non è Granite: tau a -1 lascia passare tutto, la soglia reale si tara in locale
+CONFIG_PROVA = {**CONFIG, Modalita.FORM: replace(CONFIG[Modalita.FORM], tau=-1.0)}
+
+
+@pytest.fixture(scope="module")
+def esiti(tmp_path_factory: pytest.TempPathFactory) -> tuple[dict[str, EsitoCaso], Path]:
+    cartella = tmp_path_factory.mktemp("fei_orch")
+    file = genera(cartella)
+    risultati = {
+        str(c.numero): analizza_caso(
+            RichiestaCaso(c.numero, c.etichetta, tuple(file[c.numero])), EmbedderFinto(), LlmRegole(),
+            config_ricerca=CONFIG_PROVA,
+        )
+        for c in casi()
+    }
+    return risultati, cartella
+
+
+def test_tutti_i_valori_attesi_ritrovati(esiti: tuple[dict[str, EsitoCaso], Path]) -> None:
+    risultati, cartella = esiti
+    gold = json.loads((cartella / "gold.json").read_text(encoding="utf-8"))
+    riepilogo = valuta(risultati, gold)
+    assert riepilogo.campi == 40 and riepilogo.corretti == 40, riepilogo.testo()
+    assert riepilogo.errori_gravi == 0
+
+
+def test_campi_assenti_sono_non_trovato_mai_no(esiti: tuple[dict[str, EsitoCaso], Path]) -> None:
+    caso = {r.campo: r for r in esiti[0]["7"].campi}
+    assert caso[CampoCloud.SENSITIVE_DATA_TRANSFER].valore_form == "non trovato"
+    assert caso[CampoCloud.SENSITIVE_DATA_TRANSFER].stato is Stato.NON_TROVATO
+    assert caso[CampoCloud.CLOUD_SERVICE_MODELS].valore == "SaaS"
+
+
+def test_fonti_in_conflitto_con_citazioni(esiti: tuple[dict[str, EsitoCaso], Path]) -> None:
+    luoghi = {r.campo: r for r in esiti[0]["8"].campi}[CampoCloud.DATA_LOCATIONS]
+    assert luoghi.stato is Stato.CONFLITTO
+    assert {a.valore for a in luoghi.alternative} == {"Italia", "Irlanda"}
+    assert all(a.citazioni for a in luoghi.alternative)
+
+
+def test_ogni_valore_ha_citazione_con_posizione(esiti: tuple[dict[str, EsitoCaso], Path]) -> None:
+    for esito in esiti[0].values():
+        for r in esito.campi:
+            if r.stato in (Stato.FATTO, Stato.INFERENZA):
+                assert r.citazioni
+                assert all(c.posizione.startswith(("pag. ", "par. ")) and c.documento for c in r.citazioni)
+
+
+def test_esito_e_bozza_con_case_id_e_costi(esiti: tuple[dict[str, EsitoCaso], Path]) -> None:
+    esito = esiti[0]["3"]
+    assert (esito.stato_documento, esito.case_id, esito.etichetta) == ("BOZZA", "FEI-0003", "Cliente Gamma")
+    assert esito.costi.ricerche == 1 and 0 < esito.costi.chiamate <= len(DEFINIZIONI)
+    assert esito.costi.token_ingresso > 0
+    assert costo_in_valuta(esito.costi) == 0.0  # listino non impostato
+
+
+def test_nessuna_perdita_tra_casi(tmp_path: Path) -> None:
+    """Il modello del caso B non vede mai testo del caso A, nemmeno se A è stato analizzato prima."""
+    file = genera(tmp_path)
+    a, b = LlmRegole(), LlmRegole()
+    analizza_caso(RichiestaCaso(1, "Cliente Alfa", tuple(file[1])), EmbedderFinto(), a, config_ricerca=CONFIG_PROVA)
+    analizza_caso(RichiestaCaso(2, "Cliente Beta", tuple(file[2])), EmbedderFinto(), b, config_ricerca=CONFIG_PROVA)
+    assert any("Cliente Alfa" in p for p in a.prompt) and not any("Cliente Alfa" in p for p in b.prompt)
+    assert any("Cliente Beta" in p for p in b.prompt) and not any("Cliente Beta" in p for p in a.prompt)
+
+
+def test_ripetibile(tmp_path: Path) -> None:
+    file = genera(tmp_path)
+    r = lambda: analizza_caso(  # noqa: E731
+        RichiestaCaso(5, "Cliente Epsilon", tuple(file[5])), EmbedderFinto(), LlmRegole(), config_ricerca=CONFIG_PROVA
+    )
+    assert r().campi == r().campi
+
+
+def test_query_dei_campi_sono_ufficiali_per_il_catalogo(esiti: tuple[dict[str, EsitoCaso], Path]) -> None:
+    # il catalogo è costruito dalle stesse query inviate: nessun avviso "query non ufficiali"
+    assert all("QUERY" not in a.upper() for e in esiti[0].values() for a in e.avvisi)
+    assert {f.nome for f in catalogo_cloud().famiglie} == {c.value for c in CampoCloud}

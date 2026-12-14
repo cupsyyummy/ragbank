@@ -4,3 +4,7 @@ rank-bm25==0.2.2
 snowballstemmer>=2.2,<4
 # Modello di embedding reale (scarica PyTorch); i test non lo usano
 sentence-transformers>=6,<7
+# Agente FEI (fei_agent/): lettura di PDF e Word e modello linguistico Gemini
+pdfplumber>=0.11,<1
+python-docx>=1.1,<2
+google-genai>=1,<4

@@ -1,0 +1,186 @@
+"""Revisore deterministico (codice, senza modello): citazioni, assenze, linguaggio, bozza.
+
+Regole: nessuna risposta senza citazione verificata; "non trovato" non diventa mai "no";
+il linguaggio di conformità viene segnalato e tolto; l'esito resta BOZZA.
+"""
+
+import re
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+
+from core.schemi import ChunkTrovato
+from fei_agent.config import CONFIG_FEI, ConfigFEI
+from fei_agent.schemi import (
+    Alternativa,
+    CampoCloud,
+    Citazione,
+    CitazioneLLM,
+    RispostaCampoLLM,
+    RisultatoCampo,
+    Stato,
+)
+
+EtichettaPosizione = Callable[[str, int, str], str]  # (documento, pagina, estratto) -> "pag. 3" o "par. 4"
+RE_MARCATORE_PAGINA = re.compile(r"\[pag\. (\d+)\]\s*")
+RE_SPAZI = re.compile(r"\s+")
+
+
+@dataclass(frozen=True)
+class ChunkPulito:
+    """Testo di un chunk senza marcatori di pagina, con i punti in cui cambia pagina."""
+
+    documento: str
+    testo: str  # normalizzato: spazi compattati, minuscolo
+    pagine: tuple[tuple[int, int], ...]  # (offset, pagina): dalla posizione `offset` vale `pagina`
+    pagina_iniziale: int
+    chunk_id: str
+
+
+def normalizza(testo: str) -> str:
+    """Spazi compattati, minuscolo, virgolette uniformate: per confrontare un estratto col testo."""
+    uniformato = testo.replace("“", '"').replace("”", '"').replace("’", "'").replace("‘", "'")
+    return RE_SPAZI.sub(" ", uniformato).strip().casefold()
+
+
+def prepara_chunk(chunk: Sequence[ChunkTrovato]) -> list[ChunkPulito]:
+    """Toglie i marcatori "[pag. N]" ricordando dove cambia pagina."""
+    risultato: list[ChunkPulito] = []
+    for c in chunk:
+        pezzi: list[str] = []
+        punti: list[tuple[int, int]] = []
+        lunghezza = 0
+        ultimo = 0
+        for corrispondenza in RE_MARCATORE_PAGINA.finditer(c.testo):
+            pezzo = normalizza_parziale(c.testo[ultimo : corrispondenza.start()])
+            pezzi.append(pezzo)
+            lunghezza += len(pezzo)
+            punti.append((lunghezza, int(corrispondenza.group(1))))
+            ultimo = corrispondenza.end()
+        pezzi.append(normalizza_parziale(c.testo[ultimo:]))
+        testo = normalizza("".join(pezzi))
+        risultato.append(ChunkPulito(c.documentName, testo, tuple(punti), c.pagine[0], c.chunk_id))
+    return risultato
+
+
+def normalizza_parziale(testo: str) -> str:
+    """Come `normalizza` ma senza togliere gli spazi ai bordi (i pezzi si riuniscono)."""
+    return RE_SPAZI.sub(" ", testo.replace("“", '"').replace("”", '"').replace("’", "'").replace("‘", "'")).casefold()
+
+
+def _pagina(chunk: ChunkPulito, offset: int) -> int:
+    pagina = chunk.pagina_iniziale
+    for inizio, numero in chunk.pagine:
+        if inizio <= offset:
+            pagina = numero
+    return pagina
+
+
+def verifica_citazione(
+    citazione: CitazioneLLM,
+    chunk: Sequence[ChunkPulito],
+    etichetta: EtichettaPosizione,
+    cfg: ConfigFEI = CONFIG_FEI,
+) -> Citazione | None:
+    """La citazione è valida se l'estratto compare nei passaggi del documento citato."""
+    estratto = normalizza(citazione.estratto)
+    if len(estratto) < cfg.lunghezza_min_estratto:
+        return None
+    nome = normalizza(citazione.documento)
+    for c in chunk:
+        if nome and normalizza(c.documento) != nome:
+            continue
+        posizione = c.testo.find(estratto)
+        if posizione >= 0:
+            return Citazione(c.documento, etichetta(c.documento, _pagina(c, posizione), citazione.estratto), citazione.estratto.strip())
+    return None
+
+
+def rivedi_campo(
+    campo: CampoCloud,
+    risposta: RispostaCampoLLM,
+    chunk: Sequence[ChunkTrovato],
+    etichetta: EtichettaPosizione,
+    segnalazioni_iniziali: Sequence[str] = (),
+    cfg: ConfigFEI = CONFIG_FEI,
+) -> RisultatoCampo:
+    """Applica le regole al risultato di un campo."""
+    segnalazioni = list(segnalazioni_iniziali)
+    pulito = prepara_chunk(chunk)
+    note = risposta.note
+    if note and _ha_conformita(note, cfg):
+        segnalazioni.append("linguaggio_di_conformita_nelle_note")
+        note = None
+    valore = risposta.valore.strip() if risposta.valore else None
+    if valore and _ha_conformita(valore, cfg):
+        segnalazioni.append("linguaggio_di_conformita_nel_valore")
+
+    if risposta.stato is Stato.NON_TROVATO:
+        if valore:
+            segnalazioni.append("valore_con_stato_non_trovato_scartato")
+        return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=note, segnalazioni=tuple(segnalazioni))
+
+    if risposta.stato is Stato.CONFLITTO:
+        alternative = _alternative_verificate(risposta, pulito, etichetta, cfg)
+        if len(alternative) == 1:  # l'altra non regge: resta il valore citato, segnalato
+            segnalazioni.append("conflitto_ridotto_a_una_alternativa")
+            unica = alternative[0]
+            return RisultatoCampo(campo, Stato.INFERENZA, unica.valore, unica.citazioni, (), note, tuple(segnalazioni))
+        if len(alternative) < 2:
+            segnalazioni.append("conflitto_senza_alternative_citate")
+            return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=note, segnalazioni=tuple(segnalazioni))
+        return RisultatoCampo(campo, Stato.CONFLITTO, None, (), tuple(alternative), note, tuple(segnalazioni))
+
+    if not valore or normalizza(valore) in cfg.valori_assenza_vietati:
+        segnalazioni.append("assenza_scritta_come_valore")
+        return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=note, segnalazioni=tuple(segnalazioni))
+    if campo is CampoCloud.SENSITIVE_DATA_TRANSFER and normalizza(valore).startswith("no") and risposta.stato is not Stato.FATTO:
+        # "no" solo se il testo lo afferma: una deduzione non basta, il silenzio è "non trovato"
+        segnalazioni.append("no_senza_affermazione_esplicita")
+        return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=note, segnalazioni=tuple(segnalazioni))
+    citazioni, scartate = _citazioni_verificate(risposta.citazioni, pulito, etichetta, cfg)
+    if not citazioni:
+        segnalazioni.append("senza_citazione_verificata")
+        return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=None, segnalazioni=tuple(segnalazioni))
+    if scartate:
+        segnalazioni.append("citazioni_non_verificate_scartate")
+    return RisultatoCampo(campo, risposta.stato, valore, tuple(citazioni), (), note, tuple(segnalazioni))
+
+
+def _citazioni_verificate(
+    citazioni: Sequence[CitazioneLLM],
+    chunk: Sequence[ChunkPulito],
+    etichetta: EtichettaPosizione,
+    cfg: ConfigFEI = CONFIG_FEI,
+) -> tuple[list[Citazione], int]:
+    """Citazioni verificate (senza doppioni) e numero di quelle non ritrovate nei passaggi."""
+    viste: set[tuple[str, str]] = set()
+    risultato: list[Citazione] = []
+    scartate = 0
+    for c in citazioni:
+        valida = verifica_citazione(c, chunk, etichetta, cfg)
+        if valida is None:
+            scartate += 1
+        elif (valida.documento, valida.estratto) not in viste:
+            viste.add((valida.documento, valida.estratto))
+            risultato.append(valida)
+    return risultato, scartate
+
+
+def _alternative_verificate(
+    risposta: RispostaCampoLLM, chunk: Sequence[ChunkPulito], etichetta: EtichettaPosizione, cfg: ConfigFEI
+) -> list[Alternativa]:
+    """Alternative con citazione verificata e valori diversi tra loro."""
+    risultato: list[Alternativa] = []
+    visti: set[str] = set()
+    for alternativa in risposta.alternative:
+        valore = alternativa.valore.strip()
+        chiave = normalizza(valore)
+        citazioni, _ = _citazioni_verificate(alternativa.citazioni, chunk, etichetta, cfg)
+        if valore and citazioni and chiave not in cfg.valori_assenza_vietati and chiave not in visti:
+            visti.add(chiave)
+            risultato.append(Alternativa(valore, tuple(citazioni)))
+    return risultato
+
+
+def _ha_conformita(testo: str, cfg: ConfigFEI) -> bool:
+    return any(re.search(termine, testo, re.IGNORECASE) for termine in cfg.termini_conformita)

@@ -1,0 +1,65 @@
+"""Parametri dell'agente FEI. Nessun numero nel codice: tutto qui."""
+
+import os
+from dataclasses import dataclass, field
+
+
+@dataclass(frozen=True)
+class ConfigFEI:
+    """Parametri del caricamento, del modello linguistico e della revisione."""
+
+    # Caricamento Word: i .docx non hanno pagine, si raggruppano i paragrafi in pagine virtuali
+    paragrafi_per_pagina: int = 25
+    margine_alto: float = 0.12  # le righe restano fuori dalle fasce di intestazione/piè di pagina
+    margine_basso: float = 0.88
+    sinistra_riga_word: float = 0.1
+    larghezza_riga_word: float = 0.8
+    altezza_riga_word_rapporto: float = 0.5  # altezza della riga sintetica rispetto al passo
+    timeout_llm_ms: int = 60_000
+    lunghezza_min_estratto: int = 8  # un estratto più corto non è una citazione utile
+    campi_riferimento_soglia: int = 30  # la soglia 25 vale per 5 campi x 6 contratti
+    # Modello linguistico
+    modello_llm: str = field(default_factory=lambda: os.environ.get("FEI_MODELLO_GEMINI", "gemini-2.5-flash"))
+    temperatura: float = 0.0
+    tentativi_llm: int = 2  # secondo tentativo se il JSON non è valido
+    prezzo_ingresso_milione: float = 0.0  # da impostare col listino approvato; 0 = solo token
+    prezzo_uscita_milione: float = 0.0
+    # Retrieval classico: una sola ricerca. Tetto delle ricerche agentiche aggiuntive per caso
+    # (non ancora usato: l'agentico si prova solo se il classico resta sotto soglia)
+    max_ricerche_agentiche: int = 10
+    # Valutazione: soglia sul gold set cloud (valori corretti su 30 = 5 campi x 6 contratti)
+    soglia_corretti: int = 25
+    # Revisore
+    termini_conformita: tuple[str, ...] = (
+        r"\bconform\w*", r"\bnon conform\w*", r"\bcomplian\w*", r"\bapprovat\w*", r"\bapprova\w*",
+        r"\bin linea con (la )?normativa", r"\brispett\w+ (la |il )?(normativa|DORA|GDPR)",
+        r"\bparere legale", r"\bnulla osta\b", r"\bautorizzat\w*", r"\bidone\w*",
+    )
+    valori_assenza_vietati: tuple[str, ...] = (
+        "non applicabile", "n/a", "na", "nd", "n.d.", "nessuno", "-", "—", "non specificato",
+        "non indicato", "sconosciuto", "unknown",
+    )
+
+
+# Sinonimi per confrontare valori equivalenti nella valutazione (paesi, città, modelli cloud)
+SINONIMI_PAESI: dict[str, str] = {
+    "italia": "italia", "italy": "italia", "roma": "italia", "milano": "italia", "torino": "italia",
+    "spagna": "spagna", "spain": "spagna", "madrid": "spagna",
+    "francia": "francia", "france": "francia", "parigi": "francia",
+    "germania": "germania", "germany": "germania", "francoforte": "germania", "frankfurt": "germania",
+    "paesi bassi": "paesi bassi", "olanda": "paesi bassi", "netherlands": "paesi bassi", "amsterdam": "paesi bassi",
+    "irlanda": "irlanda", "ireland": "irlanda", "dublino": "irlanda", "dublin": "irlanda",
+    "portogallo": "portogallo", "portugal": "portogallo", "lisbona": "portogallo",
+    "india": "india", "stati uniti": "stati uniti", "usa": "stati uniti", "united states": "stati uniti",
+    "svizzera": "svizzera", "switzerland": "svizzera", "regno unito": "regno unito", "uk": "regno unito",
+    "united kingdom": "regno unito", "belgio": "belgio", "belgium": "belgio", "austria": "austria",
+    "polonia": "polonia", "poland": "polonia", "lussemburgo": "lussemburgo", "luxembourg": "lussemburgo",
+}
+SINONIMI_MODELLI: dict[str, str] = {
+    "saas": "saas", "software as a service": "saas", "paas": "paas", "platform as a service": "paas",
+    "iaas": "iaas", "infrastructure as a service": "iaas",
+    "public": "public", "pubblico": "public", "private": "private", "privato": "private",
+    "hybrid": "hybrid", "ibrido": "hybrid", "community": "community", "comunità": "community",
+}
+
+CONFIG_FEI = ConfigFEI()
