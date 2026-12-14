@@ -46,6 +46,23 @@ riepiloghi affiancati con i rispettivi costi. Citazioni e regole del revisore va
 Rischio da misurare: un campo davvero assente consuma comunque le ricerche (costo) e non deve diventare
 un valore inventato (errori gravi nel riepilogo).
 
+## Guida alla creazione del caso (`guida.py`, `cli_guida.py`)
+Logica a fasi senza interfaccia: **documenti** (si aggiungono PDF/Word) -> **revisione** (per ogni campo
+l'utente conferma, scrive il valore, lascia "non trovato" o sceglie una fonte in conflitto) -> **bozza**
+(`bozza.md`, sempre BOZZA, con valori, origine e citazioni). Il caso ha un nome unico (FEI-0001...) e
+l'etichetta del cliente; ogni caso ha la sua cartella in `data/fei_casi/` (ignorata da git, contiene nomi
+di clienti e percorsi). Un conflitto non si conferma: l'utente sceglie. Confermare un campo assente non
+lo trasforma in "no". `cli_guida.py` è un adattatore a terminale (`nuovo`, `riprendi`, `elenco`); chat
+o web useranno la stessa classe `Guida`.
+
+## Taratura di tau sui sintetici
+`python -m eval.taratura_fei` (sul tuo computer, serve Granite): tabella di recall e token per k e tau
+sui contratti sintetici (token stimati come in produzione: un'estrazione per campo), con i coseni dei
+passaggi giusti e sbagliati e il tau massimo che non perde nessuna evidenza (calcolato esattamente,
+non sulla griglia), con un tau suggerito = massimo - 0,01. Un campo conta come trovato solo se ogni
+frase di evidenza ha un chunk passato. Il modello non è scaricabile dal container di Claude (rete). Dopo, impostare tau
+in `core/config.py` solo per queste query, con una decisione esplicita.
+
 ## Prova su contratti reali (locale)
 ```
 set HF_HUB_OFFLINE=1

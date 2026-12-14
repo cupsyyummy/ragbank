@@ -2,6 +2,7 @@
 
 import os
 from dataclasses import dataclass, field
+from pathlib import Path
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,15 @@ class ConfigFEI:
     max_ricerche_per_campo: int = 2
     max_caratteri_query: int = 300
     max_parole_query: int = 25
+    # Guida e taratura
+    estensioni_documento: tuple[str, ...] = (".pdf", ".docx")
+    radice_casi: Path = Path("data/fei_casi")  # ignorata da git: nomi di clienti e percorsi
+    risposte_si_no: tuple[str, ...] = ("sì", "si", "no")  # risposte accettate per SENSITIVE_DATA_TRANSFER
+    k_griglia: tuple[int, ...] = (2, 3, 4)
+    tau_griglia: tuple[float, ...] = (-1.0, 0.80, 0.82, 0.84, 0.85, 0.86, 0.87, 0.88, 0.89, 0.90)
+    margine_tau: float = 0.01  # sotto il tau più alto che mantiene il recall pieno
+    caratteri_per_token: int = 4  # stima grossolana
+    token_istruzioni_estrazione: int = 400  # istruzioni e intestazione del prompt di ogni campo
     # Valutazione: soglia sul gold set cloud (valori corretti su 30 = 5 campi x 6 contratti)
     soglia_corretti: int = 25
     # Revisore
