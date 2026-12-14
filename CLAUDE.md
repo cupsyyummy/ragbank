@@ -1,3 +1,7 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 # Progetto: RAG per compilazione form da pratiche
 
 ## Riservatezza dei dati (regola assoluta)
@@ -26,6 +30,26 @@ Se pensi che una decisione sia sbagliata, spiegalo e chiedi: non cambiarla di tu
 - `api/`: adattatore HTTP (Azure Functions), sottile, chiama solo `core/`. Non ancora creata: è la Fase 6.
 - `eval/`: valutazione su gold set.
 - Il modello di embedding è dietro un'interfaccia: deve essere sostituibile e falsificabile nei test.
+
+## Comandi
+- Setup (Windows, PowerShell): `python -m venv .venv`, `.venv\Scripts\activate`, `pip install -r requirements-dev.txt`.
+- Tutti i test: `pytest` (testpaths e `pythonpath` sono già in `pyproject.toml`).
+- Un file / un test: `pytest tests/test_ricerca.py` · `pytest tests/test_ricerca.py::test_nome -x`.
+- Nessun linter o formatter configurato.
+- Eval/taratura con il modello vero (da lanciare con `HF_HUB_OFFLINE=1`; stampano solo numeri aggregati):
+  `python -m eval.taratura [cartella_gold] [risultati.json] [cache_indici]`.
+- Controllo di un JSON OCR senza stampare il testo: `python -m eval.controlla_reale <file> [--indicizza]`
+  (vale la regola di riservatezza: non aprire a mano i file in `data/real/`).
+
+## Flusso dei dati (serve leggere più file)
+`core/input.py` valida e normalizza il JSON OCR (`core/schemi.py`) → `core/chunking/pipeline.py` produce i
+chunk (pulizia, righe, paragrafi, titoli, layout, dimensioni) → `core/indice.py` costruisce `IndicePratica`
+(chunk + vettori dall'`Embedder` di `core/embedding.py` + token BM25 da `core/tokenizzazione.py` e
+`core/bm25.py`) → `core/storage.py` lo salva su disco in versioni atomiche (nessun pickle; in futuro Blob)
+→ `core/ricerca.py` interroga, usando le famiglie di campi di `config/famiglie.json` (schede in
+`docs/famiglie/`) e i parametri di `core/config.py` (`CONFIG` per modalità, `CONFIG_INDICE`, `CONFIG_RICERCA`).
+`tests/embedder_finto.py` sostituisce il modello reale in tutti i test. Piano, decisioni (A1…A30) e stato
+per fase sono in `docs/piano.md` e `docs/stato.md`; la specifica in `docs/specifica.md`.
 
 ## Repository e Git
 - La cartella di questo progetto è un repository git a sé, separato da `C:/Users/table/Desktop/python`.
