@@ -34,6 +34,11 @@ class LlmRegole:
 
     def genera_json(self, istruzioni: str, contenuto: str) -> RispostaLLM:
         self.prompt.append(contenuto)
+        if "COMPITO: PROPONI_QUERY" in contenuto:
+            descrizione = re.search(r"DESCRIZIONE: (.*)", contenuto).group(1)  # type: ignore[union-attr]
+            n = len(json.loads(re.search(r"QUERY GIÀ USATE: (.*)", contenuto).group(1)))  # type: ignore[union-attr]
+            testo = json.dumps({"query": f"{descrizione} (tentativo {n + 1})"}, ensure_ascii=False)
+            return RispostaLLM(testo, token_ingresso=len(contenuto) // 4, token_uscita=len(testo) // 4)
         campo = re.search(r"CAMPO: (\w+)", contenuto).group(1)  # type: ignore[union-attr]
         frasi = [(d, f) for d, t in RE_PASSAGGIO.findall(contenuto) for f in _frasi(t)]
         risposta = getattr(self, f"_{campo.lower()}")(frasi)

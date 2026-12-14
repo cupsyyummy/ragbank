@@ -62,6 +62,7 @@ class Riepilogo:
     token_ingresso: int = 0
     token_uscita: int = 0
     chiamate: int = 0
+    ricerche_agentiche: int = 0
     senza_citazione: int = 0  # segnalazioni del revisore (solo conteggi)
     segnalazioni: dict[str, int] = field(default_factory=dict)
     errori_gravi: int = 0  # "no" o valore inventato dove l'atteso era non trovato
@@ -71,7 +72,7 @@ class Riepilogo:
         if self.campi == 0:
             return "NESSUN DATO"
         soglia = round(cfg.soglia_corretti * self.campi / cfg.campi_riferimento_soglia)
-        return "SOPRA SOGLIA" if self.corretti >= soglia else "SOTTO SOGLIA: provare l'agentico"
+        return "SOPRA SOGLIA" if self.corretti >= soglia else "SOTTO SOGLIA"
 
     def testo(self, cfg: ConfigFEI = CONFIG_FEI) -> str:
         """Riepilogo stampabile: solo numeri e nomi di campo."""
@@ -82,7 +83,7 @@ class Riepilogo:
             f"Errori gravi (valore dove atteso 'non trovato'): {self.errori_gravi}",
             f"Segnalazioni del revisore: {dict(sorted(self.segnalazioni.items()))}",
             f"Costo: {self.token_ingresso} token in ingresso, {self.token_uscita} in uscita, "
-            f"{self.chiamate} chiamate; per caso in media "
+            f"{self.chiamate} chiamate, {self.ricerche_agentiche} ricerche agentiche; per caso in media "
             f"{(self.token_ingresso + self.token_uscita) // max(self.casi, 1)} token",
         ]
         return "\n".join(righe)
@@ -98,6 +99,7 @@ def valuta(esiti: dict[str, EsitoCaso], gold: dict[str, dict[str, dict[str, obje
         r.token_ingresso += esito.costi.token_ingresso
         r.token_uscita += esito.costi.token_uscita
         r.chiamate += esito.costi.chiamate
+        r.ricerche_agentiche += esito.costi.ricerche_agentiche
         for risultato in esito.campi:
             atteso = atteso_caso[risultato.campo.value]
             ok = e_corretto(risultato.campo, atteso, risultato)

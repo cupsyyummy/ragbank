@@ -5,10 +5,9 @@ campo -> revisione -> esito BOZZA con i costi. Nessuno stato resta tra un caso e
 """
 
 import tempfile
-from dataclasses import dataclass
-from pathlib import Path
-
 from collections.abc import Mapping
+from dataclasses import dataclass, replace
+from pathlib import Path
 
 from core.config import CONFIG, ConfigArchivio, ConfigModalita, Modalita
 from core.embedding import Embedder
@@ -16,13 +15,15 @@ from core.indice import indicizza_pratica
 from core.ricerca import cerca
 from core.schemi import ChunkTrovato, GruppoQuery, RichiestaRicerca
 from core.storage import ArchivioLocale
+from core.famiglie import CatalogoFamiglie
 from fei_agent.agenti import estrai_campo
+from fei_agent.agentico import cerca_aggiuntiva, proponi_query
 from fei_agent.campi import DEFINIZIONI, catalogo_cloud
 from fei_agent.caricamento import DocumentoCaricato, carica_caso, pratica_da_documenti
 from fei_agent.config import CONFIG_FEI, ConfigFEI
 from fei_agent.llm import ModelloLinguistico
-from fei_agent.revisore import rivedi_campo
-from fei_agent.schemi import Costi, EsitoCaso
+from fei_agent.revisore import EtichettaPosizione, rivedi_campo
+from fei_agent.schemi import Costi, EsitoCaso, RisultatoCampo, Stato
 
 
 @dataclass(frozen=True)
@@ -45,9 +46,20 @@ def analizza_caso(
     llm: ModelloLinguistico,
     cfg: ConfigFEI = CONFIG_FEI,
     config_ricerca: Mapping[Modalita, ConfigModalita] = CONFIG,
+    agentico: bool = False,
 ) -> EsitoCaso:
-    """Analizza un caso. Indice e documenti vivono solo per la durata della chiamata."""
+    """Analizza un caso. Indice e documenti vivono solo per la durata della chiamata.
+
+    Con `agentico=True`, dopo il retrieval classico i campi ancora "non trovato" provano alcune
+    ricerche aggiuntive (tetti in `ConfigFEI`); l'esito riporta anche il risultato classico.
+    """
     documenti = carica_caso(list(richiesta.percorsi), cfg)
+    per_nome = {d.documentName: d for d in documenti}
+
+    def etichetta(nome: str, pagina: int, estratto: str) -> str:
+        documento = per_nome.get(nome)
+        return documento.etichetta_posizione(pagina, estratto) if documento else f"pag. {pagina}"
+
     with tempfile.TemporaryDirectory(prefix="fei_") as cartella:  # un archivio per caso
         archivio = ArchivioLocale(ConfigArchivio(cartella=Path(cartella)))
         risposta_indice = indicizza_pratica(
@@ -65,25 +77,68 @@ def analizza_caso(
             catalogo,
             config_ricerca,
         )
-    avvisi = tuple(f"{a.codice}" for a in (*risposta_indice.avvisi, *ricerca.avvisi))
-    per_nome = {d.documentName: d for d in documenti}
-
-    def etichetta(nome: str, pagina: int, estratto: str) -> str:
-        documento = per_nome.get(nome)
-        return documento.etichetta_posizione(pagina, estratto) if documento else f"pag. {pagina}"
-
-    etichette = {
-        c.chunk_id: _posizione_chunk(c, per_nome) for c in ricerca.chunk
-    }
-    costi = Costi(ricerche=1)
-    risultati = []
-    for definizione in DEFINIZIONI:
-        propri = [c for c in ricerca.chunk if definizione.campo.value in c.gruppi]
-        agente = estrai_campo(definizione, propri, etichette, llm, costi, cfg)
-        risultati.append(
-            rivedi_campo(definizione.campo, agente.risposta, propri, etichetta, agente.segnalazioni, cfg)
+        avvisi = tuple(f"{a.codice}" for a in (*risposta_indice.avvisi, *ricerca.avvisi))
+        etichette = {c.chunk_id: _posizione_chunk(c, per_nome) for c in ricerca.chunk}
+        costi = Costi(ricerche=1)
+        visti: dict[str, set[str]] = {}  # chunk già mostrati al modello, per campo
+        risultati: list[RisultatoCampo] = []
+        for definizione in DEFINIZIONI:
+            propri = [c for c in ricerca.chunk if definizione.campo.value in c.gruppi]
+            visti[definizione.campo.value] = {c.chunk_id for c in propri}
+            agente = estrai_campo(definizione, propri, etichette, llm, costi, cfg)
+            risultati.append(
+                rivedi_campo(definizione.campo, agente.risposta, propri, etichetta, agente.segnalazioni, cfg)
+            )
+        classico = EsitoCaso(richiesta.case_id, richiesta.etichetta, tuple(risultati), replace(costi, per_campo=dict(costi.per_campo)), avvisi)
+        if not agentico:
+            return classico
+        risultati = recupera_con_agentico(
+            risultati, richiesta.case_id, archivio, embedder, catalogo, config_ricerca, llm, costi,
+            visti, etichette, per_nome, etichetta, cfg,
         )
-    return EsitoCaso(richiesta.case_id, richiesta.etichetta, tuple(risultati), costi, avvisi)
+    return EsitoCaso(
+        richiesta.case_id, richiesta.etichetta, tuple(risultati), costi, avvisi, esito_classico=classico
+    )
+
+
+def recupera_con_agentico(
+    risultati: list[RisultatoCampo],
+    case_id: str,
+    archivio: ArchivioLocale,
+    embedder: Embedder,
+    catalogo: CatalogoFamiglie,
+    config_ricerca: Mapping[Modalita, ConfigModalita],
+    llm: ModelloLinguistico,
+    costi: Costi,
+    visti: dict[str, set[str]],
+    etichette: dict[str, str],
+    per_nome: dict[str, DocumentoCaricato],
+    etichetta: EtichettaPosizione,
+    cfg: ConfigFEI,
+) -> list[RisultatoCampo]:
+    """Ricerche aggiuntive per i campi "non trovato", entro i tetti; estrazione solo sui chunk nuovi."""
+    risultati = list(risultati)
+    for indice, definizione in enumerate(DEFINIZIONI):
+        usate: list[str] = list(definizione.query)  # anche le query classiche: niente ricerche ripetute
+        for _ in range(cfg.max_ricerche_per_campo):
+            if risultati[indice].stato is not Stato.NON_TROVATO or costi.ricerche_agentiche >= cfg.max_ricerche_agentiche:
+                break
+            query = proponi_query(definizione, usate, llm, costi, cfg)
+            if query is None:
+                break
+            usate.append(query)
+            costi.ricerche_agentiche += 1
+            trovati = cerca_aggiuntiva(archivio, embedder, catalogo, config_ricerca, case_id, definizione, query)
+            nuovi = [c for c in trovati if c.chunk_id not in visti[definizione.campo.value]]
+            if not nuovi:  # niente di nuovo: nessuna chiamata di estrazione, nessun costo
+                continue
+            visti[definizione.campo.value].update(c.chunk_id for c in nuovi)
+            etichette.update({c.chunk_id: _posizione_chunk(c, per_nome) for c in nuovi})
+            agente = estrai_campo(definizione, nuovi, etichette, llm, costi, cfg)
+            rivisto = rivedi_campo(definizione.campo, agente.risposta, nuovi, etichetta, agente.segnalazioni, cfg)
+            if rivisto.stato is not Stato.NON_TROVATO:
+                risultati[indice] = replace(rivisto, segnalazioni=(*rivisto.segnalazioni, "recuperato_con_agentico"))
+    return risultati
 
 
 def _posizione_chunk(chunk: ChunkTrovato, documenti: dict[str, DocumentoCaricato]) -> str:

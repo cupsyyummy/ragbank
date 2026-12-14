@@ -102,6 +102,7 @@ class Costi:
     token_uscita: int = 0
     chiamate: int = 0
     ricerche: int = 0  # ricerche sull'indice (1 nella versione classica)
+    ricerche_agentiche: int = 0  # ricerche aggiuntive del recupero agentico
     per_campo: dict[str, int] = field(default_factory=dict)  # token totali per campo
 
     def aggiungi(self, campo: str, ingresso: int, uscita: int) -> None:
@@ -122,3 +123,4 @@ class EsitoCaso:
     costi: Costi
     avvisi: tuple[str, ...] = ()
     stato_documento: str = "BOZZA"  # mai approvazioni, conformità o pareri legali
+    esito_classico: "EsitoCaso | None" = None  # risultato prima del recupero agentico, per il confronto

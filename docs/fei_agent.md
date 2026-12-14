@@ -22,8 +22,7 @@ l'etichetta. Costi per caso: token in/out e chiamate (`Costi`); il listino va in
 
 ## Valutazione
 `valutazione.py` confronta con un `gold.json` (valori equivalenti contano: "Italy" = "Italia").
-Soglia: almeno 25 valori corretti su 30; sotto soglia si prova l'agentico (tetto di 10 ricerche
-aggiuntive per caso, in `ConfigFEI.max_ricerche_agentiche`, non ancora usato).
+Soglia: almeno 25 valori corretti su 30; sotto soglia si prova l'agentico (vedi sotto).
 Il riepilogo contiene solo conteggi, nomi di campo e token.
 
 Formato del gold: `{"<caso>": {"<CAMPO>": {"stato": "fatto", "valore": "Italia; Spagna"}}}`.
@@ -36,20 +35,32 @@ normali, uno con campi assenti (caso 7), uno con fonti in conflitto (caso 8). I 
 embedder finto e `tests/llm_finto.py` (regole a parole chiave): provano la catena, non la qualità
 di Gemini. Con tau = -1 perché l'embedder finto non è Granite.
 
+## Recupero agentico (`agentico.py`, opzionale)
+Si attiva con `analizza_caso(..., agentico=True)` o `--agentico` nello script. Dopo il classico, solo
+per i campi ancora "non trovato": il modello propone una query nuova (poche decine di token), si fa una
+ricerca in modalità "domanda" sull'indice del caso e si estrae SOLO dai chunk non ancora visti (se non
+ce ne sono, nessuna chiamata di estrazione). Tetti in `ConfigFEI`: 10 ricerche per caso
+(`max_ricerche_agentiche`), 2 per campo (`max_ricerche_per_campo`). Un solo giro di chiamate dà sia il
+risultato classico (`EsitoCaso.esito_classico`) sia quello agentico, quindi lo script stampa i due
+riepiloghi affiancati con i rispettivi costi. Citazioni e regole del revisore valgono come prima.
+Rischio da misurare: un campo davvero assente consuma comunque le ricerche (costo) e non deve diventare
+un valore inventato (errori gravi nel riepilogo).
+
 ## Prova su contratti reali (locale)
 ```
 set HF_HUB_OFFLINE=1
 set GOOGLE_API_KEY=...        (mai nel repo)
 python -m fei_agent.esegui_reali C:\percorso\contratti_reali
+python -m fei_agent.esegui_reali C:\percorso\contratti_reali --agentico   (classico + agentico affiancati)
 ```
 Cartella: `gold.json` + una sottocartella per caso con i PDF/.docx. Stampa solo risultati aggregati.
 Prima della prova reale: tarare `tau` della modalità `form` per le query del cloud con Granite
 (`eval/taratura.py`), perché 0,87 è stata tarata sulle famiglie del form originale.
 
 ## Assunzioni da confermare
-- Formato dei valori (elenchi di paesi separati da ";", SaaS/PaaS/IaaS, private/public/hybrid/community,
-  "sì"/"no"): Stefano non ha ancora indicato i formati della notifica.
-- SDK `google-genai`; modello predefinito `gemini-2.5-flash` (variabile `FEI_MODELLO_GEMINI`).
+- Formato dei valori confermato: nomi o elenchi di paesi, nome dell'infrastruttura (SaaS/PaaS/IaaS,
+  private/public/hybrid/community), "sì"/"no" solo per SENSITIVE_DATA_TRANSFER.
+- SDK `google-genai` e modello `gemini-2.5-flash` confermati da Stefano (variabile `FEI_MODELLO_GEMINI`).
 - SENSITIVE_DATA_TRANSFER: "no" solo se il contratto lo afferma; il silenzio è "non trovato".
 
 ## Limiti noti
@@ -57,7 +68,7 @@ Prima della prova reale: tarare `tau` della modalità `form` per le query del cl
   adiacenti con lo stesso testo (celle unite) contano una volta.
 - PDF a più colonne: l'ordine delle righe dipende da pdfplumber.
 - Un valore con linguaggio di conformità ("conforme", "approvato") è solo segnalato, non scartato
-  (da decidere con Stefano). Il nome del file arriva a Gemini nel prompt (serve a citare il documento).
+  (confermato da Stefano). Il nome del file arriva a Gemini nel prompt (serve a citare il documento).
 - Il costo è misurato in token (anche i token di ragionamento di Gemini); il listino va in `ConfigFEI`.
 - Dopo la revisione del sub-agente sono state corrette le segnalazioni; le correzioni non hanno avuto
   un secondo giro di revisione.

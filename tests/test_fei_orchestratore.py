@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from core.config import CONFIG, Modalita
+from fei_agent.config import CONFIG_FEI
 from fei_agent.campi import DEFINIZIONI, catalogo_cloud
 from fei_agent.orchestratore import RichiestaCaso, analizza_caso, costo_in_valuta
 from fei_agent.schemi import CampoCloud, EsitoCaso, Stato
@@ -16,7 +17,11 @@ from tests.fixtures.fei.contratti import casi, genera
 from tests.llm_finto import LlmRegole
 
 # L'embedder finto non è Granite: tau a -1 lascia passare tutto, la soglia reale si tara in locale
-CONFIG_PROVA = {**CONFIG, Modalita.FORM: replace(CONFIG[Modalita.FORM], tau=-1.0)}
+CONFIG_PROVA = {
+    **CONFIG,
+    Modalita.FORM: replace(CONFIG[Modalita.FORM], tau=-1.0),
+    Modalita.DOMANDA: replace(CONFIG[Modalita.DOMANDA], tau=-1.0),
+}
 
 
 @pytest.fixture(scope="module")
@@ -93,3 +98,141 @@ def test_query_dei_campi_sono_ufficiali_per_il_catalogo(esiti: tuple[dict[str, E
     # il catalogo è costruito dalle stesse query inviate: nessun avviso "query non ufficiali"
     assert all("QUERY" not in a.upper() for e in esiti[0].values() for a in e.avvisi)
     assert {f.nome for f in catalogo_cloud().famiglie} == {c.value for c in CampoCloud}
+
+
+# ---------------------------------------------------------------- recupero agentico
+
+CLASSICO_VUOTO = {
+    **CONFIG_PROVA,
+    Modalita.FORM: replace(CONFIG[Modalita.FORM], tau=-1.0, k_denso=0, k_bm25=0, delta_k_tipo_atteso=0),
+    Modalita.DOMANDA: replace(CONFIG[Modalita.DOMANDA], tau=-1.0),
+}
+
+
+def test_senza_agentico_nessuna_ricerca_aggiuntiva(tmp_path: Path) -> None:
+    file = genera(tmp_path)
+    esito = analizza_caso(RichiestaCaso(1, "Cliente Alfa", tuple(file[1])), EmbedderFinto(), LlmRegole(),
+                          config_ricerca=CONFIG_PROVA)
+    assert esito.costi.ricerche_agentiche == 0 and esito.esito_classico is None
+
+
+def test_agentico_non_parte_se_il_classico_ha_trovato_tutto(tmp_path: Path) -> None:
+    file = genera(tmp_path)
+    llm = LlmRegole()
+    esito = analizza_caso(RichiestaCaso(1, "Cliente Alfa", tuple(file[1])), EmbedderFinto(), llm,
+                          config_ricerca=CONFIG_PROVA, agentico=True)
+    assert esito.costi.ricerche_agentiche == 0
+    assert not any("PROPONI_QUERY" in p for p in llm.prompt)  # nessun costo in più
+    assert esito.campi == esito.esito_classico.campi  # type: ignore[union-attr]
+
+
+def test_agentico_recupera_i_campi_che_il_classico_non_trova(tmp_path: Path) -> None:
+    file = genera(tmp_path)
+    gold = json.loads((tmp_path / "gold.json").read_text(encoding="utf-8"))
+    esito = analizza_caso(RichiestaCaso(1, "Cliente Alfa", tuple(file[1])), EmbedderFinto(), LlmRegole(),
+                          config_ricerca=CLASSICO_VUOTO, agentico=True)
+    classico = esito.esito_classico
+    assert classico is not None and all(r.stato is Stato.NON_TROVATO for r in classico.campi)
+    assert classico.costi.chiamate == 0 and classico.costi.ricerche_agentiche == 0  # copia presa prima
+    assert valuta({"1": esito}, {"1": gold["1"]}).corretti == 5
+    assert 0 < esito.costi.ricerche_agentiche <= 10
+    assert all("recuperato_con_agentico" in r.segnalazioni for r in esito.campi)
+
+
+def test_tetto_delle_ricerche_agentiche(tmp_path: Path) -> None:
+    file = genera(tmp_path)
+    cfg = replace(CONFIG_FEI, max_ricerche_agentiche=2)
+    esito = analizza_caso(RichiestaCaso(1, "Cliente Alfa", tuple(file[1])), EmbedderFinto(), LlmRegole(), cfg,
+                          CLASSICO_VUOTO, agentico=True)
+    assert esito.costi.ricerche_agentiche == 2
+    assert sum(r.stato is not Stato.NON_TROVATO for r in esito.campi) <= 2
+
+
+def test_agentico_non_inventa_campi_assenti(tmp_path: Path) -> None:
+    file = genera(tmp_path)
+    gold = json.loads((tmp_path / "gold.json").read_text(encoding="utf-8"))
+    esito = analizza_caso(RichiestaCaso(7, "Cliente Eta", tuple(file[7])), EmbedderFinto(), LlmRegole(),
+                          config_ricerca=CLASSICO_VUOTO, agentico=True)
+    riepilogo = valuta({"7": esito}, {"7": gold["7"]})
+    assert riepilogo.errori_gravi == 0 and riepilogo.corretti == 5
+    assert esito.costi.ricerche_agentiche <= CONFIG_FEI.max_ricerche_agentiche
+
+
+class LlmContaEstrazioni(LlmRegole):
+    """Come LlmRegole, ma conta le chiamate di estrazione e può proporre query fisse o rotte."""
+
+    def __init__(self, query: str | None = "ricerca nuova") -> None:
+        super().__init__()
+        self.query = query
+        self.estrazioni = 0
+        self.proposte = 0
+
+    def genera_json(self, istruzioni: str, contenuto: str):  # type: ignore[no-untyped-def]
+        from fei_agent.llm import RispostaLLM
+
+        if "COMPITO: PROPONI_QUERY" in contenuto:
+            self.proposte += 1
+            testo = "non è json" if self.query is None else json.dumps({"query": self.query})
+            return RispostaLLM(testo, 10, 5)
+        self.estrazioni += 1
+        return super().genera_json(istruzioni, contenuto)
+
+
+def test_tetto_per_campo(tmp_path: Path) -> None:
+    file = genera(tmp_path)
+    llm = LlmContaEstrazioni(query=None)  # query sempre rotte: nessuna ricerca
+    esito = analizza_caso(RichiestaCaso(1, "Cliente Alfa", tuple(file[1])), EmbedderFinto(), llm,
+                          config_ricerca=CLASSICO_VUOTO, agentico=True)
+    assert esito.costi.ricerche_agentiche == 0 and llm.proposte == 5 and llm.estrazioni == 0
+    assert all(r.stato is Stato.NON_TROVATO for r in esito.campi)
+
+
+def test_nessun_chunk_nuovo_nessuna_estrazione(tmp_path: Path) -> None:
+    """Se la ricerca aggiuntiva restituisce solo chunk già visti, non si paga un'altra estrazione."""
+    file = genera(tmp_path)
+    llm = LlmContaEstrazioni()
+    # Classico con tutto e agentico forzato a cercare: i campi già trovati non vengono ricercati
+    esito = analizza_caso(RichiestaCaso(7, "Cliente Eta", tuple(file[7])), EmbedderFinto(), llm,
+                          config_ricerca=CONFIG_PROVA, agentico=True)
+    # Caso 7: 4 campi assenti; il classico ha già mostrato tutti i chunk, quindi nessun chunk nuovo
+    assert esito.costi.ricerche_agentiche > 0
+    estrazioni_classiche = esito.esito_classico.costi.chiamate  # type: ignore[union-attr]
+    assert llm.estrazioni == estrazioni_classiche  # nessuna estrazione aggiuntiva
+
+
+def test_massimo_due_ricerche_per_campo(tmp_path: Path) -> None:
+    file = genera(tmp_path)
+    llm = LlmContaEstrazioni()
+    esito = analizza_caso(RichiestaCaso(7, "Cliente Eta", tuple(file[7])), EmbedderFinto(), llm,
+                          config_ricerca=CONFIG_PROVA, agentico=True)
+    assert esito.costi.ricerche_agentiche <= 4 * CONFIG_FEI.max_ricerche_per_campo
+
+
+def test_classico_invariato_dopo_il_recupero(tmp_path: Path) -> None:
+    file = genera(tmp_path)
+    classico = analizza_caso(RichiestaCaso(1, "Cliente Alfa", tuple(file[1])), EmbedderFinto(), LlmRegole(),
+                             config_ricerca=CLASSICO_VUOTO)
+    agentico = analizza_caso(RichiestaCaso(1, "Cliente Alfa", tuple(file[1])), EmbedderFinto(), LlmRegole(),
+                             config_ricerca=CLASSICO_VUOTO, agentico=True)
+    assert agentico.esito_classico.campi == classico.campi  # type: ignore[union-attr]
+    assert agentico.esito_classico.costi == classico.costi  # type: ignore[union-attr]
+
+
+def test_nessuna_perdita_tra_casi_in_modalita_agentica(tmp_path: Path) -> None:
+    file = genera(tmp_path)
+    a, b = LlmRegole(), LlmRegole()
+    analizza_caso(RichiestaCaso(1, "Cliente Alfa", tuple(file[1])), EmbedderFinto(), a,
+                  config_ricerca=CLASSICO_VUOTO, agentico=True)
+    analizza_caso(RichiestaCaso(2, "Cliente Beta", tuple(file[2])), EmbedderFinto(), b,
+                  config_ricerca=CLASSICO_VUOTO, agentico=True)
+    assert not any("Cliente Alfa" in p for p in b.prompt) and not any("Cliente Beta" in p for p in a.prompt)
+
+
+def test_query_ripetuta_non_costa_una_ricerca(tmp_path: Path) -> None:
+    file = genera(tmp_path)
+    from fei_agent.campi import DEFINIZIONI
+
+    llm = LlmContaEstrazioni(query=DEFINIZIONI[0].query[0])  # identica a una query classica
+    esito = analizza_caso(RichiestaCaso(7, "Cliente Eta", tuple(file[7])), EmbedderFinto(), llm,
+                          config_ricerca=CLASSICO_VUOTO, agentico=True)
+    assert esito.costi.ricerche_agentiche < llm.proposte  # le query ripetute si scartano

@@ -24,9 +24,12 @@ class ConfigFEI:
     tentativi_llm: int = 2  # secondo tentativo se il JSON non è valido
     prezzo_ingresso_milione: float = 0.0  # da impostare col listino approvato; 0 = solo token
     prezzo_uscita_milione: float = 0.0
-    # Retrieval classico: una sola ricerca. Tetto delle ricerche agentiche aggiuntive per caso
-    # (non ancora usato: l'agentico si prova solo se il classico resta sotto soglia)
+    # Retrieval classico: una sola ricerca. Agentico (opzionale): al massimo `max_ricerche_agentiche`
+    # ricerche aggiuntive per caso, solo per i campi ancora "non trovato"
     max_ricerche_agentiche: int = 10
+    max_ricerche_per_campo: int = 2
+    max_caratteri_query: int = 300
+    max_parole_query: int = 25
     # Valutazione: soglia sul gold set cloud (valori corretti su 30 = 5 campi x 6 contratti)
     soglia_corretti: int = 25
     # Revisore

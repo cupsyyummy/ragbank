@@ -6,7 +6,7 @@
 ## Agente FEI (thread separato, 14/12/2026)
 Prima versione cloud in `fei_agent/` (vedi `docs/fei_agent.md`): lettura PDF/Word, ricerca classica,
 un agente per campo, revisore deterministico, valutazione e script locale per contratti reali.
-Test: `tests/test_fei_*.py`. Il test `tests/test_valutazione.py::test_file_generati_aggiornati` falliva
+Test: `tests/test_fei_*.py`. 14/12 pomeriggio: aggiunto il recupero agentico opzionale (`fei_agent/agentico.py`). Il test `tests/test_valutazione.py::test_file_generati_aggiornati` falliva
 già prima di questa modifica (fixture generati diversi su Linux).
 Revisione a contesto pulito fatta: corretti nomi di file/cartelle nell'output dello script reale, paesi
 sconosciuti nel confronto, "no" senza affermazione esplicita, errori del modello per campo, token di
