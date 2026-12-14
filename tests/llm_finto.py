@@ -55,6 +55,7 @@ class LlmRegole:
         return {
             "stato": "fatto", "valore": "; ".join(valori),
             "citazioni": [{"documento": d, "estratto": f} for d, f in citazioni], "alternative": [],
+            "confidenza": "alta",
         }
 
     def _etichettato(self, campo: str, frasi: list[tuple[str, str]]) -> dict[str, object]:

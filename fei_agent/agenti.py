@@ -25,7 +25,8 @@ Regole:
   una frase del passaggio in "estratto" e il nome del documento in "documento".
 - Non esprimere giudizi di conformità, approvazioni o pareri legali. Niente raccomandazioni.
 Rispondi solo con JSON: {"stato": "...", "valore": "... o null", "citazioni": [{"documento": "...", "estratto": "..."}],
-"alternative": [{"valore": "...", "citazioni": [...]}], "note": "... o null"}"""
+"alternative": [{"valore": "...", "citazioni": [...]}], "note": "... o null", "confidenza": "alta|media|bassa"}
+confidenza: "alta" solo se il testo lo afferma in modo chiaro e univoco; "media" se serve interpretare; "bassa" se è ambiguo."""
 
 
 @dataclass(frozen=True)

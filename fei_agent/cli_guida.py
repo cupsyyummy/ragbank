@@ -51,7 +51,7 @@ def rivedi(guida: Guida) -> None:
         except ErroreGuida as errore:
             print(errore)
     print("\n" + guida.chiudi_bozza())
-    print(f"Bozza salvata in {guida.cartella_caso() / 'bozza.md'}")
+    print(f"Bozza salvata in {guida.cartella_caso() / 'bozza.docx'} (e bozza.md)")
 
 
 def analizza_e_rivedi(guida: Guida, agentico: bool) -> None:
@@ -72,6 +72,7 @@ def analizza_e_rivedi(guida: Guida, agentico: bool) -> None:
                 f"riprendi con 'riprendi {guida.caso.case_id}'."
             ) from None
         print(f"Fatto: {esito.costi.token_ingresso} token in ingresso, {esito.costi.token_uscita} in uscita.")
+        print(f"Bozza dell'agente (prima della tua revisione): {guida.cartella_caso() / 'bozza_agente.docx'}")
     if guida.caso.fase == Fase.REVISIONE.value:
         rivedi(guida)
     elif guida.caso.fase == Fase.BOZZA.value:

@@ -6,7 +6,7 @@ il linguaggio di conformità viene segnalato e tolto; l'esito resta BOZZA.
 
 import re
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from core.schemi import ChunkTrovato
 from fei_agent.campi import Confronto, definizione
@@ -35,6 +35,7 @@ class ChunkPulito:
     pagine: tuple[tuple[int, int], ...]  # (offset, pagina): dalla posizione `offset` vale `pagina`
     pagina_iniziale: int
     chunk_id: str
+    sezione: str = ""
 
 
 def normalizza(testo: str) -> str:
@@ -59,7 +60,7 @@ def prepara_chunk(chunk: Sequence[ChunkTrovato]) -> list[ChunkPulito]:
             ultimo = corrispondenza.end()
         pezzi.append(normalizza_parziale(c.testo[ultimo:]))
         testo = normalizza("".join(pezzi))
-        risultato.append(ChunkPulito(c.documentName, testo, tuple(punti), c.pagine[0], c.chunk_id))
+        risultato.append(ChunkPulito(c.documentName, testo, tuple(punti), c.pagine[0], c.chunk_id, c.sezione))
     return risultato
 
 
@@ -92,11 +93,11 @@ def verifica_citazione(
             continue
         posizione = c.testo.find(estratto)
         if posizione >= 0:
-            return Citazione(c.documento, etichetta(c.documento, _pagina(c, posizione), citazione.estratto), citazione.estratto.strip())
+            return Citazione(c.documento, etichetta(c.documento, _pagina(c, posizione), citazione.estratto), citazione.estratto.strip(), c.sezione)
     return None
 
 
-def rivedi_campo(
+def _rivedi_campo(
     campo: Campo,
     risposta: RispostaCampoLLM,
     chunk: Sequence[ChunkTrovato],
@@ -190,3 +191,43 @@ def _alternative_verificate(
 
 def _ha_conformita(testo: str, cfg: ConfigFEI) -> bool:
     return any(re.search(termine, testo, re.IGNORECASE) for termine in cfg.termini_conformita)
+
+
+def rivedi_campo(
+    campo: Campo,
+    risposta: RispostaCampoLLM,
+    chunk: Sequence[ChunkTrovato],
+    etichetta: EtichettaPosizione,
+    segnalazioni_iniziali: Sequence[str] = (),
+    cfg: ConfigFEI = CONFIG_FEI,
+) -> RisultatoCampo:
+    """Applica le regole al risultato di un campo e valuta quanto è affidabile (sicurezza e revisione)."""
+    risultato = _rivedi_campo(campo, risposta, chunk, etichetta, segnalazioni_iniziali, cfg)
+    return valuta_affidabilita(risultato, risposta.confidenza, cfg)
+
+
+def valuta_affidabilita(risultato: RisultatoCampo, confidenza_llm: str | None, cfg: ConfigFEI = CONFIG_FEI) -> RisultatoCampo:
+    """Sicurezza (alta/media/bassa) e bisogno di revisione, con regole in codice.
+
+    Non trovato e conflitto vanno sempre rivisti; un valore dedotto non supera "media"; la sicurezza
+    dichiarata dal modello è un tetto, mai un aumento; segnalazioni del revisore abbassano a "media".
+    """
+    motivi: list[str] = []
+    if risultato.stato is Stato.NON_TROVATO:
+        return replace(risultato, confidenza="", richiede_revisione=True, motivi_revisione=("non trovato: da compilare a mano",))
+    if risultato.stato is Stato.CONFLITTO:
+        return replace(risultato, confidenza="bassa", richiede_revisione=True,
+                       motivi_revisione=("le fonti dicono cose diverse: serve una scelta",))
+    ordine = cfg.ordine_confidenza
+    livello = confidenza_llm if confidenza_llm in ordine else cfg.confidenza_predefinita
+    if risultato.stato is Stato.INFERENZA:
+        livello = min(livello, cfg.confidenza_tetto_dedotto, key=ordine.index)
+        motivi.append("valore dedotto, non dichiarato nel testo")
+    da_rivedere = [s for s in risultato.segnalazioni if s in cfg.segnalazioni_da_rivedere]
+    if da_rivedere:
+        livello = min(livello, cfg.confidenza_tetto_dedotto, key=ordine.index)
+        motivi.append("segnalazioni: " + ", ".join(da_rivedere))
+    if livello != ordine[-1] and not motivi:
+        motivi.append(f"sicurezza {livello}")
+    return replace(risultato, confidenza=livello, richiede_revisione=bool(motivi),
+                   motivi_revisione=tuple(motivi))

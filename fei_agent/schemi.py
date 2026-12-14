@@ -80,6 +80,7 @@ class RispostaCampoLLM(_Modello):
     citazioni: list[CitazioneLLM] = Field(default_factory=list)
     alternative: list[AlternativaLLM] = Field(default_factory=list)
     note: str | None = None
+    confidenza: str | None = None  # "alta", "media" o "bassa", dichiarata dal modello
 
 
 @dataclass(frozen=True)
@@ -89,6 +90,7 @@ class Citazione:
     documento: str
     posizione: str  # "pag. 3" per i PDF, "par. 4-12" per i Word
     estratto: str
+    sezione: str = ""  # sezione del documento (titolo dell'articolo o del paragrafo), se nota
 
 
 @dataclass(frozen=True)
@@ -110,6 +112,9 @@ class RisultatoCampo:
     alternative: tuple[Alternativa, ...] = ()
     note: str | None = None
     segnalazioni: tuple[str, ...] = ()  # problemi trovati dal revisore
+    confidenza: str = ""  # alta/media/bassa; vuota se non trovato
+    richiede_revisione: bool = True
+    motivi_revisione: tuple[str, ...] = ()
 
     @property
     def valore_form(self) -> str:

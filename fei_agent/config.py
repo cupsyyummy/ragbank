@@ -20,7 +20,7 @@ class ConfigFEI:
     lunghezza_min_estratto: int = 8  # un estratto più corto non è una citazione utile
     campi_riferimento_soglia: int = 30  # la soglia 25 vale per 5 campi x 6 contratti
     # Modello linguistico
-    modello_llm: str = field(default_factory=lambda: os.environ.get("FEI_MODELLO_GEMINI", "gemini-2.5-flash"))
+    modello_llm: str = field(default_factory=lambda: os.environ.get("FEI_MODELLO_GEMINI", "gemini-3.5-flash"))
     temperatura: float = 0.0
     tentativi_llm: int = 2  # secondo tentativo se il JSON non è valido
     prezzo_ingresso_milione: float = 0.0  # da impostare col listino approvato; 0 = solo token
@@ -35,6 +35,13 @@ class ConfigFEI:
     estensioni_documento: tuple[str, ...] = (".pdf", ".docx")
     radice_casi: Path = Path("data/fei_casi")  # ignorata da git: nomi di clienti e percorsi
     risposte_si_no: tuple[str, ...] = ("sì", "si", "no")  # risposte accettate per SENSITIVE_DATA_TRANSFER
+    ordine_confidenza: tuple[str, ...] = ("bassa", "media", "alta")
+    confidenza_tetto_dedotto: str = "media"  # un valore dedotto o segnalato non supera questo livello
+    confidenza_predefinita: str = "media"  # se il modello non la indica
+    segnalazioni_da_rivedere: tuple[str, ...] = (
+        "citazioni_non_verificate_scartate", "risposta_llm_non_valida", "recuperato_con_agentico",
+        "linguaggio_di_conformita_nel_valore", "linguaggio_di_conformita_nelle_note", "conflitto_ridotto_a_una_alternativa",
+    )
     soglia_testo: float = 0.6  # somiglianza minima (Jaccard sulle parole) per considerare uguali due descrizioni
     risposte_si_no_positive: tuple[str, ...] = ("sì", "si", "yes", "true")
     k_griglia: tuple[int, ...] = (2, 3, 4)

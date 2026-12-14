@@ -79,6 +79,16 @@ non sulla griglia), con un tau suggerito = massimo - 0,01. Un campo conta come t
 frase di evidenza ha un chunk passato. Il modello non è scaricabile dal container di Claude (rete). Dopo, impostare tau
 in `core/config.py` solo per queste query, con una decisione esplicita.
 
+## Bozza Word (`bozza_word.py`)
+Per ogni campo il documento riporta: **valore**; **dove è stato trovato** (documento, pagina per i PDF o
+paragrafo per i Word, sezione, frase citata; per un conflitto ogni alternativa con la sua fonte); **sicurezza**
+(alta, media, bassa); **revisione** (nessuna segnalazione oppure "da rivedere" con il motivo) e la decisione
+dell'utente. Le righe da rivedere sono gialle. Regole in codice (`revisore.valuta_affidabilita`): non trovato
+e conflitto sono sempre da rivedere; un valore dedotto non supera "media"; la sicurezza dichiarata dal modello
+è solo un tetto; le segnalazioni del revisore la portano a "media". `bozza_agente.docx` si scrive subito dopo
+l'analisi; `bozza.docx` dopo la revisione dell'utente. Sempre BOZZA, mai approvazioni. Le fonti diverse dai
+contratti (che Stefano indicherà) useranno lo stesso campo "dove è stato trovato".
+
 ## Prova rapida su contratti sintetici (con Gemini vero)
 Senza dati reali, per vedere l'agente all'opera:
 ```
@@ -104,7 +114,7 @@ Prima della prova reale: tarare `tau` della modalità `form` per le query del cl
 ## Assunzioni da confermare
 - Formato dei valori confermato: nomi o elenchi di paesi, nome dell'infrastruttura (SaaS/PaaS/IaaS,
   private/public/hybrid/community), "sì"/"no" solo per SENSITIVE_DATA_TRANSFER.
-- SDK `google-genai` e modello `gemini-2.5-flash` confermati da Stefano (variabile `FEI_MODELLO_GEMINI`).
+- SDK `google-genai` e modello `gemini-3.5-flash` scelti da Stefano (2.5-flash non è più offerto ai nuovi utenti) (variabile `FEI_MODELLO_GEMINI`).
 - SENSITIVE_DATA_TRANSFER: "no" solo se il contratto lo afferma; il silenzio è "non trovato".
 
 ## Limiti noti

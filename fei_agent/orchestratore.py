@@ -22,7 +22,7 @@ from fei_agent.campi import DEFINIZIONI_CLOUD, DefinizioneCampo, catalogo
 from fei_agent.caricamento import DocumentoCaricato, carica_caso, pratica_da_documenti
 from fei_agent.config import CONFIG_FEI, ConfigFEI
 from fei_agent.llm import ModelloLinguistico
-from fei_agent.revisore import EtichettaPosizione, rivedi_campo
+from fei_agent.revisore import EtichettaPosizione, rivedi_campo, valuta_affidabilita
 from fei_agent.schemi import Costi, EsitoCaso, RisultatoCampo, Stato
 
 
@@ -139,7 +139,8 @@ def recupera_con_agentico(
             agente = estrai_campo(definizione, nuovi, etichette, llm, costi, cfg)
             rivisto = rivedi_campo(definizione.campo, agente.risposta, nuovi, etichetta, agente.segnalazioni, cfg)
             if rivisto.stato is not Stato.NON_TROVATO:
-                risultati[indice] = replace(rivisto, segnalazioni=(*rivisto.segnalazioni, "recuperato_con_agentico"))
+                segnalato = replace(rivisto, segnalazioni=(*rivisto.segnalazioni, "recuperato_con_agentico"))
+                risultati[indice] = valuta_affidabilita(segnalato, agente.risposta.confidenza, cfg)
     return risultati
 
 

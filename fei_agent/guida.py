@@ -60,6 +60,9 @@ class VoceCampo:
     segnalazioni: list[str] = field(default_factory=list)
     fonte: str = Fonte.ESTRATTO.value
     confermato: bool = False
+    confidenza: str = ""  # alta/media/bassa secondo l'agente
+    richiede_revisione: bool = True
+    motivi_revisione: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -184,6 +187,7 @@ class Guida:
         self.caso.token = {"ingresso": esito.costi.token_ingresso, "uscita": esito.costi.token_uscita}
         self.caso.fase = Fase.REVISIONE.value
         self._registro.salva(self.caso)
+        self.esporta_word("bozza_agente.docx")  # il risultato dell'agente, prima delle tue decisioni
         return esito
 
     # ---- fase revisione
@@ -211,6 +215,8 @@ class Guida:
         voce.valore, voce.citazioni, voce.alternative = scelta["valore"], list(scelta["citazioni"]), []
         voce.stato, voce.fonte, voce.confermato = Stato.FATTO.value, Fonte.UTENTE.value, True
         voce.segnalazioni.append("conflitto_risolto_dall_utente")
+        voce.confidenza, voce.richiede_revisione = self._cfg.confidenza_predefinita, True
+        voce.motivi_revisione = ["scelto dall'utente tra fonti in conflitto"]
         self._registro.salva(self.caso)
 
     def correggi(self, campo: str, valore: str) -> None:
@@ -226,6 +232,8 @@ class Guida:
             pulito = "no" if pulito.casefold() == "no" else "sì"
         voce.valore, voce.citazioni, voce.alternative = pulito, [], []
         voce.stato, voce.fonte, voce.confermato = Stato.FATTO.value, Fonte.UTENTE.value, True
+        voce.confidenza, voce.richiede_revisione = "", True  # nessuna fonte nei documenti: la sicurezza dell'agente non vale
+        voce.motivi_revisione = ["valore scritto dall'utente, senza fonte nei documenti"]
         self._registro.salva(self.caso)
 
     def lascia_non_trovato(self, campo: str) -> None:
@@ -233,11 +241,21 @@ class Guida:
         voce = self._voce(campo)
         voce.valore, voce.citazioni, voce.alternative = None, [], []
         voce.stato, voce.fonte, voce.confermato = Stato.NON_TROVATO.value, Fonte.MANCANTE.value, True
+        voce.confidenza, voce.richiede_revisione = "", True
+        voce.motivi_revisione = ["non trovato: da compilare a mano"]
         self._registro.salva(self.caso)
 
     def cartella_caso(self) -> Path:
         """Cartella del caso (dove sta la bozza)."""
         return self._registro.cartella(self.caso.case_id)
+
+    def esporta_word(self, nome: str = "bozza.docx") -> Path:
+        """Scrive la bozza Word del caso nella sua cartella (utilizzabile in ogni fase dopo l'analisi)."""
+        from fei_agent.bozza_word import scrivi_bozza_word  # python-docx serve solo qui
+
+        percorso = self.cartella_caso() / nome
+        scrivi_bozza_word(self.caso, percorso)
+        return percorso
 
     # ---- bozza
 
@@ -249,6 +267,7 @@ class Guida:
             raise ErroreGuida(f"Mancano {len(mancanti)} campi da decidere.")
         testo = self.testo_bozza()
         (self.cartella_caso() / "bozza.md").write_text(testo, encoding="utf-8")  # prima il file, poi la fase
+        self.esporta_word("bozza.docx")
         self.caso.fase = Fase.BOZZA.value
         self._registro.salva(self.caso)
         return testo
@@ -291,4 +310,7 @@ def _voce(r: RisultatoCampo) -> VoceCampo:
         alternative=[{"valore": a.valore, "citazioni": [asdict(c) for c in a.citazioni]} for a in r.alternative],
         segnalazioni=list(r.segnalazioni),
         fonte=Fonte.MANCANTE.value if r.stato is Stato.NON_TROVATO else Fonte.ESTRATTO.value,
+        confidenza=r.confidenza,
+        richiede_revisione=r.richiede_revisione,
+        motivi_revisione=list(r.motivi_revisione),
     )
