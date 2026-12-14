@@ -79,6 +79,16 @@ non sulla griglia), con un tau suggerito = massimo - 0,01. Un campo conta come t
 frase di evidenza ha un chunk passato. Il modello non è scaricabile dal container di Claude (rete). Dopo, impostare tau
 in `core/config.py` solo per queste query, con una decisione esplicita.
 
+## Prova rapida su contratti sintetici (con Gemini vero)
+Senza dati reali, per vedere l'agente all'opera:
+```
+python -m tests.fixtures.fei.contratti C:\percorso\prova_sintetica
+python -m fei_agent.esegui_reali C:\percorso\prova_sintetica --agentico --dettaglio-file dettaglio.json
+```
+Il primo comando scrive 8 casi (PDF e Word) e il gold; il secondo li analizza con Gemini e stampa il
+riepilogo. Sono dati inventati: si può mostrare tutto, anche `dettaglio.json`. Serve `GOOGLE_API_KEY`,
+`HF_HUB_OFFLINE=1` e Granite già scaricato.
+
 ## Prova su contratti reali (locale)
 ```
 set HF_HUB_OFFLINE=1

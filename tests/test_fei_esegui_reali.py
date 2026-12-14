@@ -26,3 +26,15 @@ def test_dettaglio_non_scrive_dati_di_contatto() -> None:
     assert "x@" not in str(_riga_dettaglio(contatto)) and _riga_dettaglio(contatto)["stato"] == "fatto"
     cloud = RisultatoCampo(CampoCloud.SERVICE_COUNTRIES, Stato.FATTO, "Italia")
     assert _riga_dettaglio(cloud)["valore"] == "Italia"
+
+
+def test_prepara_cartella_per_la_prova_sintetica(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    import json
+
+    from tests.fixtures.fei.contratti import prepara
+
+    prepara(tmp_path)
+    gold = json.loads((tmp_path / "gold.json").read_text(encoding="utf-8"))
+    cartelle = {p.name for p in tmp_path.iterdir() if p.is_dir()}
+    assert set(gold) == cartelle == {f"caso_{n}" for n in range(1, 9)}
+    assert all(len(v) == 19 for v in gold.values())

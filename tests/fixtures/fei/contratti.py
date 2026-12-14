@@ -309,6 +309,15 @@ def genera(cartella: Path) -> dict[int, list[Path]]:
     return percorsi
 
 
+def prepara(cartella: Path) -> None:
+    """Prepara una cartella per `python -m fei_agent.esegui_reali`: caso_N/ con i file e gold.json con chiavi caso_N."""
+    genera(cartella)
+    gold = json.loads((cartella / "gold.json").read_text(encoding="utf-8"))
+    (cartella / "gold.json").write_text(
+        json.dumps({f"caso_{n}": v for n, v in gold.items()}, ensure_ascii=False, indent=1), encoding="utf-8"
+    )
+
+
 def _scrivi_word(percorso: Path, paragrafi: tuple[str, ...]) -> None:
     documento = docx.Document()
     for testo in paragrafi:
@@ -372,3 +381,10 @@ def _scrivi_pdf(percorso: Path, paragrafi: tuple[str, ...]) -> None:
         uscita += b"%010d 00000 n \n" % o
     uscita += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(oggetti) + 1, inizio_xref)
     percorso.write_bytes(bytes(uscita))
+
+
+if __name__ == "__main__":
+    import sys
+
+    prepara(Path(sys.argv[1]))
+    print(f"Contratti sintetici e gold.json scritti in {sys.argv[1]}")
