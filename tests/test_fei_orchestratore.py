@@ -275,3 +275,29 @@ def test_si_no_di_criticita_non_sono_mai_dedotti(esiti_tutte: tuple[dict[str, Es
         for r in esito.campi:
             if r.campo.value in ("funzione_critica_importante", "time_critical") and r.stato is not Stato.NON_TROVATO:
                 assert r.stato is Stato.FATTO and r.valore in ("sì", "no") and r.citazioni
+
+
+def test_parallelo_uguale_alla_sequenza(tmp_path: Path) -> None:
+    """Le chiamate in parallelo non cambiano campi, ordine né costi rispetto alla sequenza."""
+    file = genera(tmp_path)
+    richiesta = RichiestaCaso(3, "Cliente Gamma", tuple(file[3]))
+
+    def esegui(parallele: int) -> EsitoCaso:
+        return analizza_caso(
+            richiesta, EmbedderFinto(), LlmRegole(), replace(CONFIG_FEI, chiamate_parallele=parallele),
+            config_ricerca=CONFIG_PROVA,
+        )
+
+    sequenza, parallelo = esegui(1), esegui(8)
+    assert sequenza.campi == parallelo.campi
+    assert sequenza.costi == parallelo.costi
+
+
+def test_tau_fei_non_tocca_il_rag() -> None:
+    """La tau dell'agente FEI sta in ConfigFEI: la configurazione di ragbank resta invariata."""
+    from fei_agent.orchestratore import config_ricerca_fei
+
+    tau_rag = CONFIG[Modalita.FORM].tau
+    assert config_ricerca_fei(replace(CONFIG_FEI, tau_form=0.81))[Modalita.FORM].tau == 0.81
+    assert config_ricerca_fei(replace(CONFIG_FEI, tau_form=None))[Modalita.FORM].tau == tau_rag
+    assert CONFIG[Modalita.FORM].tau == tau_rag

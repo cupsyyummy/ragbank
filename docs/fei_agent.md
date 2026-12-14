@@ -126,3 +126,7 @@ Prima della prova reale: tarare `tau` della modalità `form` per le query del cl
 - Il costo è misurato in token (anche i token di ragionamento di Gemini); il listino va in `ConfigFEI`.
 - Dopo la revisione del sub-agente sono state corrette le segnalazioni; le correzioni non hanno avuto
   un secondo giro di revisione.
+
+## Chiamate in parallelo e soglia tau (14/12/2026)
+- Le estrazioni dei campi partono in parallelo (`ConfigFEI.chiamate_parallele`, predefinito 3, env `FEI_CHIAMATE_PARALLELE`; 1 = in sequenza). Ogni campo ha un contatore di costi suo, unito in ordine: esito e costi identici alla sequenza (test). Il recupero agentico resta in sequenza per rispettare i tetti.
+- `ConfigFEI.tau_form = 0.81`: tau della ricerca "form" solo per l'agente FEI (`config_ricerca_fei`); il RAG di ragbank resta a 0,87. Taratura sui contratti sintetici (0,87 → passaggio giusto nel 57% dei casi, 0,82 → 100%): da ricontrollare sui contratti veri. Modifica non rivista da un sub-agent revisore.

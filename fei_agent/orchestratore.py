@@ -5,6 +5,7 @@ campo -> revisione -> esito BOZZA con i costi. Nessuno stato resta tra un caso e
 """
 
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -40,12 +41,19 @@ class RichiestaCaso:
         return f"FEI-{self.numero:04d}"
 
 
+def config_ricerca_fei(cfg: ConfigFEI = CONFIG_FEI) -> Mapping[Modalita, ConfigModalita]:
+    """Configurazione di ricerca dell'agente FEI: quella di ragbank con la tau "form" di `ConfigFEI`."""
+    if cfg.tau_form is None:
+        return CONFIG
+    return {**CONFIG, Modalita.FORM: replace(CONFIG[Modalita.FORM], tau=cfg.tau_form)}
+
+
 def analizza_caso(
     richiesta: RichiestaCaso,
     embedder: Embedder,
     llm: ModelloLinguistico,
     cfg: ConfigFEI = CONFIG_FEI,
-    config_ricerca: Mapping[Modalita, ConfigModalita] = CONFIG,
+    config_ricerca: Mapping[Modalita, ConfigModalita] | None = None,
     agentico: bool = False,
     definizioni: Sequence[DefinizioneCampo] = DEFINIZIONI_CLOUD,
 ) -> EsitoCaso:
@@ -54,6 +62,7 @@ def analizza_caso(
     Con `agentico=True`, dopo il retrieval classico i campi ancora "non trovato" provano alcune
     ricerche aggiuntive (tetti in `ConfigFEI`); l'esito riporta anche il risultato classico.
     """
+    config_ricerca = config_ricerca if config_ricerca is not None else config_ricerca_fei(cfg)
     documenti = carica_caso(list(richiesta.percorsi), cfg)
     per_nome = {d.documentName: d for d in documenti}
 
@@ -81,15 +90,26 @@ def analizza_caso(
         avvisi = tuple(f"{a.codice}" for a in (*risposta_indice.avvisi, *ricerca.avvisi))
         etichette = {c.chunk_id: _posizione_chunk(c, per_nome) for c in ricerca.chunk}
         costi = Costi(ricerche=1)
-        visti: dict[str, set[str]] = {}  # chunk già mostrati al modello, per campo
+        propri_per_campo = {
+            d.campo.value: [c for c in ricerca.chunk if d.campo.value in c.gruppi] for d in definizioni
+        }
+        visti = {campo: {c.chunk_id for c in propri} for campo, propri in propri_per_campo.items()}
+
+        def elabora(definizione: DefinizioneCampo) -> tuple[RisultatoCampo, Costi]:
+            propri = propri_per_campo[definizione.campo.value]
+            costi_campo = Costi()  # un contatore per campo: nessuna scrittura condivisa tra thread
+            agente = estrai_campo(definizione, propri, etichette, llm, costi_campo, cfg)
+            rivisto = rivedi_campo(definizione.campo, agente.risposta, propri, etichetta, agente.segnalazioni, cfg)
+            return rivisto, costi_campo
+
+        # Le chiamate al modello sono indipendenti tra campi: partono insieme (tetto in config).
+        # `map` restituisce i risultati nell'ordine dei campi, quindi l'esito resta deterministico.
+        with ThreadPoolExecutor(max_workers=max(1, cfg.chiamate_parallele)) as pool:
+            elaborati = list(pool.map(elabora, definizioni))
         risultati: list[RisultatoCampo] = []
-        for definizione in definizioni:
-            propri = [c for c in ricerca.chunk if definizione.campo.value in c.gruppi]
-            visti[definizione.campo.value] = {c.chunk_id for c in propri}
-            agente = estrai_campo(definizione, propri, etichette, llm, costi, cfg)
-            risultati.append(
-                rivedi_campo(definizione.campo, agente.risposta, propri, etichetta, agente.segnalazioni, cfg)
-            )
+        for rivisto, costi_campo in elaborati:
+            risultati.append(rivisto)
+            costi.unisci(costi_campo)
         classico = EsitoCaso(richiesta.case_id, richiesta.etichetta, tuple(risultati), replace(costi, per_campo=dict(costi.per_campo)), avvisi)
         if not agentico:
             return classico

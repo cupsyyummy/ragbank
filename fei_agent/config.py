@@ -29,6 +29,11 @@ class ConfigFEI:
     # ricerche aggiuntive per caso, solo per i campi ancora "non trovato"
     max_ricerche_agentiche: int = 10
     max_ricerche_per_campo: int = 2
+    # campi estratti in contemporanea (1 = in sequenza); env FEI_CHIAMATE_PARALLELE
+    chiamate_parallele: int = field(default_factory=lambda: int(os.environ.get("FEI_CHIAMATE_PARALLELE", "3")))
+    # soglia tau della ricerca "form" solo per l'agente FEI (taratura sui contratti sintetici: va
+    # ricontrollata sui contratti veri); None = usa quella di core/config.py
+    tau_form: float | None = 0.81
     max_caratteri_query: int = 300
     max_parole_query: int = 25
     # Guida e taratura

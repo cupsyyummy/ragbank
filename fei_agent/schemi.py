@@ -144,6 +144,16 @@ class Costi:
         self.chiamate += 1
         self.per_campo[campo] = self.per_campo.get(campo, 0) + ingresso + uscita
 
+    def unisci(self, altri: "Costi") -> None:
+        """Somma i costi di un altro contatore (usato per unire i campi elaborati in parallelo)."""
+        self.token_ingresso += altri.token_ingresso
+        self.token_uscita += altri.token_uscita
+        self.chiamate += altri.chiamate
+        self.ricerche += altri.ricerche
+        self.ricerche_agentiche += altri.ricerche_agentiche
+        for campo, token in altri.per_campo.items():
+            self.per_campo[campo] = self.per_campo.get(campo, 0) + token
+
 
 @dataclass(frozen=True)
 class EsitoCaso:
