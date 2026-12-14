@@ -80,3 +80,9 @@ per fase sono in `docs/piano.md` e `docs/stato.md`; la specifica in `docs/specif
   schemi, interfacce o decisioni; non refusi o formulazioni): dopo averle applicate, lancia un
   sub-agent revisore (contesto pulito) che ricontrolli tutta la fase e ciò che ne dipende rispetto a
   docs/specifica.md e CLAUDE.md; correggi i problemi; riesegui i test; aggiorna docs/stato.md.
+
+## docs
+
+`docs/` ha anche una wiki mantenuta da un LLM: formato delle pagine e flusso `/docs-sync` sono in
+[`docs/CLAUDE.md`](docs/CLAUDE.md); si parte da [`docs/index.md`](docs/index.md). I documenti piatti
+(`specifica.md`, `piano.md`, `stato.md`) restano la fonte per specifica e stato delle fasi.
