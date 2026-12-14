@@ -10,16 +10,18 @@ import json
 import os
 import re
 import unicodedata
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
 from core.embedding import Embedder
+from fei_agent.campi import DEFINIZIONI_TUTTE, Confronto, DefinizioneCampo, definizione_per_nome
 from fei_agent.config import CONFIG_FEI, ConfigFEI
 from fei_agent.llm import ModelloLinguistico
 from fei_agent.orchestratore import RichiestaCaso, analizza_caso
-from fei_agent.schemi import NON_TROVATO, CampoCloud, EsitoCaso, RisultatoCampo, Stato
+from fei_agent.schemi import NON_TROVATO, EsitoCaso, RisultatoCampo, Stato
 
 STATO_DOCUMENTO = "BOZZA"  # mai approvato: nemmeno un file modificato a mano lo cambia
 
@@ -163,14 +165,21 @@ class Guida:
         self._registro.salva(self.caso)
         return problemi
 
-    def analizza(self, embedder: Embedder, llm: ModelloLinguistico, agentico: bool = False, **opzioni: Any) -> EsitoCaso:
-        """Legge i documenti, cerca e compila le voci. Passa alla revisione."""
+    def analizza(
+        self,
+        embedder: Embedder,
+        llm: ModelloLinguistico,
+        agentico: bool = False,
+        definizioni: Sequence[DefinizioneCampo] = DEFINIZIONI_TUTTE,
+        **opzioni: Any,
+    ) -> EsitoCaso:
+        """Legge i documenti, cerca e compila le voci di tutte le famiglie. Passa alla revisione."""
         self._serve_fase(Fase.DOCUMENTI)
         if not self.caso.documenti:
             raise ErroreGuida("Aggiungi almeno un documento prima di analizzare il caso.")
         numero = int(RE_NOME_CASO.fullmatch(self.caso.case_id).group(1))  # type: ignore[union-attr]
         richiesta = RichiestaCaso(numero, self.caso.etichetta, tuple(Path(p) for p in self.caso.documenti))
-        esito = analizza_caso(richiesta, embedder, llm, self._cfg, agentico=agentico, **opzioni)
+        esito = analizza_caso(richiesta, embedder, llm, self._cfg, agentico=agentico, definizioni=definizioni, **opzioni)
         self.caso.voci = [_voce(r) for r in esito.campi]
         self.caso.token = {"ingresso": esito.costi.token_ingresso, "uscita": esito.costi.token_uscita}
         self.caso.fase = Fase.REVISIONE.value
@@ -210,7 +219,8 @@ class Guida:
         pulito = " ".join(unicodedata.normalize("NFC", valore).split())
         if not pulito or pulito.casefold() in (*self._cfg.valori_assenza_vietati, NON_TROVATO):
             raise ErroreGuida("Valore vuoto o di assenza: per lasciarlo da compilare a mano usa 'lascia non trovato'.")
-        if campo == CampoCloud.SENSITIVE_DATA_TRANSFER.value:
+        definita = definizione_per_nome(campo)
+        if definita is not None and definita.confronto is Confronto.SINO:
             if pulito.casefold() not in self._cfg.risposte_si_no:
                 raise ErroreGuida("Per questo campo la risposta è sì oppure no.")
             pulito = "no" if pulito.casefold() == "no" else "sì"

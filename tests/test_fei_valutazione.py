@@ -78,3 +78,32 @@ def test_nessun_dato_non_supera_la_soglia() -> None:
     from fei_agent.valutazione import Riepilogo
 
     assert Riepilogo().esito() == "NESSUN DATO"
+
+
+def test_confronti_per_data_telefoni_email_e_testo() -> None:
+    from fei_agent.schemi import CampoContatti, CampoCriticita
+    from fei_agent.valutazione import equivalenti
+
+    d = CampoCriticita.DATA_VALUTAZIONE_CRITICITA
+    assert equivalenti(d, "14 marzo 2026", "14/03/2026") and equivalenti(d, "14.3.2026", "14/03/2026")
+    assert not equivalenti(d, "15/03/2026", "14/03/2026") and not equivalenti(d, "boh", "14/03/2026")
+    t = CampoContatti.TELEFONO
+    assert equivalenti(t, "+39 000 0000002; +39 000 0000001", "+39 000 0000001, +39 000 0000002")
+    assert not equivalenti(t, "+39 000 0000001", "+39 000 0000001; +39 000 0000002")
+    e = CampoContatti.EMAIL
+    assert equivalenti(e, "M.Esempio@Fornitore.example", "m.esempio@fornitore.example")
+    x = CampoCriticita.MOTIVI_CRITICITA
+    assert equivalenti(x, "impatto diretto sui clienti e forte dipendenza", "forte dipendenza operativa e impatto diretto sui clienti")
+    assert not equivalenti(x, "nessun impatto", "impatto diretto sui clienti")
+    s = CampoCriticita.FUNZIONE_CRITICA_IMPORTANTE
+    assert equivalenti(s, "Sì (confermata)", "sì") and not equivalenti(s, "no", "sì")
+
+
+def test_descrizioni_brevi_e_formati_alternativi() -> None:
+    from fei_agent.schemi import CampoContatti, CampoCriticita
+    from fei_agent.valutazione import equivalenti
+
+    assert equivalenti(CampoCriticita.SERVIZIO_NON_CORE, "No", "no")
+    assert equivalenti(CampoContatti.TELEFONO, "0039 000 0000001", "+39 000 0000001")
+    assert equivalenti(CampoContatti.TELEFONO, "+39 000 0000001 int. 12", "+39 000 0000001")
+    assert equivalenti(CampoCriticita.DATA_VALUTAZIONE_CRITICITA, "2026-03-14", "14/03/2026")

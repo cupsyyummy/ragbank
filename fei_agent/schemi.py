@@ -18,6 +18,33 @@ class CampoCloud(StrEnum):
     SENSITIVE_DATA_TRANSFER = "SENSITIVE_DATA_TRANSFER"
 
 
+class CampoCriticita(StrEnum):
+    """Campi della famiglia regulatory_criticality (scheda approvata; formati confermati da Stefano)."""
+
+    TIPO_NOTIFICA_BCE = "tipo_notifica_bce"
+    FUNZIONE_CRITICA_IMPORTANTE = "funzione_critica_importante"
+    DATA_VALUTAZIONE_CRITICITA = "data_valutazione_criticita"
+    MOTIVI_CRITICITA = "motivi_criticita"
+    SERVIZIO_NON_CORE = "servizio_non_core"
+    TIME_CRITICAL = "time_critical"
+    RISK_RATING = "risk_rating"
+    SOSTITUIBILITA_EXIT = "sostituibilita_exit"
+    OBBLIGHI_REGOLAMENTARI = "obblighi_regolamentari"
+
+
+class CampoContatti(StrEnum):
+    """Campi S21 della famiglia contacts (gli S41 sono solo l'elenco dei documenti e si ignorano)."""
+
+    NOME_COGNOME = "nome_cognome"
+    RUOLO = "ruolo"
+    TELEFONO = "telefono"
+    EMAIL = "email"
+    INDIRIZZO = "indirizzo"
+
+
+Campo = CampoCloud | CampoCriticita | CampoContatti
+
+
 class Stato(StrEnum):
     """Quattro stati: l'assenza non è mai un "no"."""
 
@@ -76,7 +103,7 @@ class Alternativa:
 class RisultatoCampo:
     """Esito di un campo dopo la revisione."""
 
-    campo: CampoCloud
+    campo: Campo
     stato: Stato
     valore: str | None
     citazioni: tuple[Citazione, ...] = ()

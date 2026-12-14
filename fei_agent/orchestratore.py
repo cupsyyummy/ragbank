@@ -5,7 +5,7 @@ campo -> revisione -> esito BOZZA con i costi. Nessuno stato resta tra un caso e
 """
 
 import tempfile
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -18,7 +18,7 @@ from core.storage import ArchivioLocale
 from core.famiglie import CatalogoFamiglie
 from fei_agent.agenti import estrai_campo
 from fei_agent.agentico import cerca_aggiuntiva, proponi_query
-from fei_agent.campi import DEFINIZIONI, catalogo_cloud
+from fei_agent.campi import DEFINIZIONI_CLOUD, DefinizioneCampo, catalogo
 from fei_agent.caricamento import DocumentoCaricato, carica_caso, pratica_da_documenti
 from fei_agent.config import CONFIG_FEI, ConfigFEI
 from fei_agent.llm import ModelloLinguistico
@@ -47,6 +47,7 @@ def analizza_caso(
     cfg: ConfigFEI = CONFIG_FEI,
     config_ricerca: Mapping[Modalita, ConfigModalita] = CONFIG,
     agentico: bool = False,
+    definizioni: Sequence[DefinizioneCampo] = DEFINIZIONI_CLOUD,
 ) -> EsitoCaso:
     """Analizza un caso. Indice e documenti vivono solo per la durata della chiamata.
 
@@ -65,16 +66,16 @@ def analizza_caso(
         risposta_indice = indicizza_pratica(
             pratica_da_documenti(richiesta.case_id, documenti), embedder, archivio
         )
-        catalogo = catalogo_cloud()
+        cat = catalogo(definizioni)
         ricerca = cerca(
             RichiestaRicerca(
                 index_id=richiesta.case_id,
                 modalita=Modalita.FORM,
-                gruppi=[GruppoQuery(nome=d.campo.value, query=list(d.query)) for d in DEFINIZIONI],
+                gruppi=[GruppoQuery(nome=d.campo.value, query=list(d.query)) for d in definizioni],
             ),
             archivio,
             embedder,
-            catalogo,
+            cat,
             config_ricerca,
         )
         avvisi = tuple(f"{a.codice}" for a in (*risposta_indice.avvisi, *ricerca.avvisi))
@@ -82,7 +83,7 @@ def analizza_caso(
         costi = Costi(ricerche=1)
         visti: dict[str, set[str]] = {}  # chunk già mostrati al modello, per campo
         risultati: list[RisultatoCampo] = []
-        for definizione in DEFINIZIONI:
+        for definizione in definizioni:
             propri = [c for c in ricerca.chunk if definizione.campo.value in c.gruppi]
             visti[definizione.campo.value] = {c.chunk_id for c in propri}
             agente = estrai_campo(definizione, propri, etichette, llm, costi, cfg)
@@ -93,8 +94,8 @@ def analizza_caso(
         if not agentico:
             return classico
         risultati = recupera_con_agentico(
-            risultati, richiesta.case_id, archivio, embedder, catalogo, config_ricerca, llm, costi,
-            visti, etichette, per_nome, etichetta, cfg,
+            risultati, richiesta.case_id, archivio, embedder, cat, config_ricerca, llm, costi,
+            visti, etichette, per_nome, etichetta, cfg, definizioni,
         )
     return EsitoCaso(
         richiesta.case_id, richiesta.etichetta, tuple(risultati), costi, avvisi, esito_classico=classico
@@ -115,10 +116,11 @@ def recupera_con_agentico(
     per_nome: dict[str, DocumentoCaricato],
     etichetta: EtichettaPosizione,
     cfg: ConfigFEI,
+    definizioni: Sequence[DefinizioneCampo] = DEFINIZIONI_CLOUD,
 ) -> list[RisultatoCampo]:
     """Ricerche aggiuntive per i campi "non trovato", entro i tetti; estrazione solo sui chunk nuovi."""
     risultati = list(risultati)
-    for indice, definizione in enumerate(DEFINIZIONI):
+    for indice, definizione in enumerate(definizioni):
         usate: list[str] = list(definizione.query)  # anche le query classiche: niente ricerche ripetute
         for _ in range(cfg.max_ricerche_per_campo):
             if risultati[indice].stato is not Stato.NON_TROVATO or costi.ricerche_agentiche >= cfg.max_ricerche_agentiche:

@@ -42,8 +42,8 @@ def test_pratica_accettata_da_core(file_sintetici: dict[int, list[Path]]) -> Non
 
 def test_ordine_stabile_e_nomi_duplicati(tmp_path: Path, file_sintetici: dict[int, list[Path]]) -> None:
     documenti = carica_caso(list(reversed(file_sintetici[1])))
-    assert [d.documentID for d in documenti] == ["DOC01", "DOC02"]
-    assert documenti[0].documentName < documenti[1].documentName
+    assert [d.documentID for d in documenti] == [f"DOC{i:02d}" for i in range(1, len(documenti) + 1)]
+    assert [d.documentName for d in documenti] == sorted(d.documentName for d in documenti)
     (tmp_path / "a").mkdir()
     (tmp_path / "b").mkdir()
     copie = [tmp_path / "a" / "x.pdf", tmp_path / "b" / "x.pdf"]

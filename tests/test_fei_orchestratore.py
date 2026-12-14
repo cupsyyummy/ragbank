@@ -236,3 +236,42 @@ def test_query_ripetuta_non_costa_una_ricerca(tmp_path: Path) -> None:
     esito = analizza_caso(RichiestaCaso(7, "Cliente Eta", tuple(file[7])), EmbedderFinto(), llm,
                           config_ricerca=CLASSICO_VUOTO, agentico=True)
     assert esito.costi.ricerche_agentiche < llm.proposte  # le query ripetute si scartano
+
+
+# ---------------------------------------------------------------- tutte le famiglie
+
+@pytest.fixture(scope="module")
+def esiti_tutte(tmp_path_factory: pytest.TempPathFactory) -> tuple[dict[str, EsitoCaso], dict]:
+    from fei_agent.campi import DEFINIZIONI_TUTTE
+
+    cartella = tmp_path_factory.mktemp("fei_tutte")
+    file = genera(cartella)
+    risultati = {
+        str(c.numero): analizza_caso(
+            RichiestaCaso(c.numero, c.etichetta, tuple(file[c.numero])), EmbedderFinto(), LlmRegole(),
+            config_ricerca=CONFIG_PROVA, definizioni=DEFINIZIONI_TUTTE,
+        )
+        for c in casi()
+    }
+    return risultati, json.loads((cartella / "gold.json").read_text(encoding="utf-8"))
+
+
+def test_tutte_le_famiglie_ritrovate(esiti_tutte: tuple[dict[str, EsitoCaso], dict]) -> None:
+    risultati, gold = esiti_tutte
+    riepilogo = valuta(risultati, gold)
+    assert riepilogo.campi == 8 * 19 and riepilogo.corretti == riepilogo.campi, riepilogo.testo()
+    assert riepilogo.errori_gravi == 0
+
+
+def test_criticita_e_contatti_assenti_o_in_conflitto(esiti_tutte: tuple[dict[str, EsitoCaso], dict]) -> None:
+    caso7 = {r.campo.value: r for r in esiti_tutte[0]["7"].campi}
+    assert all(caso7[c].stato is Stato.NON_TROVATO for c in ("funzione_critica_importante", "time_critical", "telefono", "risk_rating"))
+    data = {r.campo.value: r for r in esiti_tutte[0]["8"].campi}["data_valutazione_criticita"]
+    assert data.stato is Stato.CONFLITTO and {a.valore for a in data.alternative} == {"14/03/2026", "20/05/2026"}
+
+
+def test_si_no_di_criticita_non_sono_mai_dedotti(esiti_tutte: tuple[dict[str, EsitoCaso], dict]) -> None:
+    for esito in esiti_tutte[0].values():
+        for r in esito.campi:
+            if r.campo.value in ("funzione_critica_importante", "time_critical") and r.stato is not Stato.NON_TROVATO:
+                assert r.stato is Stato.FATTO and r.valore in ("sì", "no") and r.citazioni

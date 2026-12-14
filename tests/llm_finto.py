@@ -41,7 +41,8 @@ class LlmRegole:
             return RispostaLLM(testo, token_ingresso=len(contenuto) // 4, token_uscita=len(testo) // 4)
         campo = re.search(r"CAMPO: (\w+)", contenuto).group(1)  # type: ignore[union-attr]
         frasi = [(d, f) for d, t in RE_PASSAGGIO.findall(contenuto) for f in _frasi(t)]
-        risposta = getattr(self, f"_{campo.lower()}")(frasi)
+        metodo = getattr(self, f"_{campo.lower()}", None)
+        risposta = metodo(frasi) if metodo else self._etichettato(campo.lower(), frasi)
         testo = json.dumps(risposta, ensure_ascii=False)
         return RispostaLLM(testo, token_ingresso=len(contenuto) // 4, token_uscita=len(testo) // 4)
 
@@ -55,6 +56,23 @@ class LlmRegole:
             "stato": "fatto", "valore": "; ".join(valori),
             "citazioni": [{"documento": d, "estratto": f} for d, f in citazioni], "alternative": [],
         }
+
+    def _etichettato(self, campo: str, frasi: list[tuple[str, str]]) -> dict[str, object]:
+        """Campi "Etichetta: valore.": un valore per documento; valori diversi in documenti diversi = conflitto."""
+        from tests.fixtures.fei.contratti import ETICHETTE_CONTATTI, ETICHETTE_CRITICITA
+
+        etichetta = {**ETICHETTE_CRITICITA, **ETICHETTE_CONTATTI}[campo]
+        trovati: dict[str, tuple[str, str]] = {}  # documento -> (valore, frase)
+        for documento, frase in frasi:
+            if frase.startswith(f"{etichetta}: "):
+                trovati.setdefault(documento, (frase[len(etichetta) + 2 :].rstrip("."), frase))
+        if not trovati:
+            return self._assente()
+        if len({v for v, _ in trovati.values()}) > 1:
+            return {"stato": "conflitto", "valore": None, "citazioni": [], "alternative": [
+                {"valore": v, "citazioni": [{"documento": d, "estratto": f}]} for d, (v, f) in trovati.items()]}
+        documento, (valore, frase) = next(iter(trovati.items()))
+        return self._fatto([valore], [(documento, frase)])
 
     def _service_countries(self, frasi: list[tuple[str, str]]) -> dict[str, object]:
         valide = [(d, f) for d, f in frasi if re.search(r"erogat|prestat|svolt|assistenza", f) and not re.search(r"dati|data center", f) and _paesi(f)]

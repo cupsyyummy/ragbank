@@ -5,24 +5,44 @@ Gold: {"<caso>": {"<CAMPO>": {"stato": "fatto"|"non_trovato"|"conflitto", "valor
 """
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 
-from fei_agent.config import CONFIG_FEI, SINONIMI_MODELLI, SINONIMI_PAESI, ConfigFEI
-from fei_agent.schemi import CampoCloud, EsitoCaso, RisultatoCampo, Stato
+from fei_agent.campi import Confronto, definizione
+from fei_agent.config import CONFIG_FEI, MESI, SINONIMI_MODELLI, SINONIMI_PAESI, ConfigFEI
+from fei_agent.schemi import Campo, EsitoCaso, RisultatoCampo, Stato
 
-SI = ("sì", "si", "yes", "true")
 NO = ("no", "false")
 
+RE_DATA_ISO = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
+RE_DATA = re.compile(r"(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})")
+RE_DATA_TESTO = re.compile(r"(\d{1,2})°?\s+([a-zà]+)\s+(\d{4})")
+RE_EMAIL = re.compile(r"[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+")
+RE_PAROLA = re.compile(r"\w{2,}")
 
-def normalizza_valore(campo: CampoCloud, valore: str | None) -> frozenset[str]:
+
+def normalizza_valore(campo: Campo, valore: str | None) -> frozenset[str]:
     """Insieme canonico dei valori di un campo, per confrontare valori equivalenti."""
     if not valore:
         return frozenset()
-    testo = valore.casefold()
-    if campo is CampoCloud.SENSITIVE_DATA_TRANSFER:
+    testo = unicodedata.normalize("NFC", valore).casefold()
+    tipo = definizione(campo).confronto
+    if tipo is Confronto.SINO:
         parole = re.findall(r"\w+", testo)
-        return frozenset({"sì"} if parole and parole[0] in SI else {"no"} if parole and parole[0] in NO else ())
-    dizionario = SINONIMI_MODELLI if campo in (CampoCloud.CLOUD_SERVICE_MODELS, CampoCloud.CLOUD_DEPLOYMENT_MODELS) else SINONIMI_PAESI
+        return frozenset({"sì"} if parole and parole[0] in CONFIG_FEI.risposte_si_no_positive else {"no"} if parole and parole[0] in NO else ())
+    if tipo is Confronto.DATA:
+        date = {f"{int(g):02d}/{int(m):02d}/{a}" for g, m, a in RE_DATA.findall(testo)}
+        date |= {f"{int(g):02d}/{MESI[m]:02d}/{a}" for g, m, a in RE_DATA_TESTO.findall(testo) if m in MESI}
+        date |= {f"{g}/{m}/{a}" for a, m, g in RE_DATA_ISO.findall(testo)}
+        return frozenset(date)
+    if tipo is Confronto.TELEFONI:
+        numeri = (re.sub(r"\D", "", re.split(r"int\.|interno|ext", p)[0]) for p in re.split(r"[;,/]", testo))
+        return frozenset(re.sub(r"^(0039|39)", "", n) for n in numeri if n)  # senza prefisso internazionale
+    if tipo is Confronto.EMAIL:
+        return frozenset(RE_EMAIL.findall(testo))
+    if tipo is Confronto.TESTO:
+        return frozenset(RE_PAROLA.findall(testo))
+    dizionario = SINONIMI_MODELLI if tipo is Confronto.MODELLI else SINONIMI_PAESI
     trovati: set[str] = set()
     for voce in re.split(r"[;,/\n]", testo):
         note = [c for k, c in dizionario.items() if re.search(rf"(?<!\w){re.escape(k)}(?!\w)", voce)]
@@ -33,7 +53,17 @@ def normalizza_valore(campo: CampoCloud, valore: str | None) -> frozenset[str]:
     return frozenset(trovati)
 
 
-def e_corretto(campo: CampoCloud, atteso: dict[str, object], risultato: RisultatoCampo) -> bool:
+def equivalenti(campo: Campo, a: str | None, b: str | None, cfg: ConfigFEI = CONFIG_FEI) -> bool:
+    """Due valori dello stesso campo sono equivalenti. Le descrizioni valgono per somiglianza di parole."""
+    x, y = normalizza_valore(campo, a), normalizza_valore(campo, b)
+    if not x or not y:
+        return False
+    if definizione(campo).confronto is Confronto.TESTO:
+        return len(x & y) / len(x | y) >= cfg.soglia_testo
+    return x == y
+
+
+def e_corretto(campo: Campo, atteso: dict[str, object], risultato: RisultatoCampo, cfg: ConfigFEI = CONFIG_FEI) -> bool:
     """Vero se stato e valore coincidono con l'atteso (fatto e inferenza valgono come "fatto")."""
     stato_atteso = str(atteso["stato"])
     if stato_atteso == "non_trovato":
@@ -41,13 +71,17 @@ def e_corretto(campo: CampoCloud, atteso: dict[str, object], risultato: Risultat
     if stato_atteso == "conflitto":
         if risultato.stato is not Stato.CONFLITTO:
             return False
-        trovati = frozenset().union(*(normalizza_valore(campo, a.valore) for a in risultato.alternative))
-        previsti = frozenset().union(*(normalizza_valore(campo, str(v)) for v in atteso.get("alternative", [])))  # type: ignore[union-attr]
-        return trovati == previsti and len(risultato.alternative) == len(atteso.get("alternative", []))  # type: ignore[arg-type]
+        previsti = [str(v) for v in atteso.get("alternative", [])]  # type: ignore[union-attr]
+        residui = list(previsti)
+        for alternativa in risultato.alternative:  # ogni alternativa deve corrispondere a un valore diverso
+            trovato = next((p for p in residui if equivalenti(campo, alternativa.valore, p, cfg)), None)
+            if trovato is None:
+                return False
+            residui.remove(trovato)
+        return not residui
     if risultato.stato not in (Stato.FATTO, Stato.INFERENZA):
         return False
-    previsto = normalizza_valore(campo, str(atteso.get("valore")))
-    return bool(previsto) and normalizza_valore(campo, risultato.valore) == previsto
+    return equivalenti(campo, risultato.valore, str(atteso.get("valore")), cfg)
 
 
 @dataclass
@@ -74,10 +108,11 @@ class Riepilogo:
         soglia = round(cfg.soglia_corretti * self.campi / cfg.campi_riferimento_soglia)
         return "SOPRA SOGLIA" if self.corretti >= soglia else "SOTTO SOGLIA"
 
-    def testo(self, cfg: ConfigFEI = CONFIG_FEI) -> str:
+    def testo(self, cfg: ConfigFEI = CONFIG_FEI, verdetto: bool = True) -> str:
         """Riepilogo stampabile: solo numeri e nomi di campo."""
         righe = [
-            f"Casi: {self.casi}  Campi: {self.campi}  Corretti: {self.corretti}  -> {self.esito(cfg)}",
+            f"Casi: {self.casi}  Campi: {self.campi}  Corretti: {self.corretti}"
+            + (f"  -> {self.esito(cfg)}" if verdetto else ""),
             "Per campo: " + ", ".join(f"{c} {v[0]}/{v[1]}" for c, v in sorted(self.per_campo.items())),
             "Per caso: " + ", ".join(f"{c}={n}" for c, n in sorted(self.per_caso.items())),
             f"Errori gravi (valore dove atteso 'non trovato'): {self.errori_gravi}",

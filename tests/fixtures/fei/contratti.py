@@ -63,7 +63,12 @@ def _nomina(cliente: str, dati: tuple[str, ...]) -> tuple[str, ...]:
 
 
 def casi() -> tuple[Caso, ...]:
-    """I sei casi normali, il caso con campi assenti e il caso con fonti in conflitto."""
+    """Gli otto casi con tutte le famiglie: cloud, criticità e contatti."""
+    return tuple(_con_altre_famiglie(c) for c in _casi_cloud())
+
+
+def _casi_cloud() -> tuple[Caso, ...]:
+    """I sei casi normali, il caso con campi assenti e il caso con fonti in conflitto (solo cloud)."""
     n = "Contratto di Appalto di Servizi Fornitore Esempio.{}"
     a = "Nomina a responsabile del trattamento.{}"
     fatto = lambda v: {"stato": "fatto", "valore": v}  # noqa: E731
@@ -180,6 +185,111 @@ def casi() -> tuple[Caso, ...]:
             "SENSITIVE_DATA_TRANSFER": assente,
         }),
     )
+
+
+# ---------------------------------------------------------------- criticità e contatti (dati inventati)
+
+ETICHETTE_CRITICITA = {
+    "tipo_notifica_bce": "Tipo di notifica",
+    "funzione_critica_importante": "Funzione critica o importante",
+    "data_valutazione_criticita": "Data della valutazione di criticità",
+    "motivi_criticita": "Motivi della classificazione",
+    "servizio_non_core": "Qualificazione non core",
+    "time_critical": "Operazioni time-critical",
+    "risk_rating": "Rating di rischio",
+    "sostituibilita_exit": "Sostituibilità ed exit strategy",
+    "obblighi_regolamentari": "Obblighi regolamentari",
+}
+ETICHETTE_CONTATTI = {
+    "nome_cognome": "Referente",
+    "ruolo": "Ruolo del referente",
+    "telefono": "Telefono del referente",
+    "email": "Email del referente",
+    "indirizzo": "Indirizzo della sede del Committente",
+}
+
+CRITICITA: dict[int, dict[str, str]] = {
+    1: {"tipo_notifica_bce": "Nuovo accordo pianificato", "funzione_critica_importante": "sì",
+        "data_valutazione_criticita": "14/03/2026",
+        "motivi_criticita": "interruzione con impatto diretto sui clienti e forte dipendenza operativa",
+        "servizio_non_core": "il servizio non è di supporto non core", "time_critical": "sì", "risk_rating": "medio",
+        "sostituibilita_exit": "fornitore sostituibile con piano di uscita di dodici mesi",
+        "obblighi_regolamentari": "audit e ispezioni dell'autorità consentiti, sub-outsourcing previa autorizzazione"},
+    2: {"tipo_notifica_bce": "Modifica materiale di accordo esistente", "funzione_critica_importante": "no",
+        "data_valutazione_criticita": "02/11/2025", "motivi_criticita": "impatto limitato e facile sostituzione del fornitore",
+        "servizio_non_core": "servizio di supporto non core ai sensi dell'articolo 1(17)", "time_critical": "no",
+        "risk_rating": "basso", "sostituibilita_exit": "fornitori alternativi disponibili sul mercato",
+        "obblighi_regolamentari": "diritti di audit e di accesso delle autorità di vigilanza"},
+    3: {"tipo_notifica_bce": "Rinnovo rilevante", "funzione_critica_importante": "sì",
+        "data_valutazione_criticita": "30/06/2026", "motivi_criticita": "dipendenza operativa elevata e impatto regolamentare",
+        "servizio_non_core": "il servizio non è non core", "time_critical": "sì", "risk_rating": "alto",
+        "sostituibilita_exit": "sostituzione difficile, exit plan in fase di definizione",
+        "obblighi_regolamentari": "ispezioni delle autorità e notifica dei subappalti"},
+    4: {"tipo_notifica_bce": "Trasferimento o cessione", "funzione_critica_importante": "sì",
+        "data_valutazione_criticita": "21/01/2026", "motivi_criticita": "servizio essenziale per i pagamenti dei clienti",
+        "servizio_non_core": "il servizio non è non core", "time_critical": "sì", "risk_rating": "medio",
+        "sostituibilita_exit": "reinternalizzazione possibile entro diciotto mesi",
+        "obblighi_regolamentari": "audit annuale e accesso delle autorità garantiti"},
+    5: {"tipo_notifica_bce": "Nuovo accordo pianificato", "funzione_critica_importante": "no",
+        "data_valutazione_criticita": "09/09/2026", "motivi_criticita": "funzione di supporto senza impatto sui clienti",
+        "servizio_non_core": "servizio di supporto non core", "time_critical": "no", "risk_rating": "basso",
+        "sostituibilita_exit": "facilmente sostituibile, nessuna exit strategy richiesta",
+        "obblighi_regolamentari": "diritti di audit standard"},
+    6: {"tipo_notifica_bce": "Altro evento oggetto di notifica", "funzione_critica_importante": "sì",
+        "data_valutazione_criticita": "15/12/2025", "motivi_criticita": "concentrazione su un solo fornitore",
+        "servizio_non_core": "il servizio non è non core", "time_critical": "no", "risk_rating": "medio",
+        "sostituibilita_exit": "sostituzione possibile con exit plan annuale",
+        "obblighi_regolamentari": "audit, ispezioni e controllo del sub-outsourcing"},
+}
+CRITICITA[8] = {**CRITICITA[1], "data_valutazione_criticita": "14/03/2026"}  # il contratto indica un'altra data
+DATA_IN_CONFLITTO = "20/05/2026"
+
+CONTATTI: dict[int, dict[str, str]] = {
+    1: {"nome_cognome": "Mario Esempio", "ruolo": "Responsabile Servizi Gestiti",
+        "telefono": "+39 000 0000001; +39 000 0000002", "email": "m.esempio@fornitore-fittizio.example",
+        "indirizzo": "Via del Committente 3, 00000 Città Fittizia (XX)"},
+    2: {"nome_cognome": "Anna Prova", "ruolo": "Direttore Operazioni", "telefono": "+39 000 0000003",
+        "email": "a.prova@fornitore-fittizio.example", "indirizzo": "Via Campione 10, 11111 Borgo Finto (YY)"},
+    3: {"nome_cognome": "Luca Finto", "ruolo": "Responsabile Contratti", "telefono": "+39 000 0000004; +39 000 0000005",
+        "email": "l.finto@fornitore-fittizio.example; contratti@fornitore-fittizio.example",
+        "indirizzo": "Piazza Demo 1, 22222 Villa Inventata (ZZ)"},
+    4: {"nome_cognome": "Sara Demo", "ruolo": "Service Delivery Manager", "telefono": "+39 000 0000006",
+        "email": "s.demo@fornitore-fittizio.example", "indirizzo": "Via Modello 7, 33333 Città Esempio (WW)"},
+    5: {"nome_cognome": "Paolo Modello", "ruolo": "Responsabile Sicurezza", "telefono": "+39 000 0000007",
+        "email": "p.modello@fornitore-fittizio.example", "indirizzo": "Corso Prova 22, 44444 Paese Fittizio (VV)"},
+    6: {"nome_cognome": "Elena Campione", "ruolo": "Account Manager", "telefono": "+39 000 0000008",
+        "email": "e.campione@fornitore-fittizio.example", "indirizzo": "Via Inventata 5, 55555 Borgo Esempio (UU)"},
+}
+CONTATTI[8] = CONTATTI[2]
+
+
+def _frasi_etichettate(valori: dict[str, str], etichette: dict[str, str]) -> tuple[str, ...]:
+    return tuple(f"{etichette[campo]}: {valore}." for campo, valore in valori.items())
+
+
+def _con_altre_famiglie(caso: Caso) -> Caso:
+    """Aggiunge a un caso la scheda di valutazione e l'allegato di governance (o le assenze, caso 7)."""
+    n = caso.numero
+    if n == 7:  # assenti: nessun documento in più
+        atteso = {**caso.atteso, **{c: {"stato": "non_trovato"} for c in (*ETICHETTE_CRITICITA, *ETICHETTE_CONTATTI)}}
+        return Caso(n, caso.etichetta, caso.documenti, atteso)
+    formato = "pdf" if n % 2 else "docx"
+    scheda = ("SCHEDA DI VALUTAZIONE DELL'ESTERNALIZZAZIONE", *_frasi_etichettate(CRITICITA[n], ETICHETTE_CRITICITA))
+    governance = ("ALLEGATO - OVERSIGHT GOVERNANCE", *_frasi_etichettate(CONTATTI[n], ETICHETTE_CONTATTI))
+    documenti = [*caso.documenti,
+                 ("Scheda valutazione outsourcing.{}", formato, scheda),
+                 ("Allegato Oversight Governance.{}", "docx" if n % 2 else "pdf", governance)]
+    atteso = dict(caso.atteso)
+    for campo, valore in CRITICITA[n].items():
+        atteso[campo] = {"stato": "fatto", "valore": valore}
+    for campo, valore in CONTATTI[n].items():
+        atteso[campo] = {"stato": "fatto", "valore": valore}
+    if n == 8:
+        atteso["data_valutazione_criticita"] = {"stato": "conflitto", "alternative": ["14/03/2026", DATA_IN_CONFLITTO]}
+        principale = documenti[0]
+        documenti[0] = (principale[0], principale[1],
+                        (*principale[2], f"{ETICHETTE_CRITICITA['data_valutazione_criticita']}: {DATA_IN_CONFLITTO}."))
+    return Caso(n, caso.etichetta, tuple(documenti), atteso)
 
 
 def genera(cartella: Path) -> dict[int, list[Path]]:

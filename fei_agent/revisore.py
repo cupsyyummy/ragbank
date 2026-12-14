@@ -9,10 +9,11 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from core.schemi import ChunkTrovato
+from fei_agent.campi import Confronto, definizione
 from fei_agent.config import CONFIG_FEI, ConfigFEI
 from fei_agent.schemi import (
     Alternativa,
-    CampoCloud,
+    Campo,
     Citazione,
     CitazioneLLM,
     RispostaCampoLLM,
@@ -96,7 +97,7 @@ def verifica_citazione(
 
 
 def rivedi_campo(
-    campo: CampoCloud,
+    campo: Campo,
     risposta: RispostaCampoLLM,
     chunk: Sequence[ChunkTrovato],
     etichetta: EtichettaPosizione,
@@ -133,8 +134,13 @@ def rivedi_campo(
     if not valore or normalizza(valore) in cfg.valori_assenza_vietati:
         segnalazioni.append("assenza_scritta_come_valore")
         return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=note, segnalazioni=tuple(segnalazioni))
-    if campo is CampoCloud.SENSITIVE_DATA_TRANSFER and normalizza(valore).startswith("no") and risposta.stato is not Stato.FATTO:
-        # "no" solo se il testo lo afferma: una deduzione non basta, il silenzio è "non trovato"
+    definita = definizione(campo)
+    if definita.famiglia == "regulatory_criticality" and definita.confronto is Confronto.SINO and risposta.stato is not Stato.FATTO:
+        # sì/no di criticità: mai dedotti, né "sì" né "no"; serve una dichiarazione esplicita nei documenti
+        segnalazioni.append("sino_senza_affermazione_esplicita")
+        return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=note, segnalazioni=tuple(segnalazioni))
+    if definita.confronto is Confronto.SINO and normalizza(valore).startswith("no") and risposta.stato is not Stato.FATTO:
+        # in ogni campo sì/no, "no" solo se il testo lo afferma: una deduzione non basta, il silenzio è "non trovato"
         segnalazioni.append("no_senza_affermazione_esplicita")
         return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=note, segnalazioni=tuple(segnalazioni))
     citazioni, scartate = _citazioni_verificate(risposta.citazioni, pulito, etichetta, cfg)

@@ -155,3 +155,25 @@ def test_estratto_breve_scartato_con_soglia_in_config() -> None:
     assert rivedi_campo(CampoCloud.CLOUD_SERVICE_MODELS, risposta, chunk(), etichetta,
                         cfg=replace(CONFIG_FEI, lunghezza_min_estratto=20)).stato is Stato.NON_TROVATO
     assert rivedi(risposta).stato is Stato.FATTO
+
+
+def test_no_dedotto_non_vale_per_nessun_campo_si_no() -> None:
+    from fei_agent.schemi import CampoCriticita
+
+    for campo in (CampoCriticita.FUNZIONE_CRITICA_IMPORTANTE, CampoCriticita.TIME_CRITICAL):
+        r = rivedi(RispostaCampoLLM(stato=Stato.INFERENZA, valore="no", citazioni=[cit("erogato come SaaS")]), campo)
+        assert r.stato is Stato.NON_TROVATO and "sino_senza_affermazione_esplicita" in r.segnalazioni
+        ok = rivedi(RispostaCampoLLM(stato=Stato.FATTO, valore="no", citazioni=[cit("erogato come SaaS")]), campo)
+        assert ok.stato is Stato.FATTO and ok.valore == "no"
+
+
+def test_si_no_di_criticita_solo_se_dichiarati() -> None:
+    from fei_agent.schemi import CampoCriticita
+
+    r = rivedi(RispostaCampoLLM(stato=Stato.INFERENZA, valore="sì", citazioni=[cit("erogato come SaaS")]),
+               CampoCriticita.FUNZIONE_CRITICA_IMPORTANTE)
+    assert r.stato is Stato.NON_TROVATO and "sino_senza_affermazione_esplicita" in r.segnalazioni
+    # il cloud non cambia: un "sì" dedotto sul trasferimento resta ammesso
+    cloud = rivedi(RispostaCampoLLM(stato=Stato.INFERENZA, valore="sì", citazioni=[cit("erogato come SaaS")]),
+                   CampoCloud.SENSITIVE_DATA_TRANSFER)
+    assert cloud.stato is Stato.INFERENZA

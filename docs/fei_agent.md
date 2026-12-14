@@ -4,6 +4,22 @@ Servizio separato (`fei_agent/`) che legge i contratti di un caso e prepara una 
 campi cloud della notifica BCE. Usa `core/` solo per indice e ricerca (retrieval classico, una
 chiamata per caso). Il piano completo è nel Claude Doc "Piano FEI Analyst Agent Italy".
 
+## Famiglie implementate (`campi.py`)
+- **cloud_data_location** (5 campi): paesi, località dei dati, modello di servizio, deployment, sì/no sul trasferimento.
+- **regulatory_criticality** (9 campi, scheda in `docs/famiglie/`): descrizioni brevi, tranne
+  `funzione_critica_importante` e `time_critical` che sono sì/no. L'agente riporta SOLO ciò che i
+  documenti dichiarano: non valuta lui la criticità né il rischio. I due sì/no (funzione critica o importante, time critical) sono accettati solo se dichiarati
+  esplicitamente (stato "fatto"): mai dedotti, né "sì" né "no"; il silenzio è "non trovato".
+- **contacts** (5 campi S21): nome_cognome, ruolo, telefono, email, indirizzo. Gli S41 (solo l'elenco dei
+  documenti) si ignorano. Telefoni ed email possono essere più d'uno.
+- La guida (`guida.py`) estrae di default tutte le famiglie (19 campi), `analizza_caso` solo il cloud
+  se non gli si passa `definizioni`. Il verdetto sulla soglia 25/30 si stampa solo per il cloud.
+- `--dettaglio-file` non scrive i dati di contatto (dati personali): solo lo stato.
+- Altre famiglie: da definire con Stefano (non tutte le risposte stanno nei contratti).
+- Ogni campo ha un tipo di confronto (`Confronto`) usato dalla valutazione: elenchi di paesi, modelli,
+  sì/no, date (anche "14 marzo 2026"), telefoni, email; le descrizioni si confrontano per somiglianza di
+  parole (`soglia_testo` in `ConfigFEI`). Il gold dei casi reali deve avere tutti i campi richiesti.
+
 ## Flusso (`fei_agent/orchestratore.py`)
 1. `caricamento.py`: PDF con pdfplumber (righe e coordinate), Word con python-docx (paragrafi e
    righe di tabella raggruppati in pagine virtuali da 25 paragrafi). Nessun OCR.
@@ -22,7 +38,7 @@ l'etichetta. Costi per caso: token in/out e chiamate (`Costi`); il listino va in
 
 ## Valutazione
 `valutazione.py` confronta con un `gold.json` (valori equivalenti contano: "Italy" = "Italia").
-Soglia: almeno 25 valori corretti su 30; sotto soglia si prova l'agentico (vedi sotto).
+Soglia (per il cloud): almeno 25 valori corretti su 30; sotto soglia si prova l'agentico (vedi sotto).
 Il riepilogo contiene solo conteggi, nomi di campo e token.
 
 Formato del gold: `{"<caso>": {"<CAMPO>": {"stato": "fatto", "valore": "Italia; Spagna"}}}`.
@@ -69,6 +85,7 @@ set HF_HUB_OFFLINE=1
 set GOOGLE_API_KEY=...        (mai nel repo)
 python -m fei_agent.esegui_reali C:\percorso\contratti_reali
 python -m fei_agent.esegui_reali C:\percorso\contratti_reali --agentico   (classico + agentico affiancati)
+python -m fei_agent.esegui_reali C:\percorso\contratti_reali --famiglie cloud   (anche: criticita, contatti, tutte)
 ```
 Cartella: `gold.json` + una sottocartella per caso con i PDF/.docx. Stampa solo risultati aggregati.
 Prima della prova reale: tarare `tau` della modalità `form` per le query del cloud con Granite

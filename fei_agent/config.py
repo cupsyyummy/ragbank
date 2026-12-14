@@ -35,6 +35,8 @@ class ConfigFEI:
     estensioni_documento: tuple[str, ...] = (".pdf", ".docx")
     radice_casi: Path = Path("data/fei_casi")  # ignorata da git: nomi di clienti e percorsi
     risposte_si_no: tuple[str, ...] = ("sì", "si", "no")  # risposte accettate per SENSITIVE_DATA_TRANSFER
+    soglia_testo: float = 0.6  # somiglianza minima (Jaccard sulle parole) per considerare uguali due descrizioni
+    risposte_si_no_positive: tuple[str, ...] = ("sì", "si", "yes", "true")
     k_griglia: tuple[int, ...] = (2, 3, 4)
     tau_griglia: tuple[float, ...] = (-1.0, 0.80, 0.82, 0.84, 0.85, 0.86, 0.87, 0.88, 0.89, 0.90)
     margine_tau: float = 0.01  # sotto il tau più alto che mantiene il recall pieno
@@ -73,6 +75,10 @@ SINONIMI_MODELLI: dict[str, str] = {
     "iaas": "iaas", "infrastructure as a service": "iaas",
     "public": "public", "pubblico": "public", "private": "private", "privato": "private",
     "hybrid": "hybrid", "ibrido": "hybrid", "community": "community", "comunità": "community",
+}
+MESI: dict[str, int] = {
+    "gennaio": 1, "febbraio": 2, "marzo": 3, "aprile": 4, "maggio": 5, "giugno": 6, "luglio": 7,
+    "agosto": 8, "settembre": 9, "ottobre": 10, "novembre": 11, "dicembre": 12,
 }
 
 CONFIG_FEI = ConfigFEI()
