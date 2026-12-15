@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Agente FEI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; display: flex; height: 100vh; color: #1b1f24; }
+  aside { width: 250px; background: #f2f4f7; padding: 12px; overflow-y: auto; border-right: 1px solid #d5d9e0; }
+  main { flex: 1; padding: 16px 20px; overflow-y: auto; }
+  #chat { width: 340px; border-left: 1px solid #d5d9e0; display: flex; flex-direction: column; padding: 12px; }
+  h1 { font-size: 18px; margin: 0 0 8px; } h2 { font-size: 15px; margin: 16px 0 6px; }
+  input, button, textarea, select { font: inherit; }
+  input[type=text], textarea { width: 100%; box-sizing: border-box; padding: 5px; margin: 3px 0; }
+  button { padding: 4px 10px; margin: 2px 4px 2px 0; cursor: pointer; }
+  .caso { padding: 6px; border-radius: 4px; cursor: pointer; } .caso:hover, .caso.sel { background: #dde3ee; }
+  .bozza { background: #fff3cd; border: 1px solid #e6c75a; padding: 6px 10px; border-radius: 4px; margin: 8px 0; }
+  .campo { border: 1px solid #d5d9e0; border-radius: 4px; padding: 8px; margin: 6px 0; }
+  .campo.deciso { background: #f3faf3; }
+  .nome { color: #667; font-size: 12px; } .cit { font-size: 12px; color: #445; margin-left: 12px; }
+  .stato { font-size: 12px; padding: 1px 6px; border-radius: 8px; background: #e3e8f0; }
+  .att { font-size: 12px; color: #a33; }
+  #msgs { flex: 1; overflow-y: auto; }
+  .m { margin: 6px 0; padding: 6px 8px; border-radius: 6px; white-space: pre-wrap; }
+  .m.analista { background: #e8f0ff; } .m.agente { background: #f3f3f3; }
+  .errore { color: #b00020; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Agente FEI</h1>
+  <h2>Nuovo caso</h2>
+  <input type="text" id="n-cliente" placeholder="Nome del cliente">
+  <input type="text" id="n-analista" placeholder="Nome dell'analista">
+  <button id="n-crea">Crea caso</button>
+  <h2>Casi</h2>
+  <div id="elenco"></div>
+</aside>
+<main id="principale"><p>Scegli un caso o creane uno nuovo.</p></main>
+<div id="chat" hidden>
+  <h2 style="margin-top:0">Chat sul caso</h2>
+  <div id="msgs"></div>
+  <textarea id="c-domanda" rows="3" placeholder="Fai una domanda sul caso..."></textarea>
+  <button id="c-invia">Invia</button>
+  <div class="nome">La chat non modifica i campi e non dà pareri di conformità.</div>
+</div>
+<script>
+let corrente = null, timer = null;
+const $ = id => document.getElementById(id);
+function el(tag, attr, ...figli) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attr || {})) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e[k] = v; else e.setAttribute(k, v); }
+  for (const f of figli) e.append(f);
+  return e;
+}
+async function api(metodo, percorso, corpo, intestazioni) {
+  const opz = { method: metodo, headers: intestazioni || {} };
+  if (corpo !== undefined) { opz.body = corpo; }
+  const r = await fetch(percorso, opz);
+  let dati = null;
+  try { dati = await r.json(); } catch (e) { throw new Error('Risposta non valida dal server.'); }
+  if (!r.ok) throw new Error(dati.errore || 'Errore');
+  return dati;
+}
+const postJson = (p, d) => api('POST', p, JSON.stringify(d || {}), { 'Content-Type': 'application/json' });
+function errore(e) { const b = $('principale').querySelector('.errore') || el('div', { class: 'errore' }); b.textContent = e.message; $('principale').prepend(b); }
+
+async function elenco() {
+  let casi; try { casi = await api('GET', '/api/casi'); } catch (e) { return errore(e); }
+  const box = $('elenco'); box.replaceChildren();
+  for (const c of casi) box.append(el('div', { class: 'caso' + (c.case_id === corrente ? ' sel' : ''), onclick: () => apri(c.case_id) }, `${c.case_id} · ${c.etichetta} (${c.fase})`));
+}
+async function apri(id) {
+  if (id !== corrente) $('c-domanda').value = '';  // una domanda scritta per un caso non parte per un altro
+  corrente = id; clearTimeout(timer);
+  try {
+    const caso = await api('GET', '/api/casi/' + id);
+    if (id !== corrente) return;
+    mostra(caso); elenco();
+    if (caso.analisi_in_corso) timer = setTimeout(() => apri(id), caso.attesa_ms);
+    caricaChat();
+  } catch (e) { errore(e); }
+}
+function mostra(caso) {
+  const p = $('principale'); p.replaceChildren();
+  p.append(el('h1', {}, `${caso.case_id} · ${caso.etichetta}` + (caso.analista ? ` · Analista: ${caso.analista}` : '')));
+  p.append(el('div', { class: 'bozza' }, `${caso.stato_documento}: da revisionare da una persona. Non è un'approvazione né un parere di conformità.`));
+  if (caso.errore_analisi) p.append(el('div', { class: 'errore' }, caso.errore_analisi));
+  if (caso.fase === 'documenti') return mostraDocumenti(p, caso);
+  const da = caso.voci.filter(v => !v.confermato).length;
+  p.append(el('div', {}, `Documenti: ${caso.documenti}. Campi da decidere: ${da} su ${caso.voci.length}. Token: ${caso.token.ingresso || 0} in ingresso, ${caso.token.uscita || 0} in uscita.`));
+  const az = el('div', {});
+  az.append(el('a', { href: `/api/casi/${caso.case_id}/bozza_agente.docx` }, 'Scarica la bozza dell\'agente (Word)'));
+  if (caso.fase === 'bozza') az.append(' · ', el('a', { href: `/api/casi/${caso.case_id}/bozza.docx` }, 'Scarica la bozza finale (Word)'));
+  p.append(az);
+  if (caso.fase === 'revisione') p.append(el('button', { onclick: () => azione(`/api/casi/${caso.case_id}/chiudi`) }, 'Chiudi la bozza (tutti i campi decisi)'));
+  for (const v of caso.voci) p.append(campo(caso, v));
+}
+function mostraDocumenti(p, caso) {
+  p.append(el('h2', {}, 'Documenti del caso'), el('div', {}, `Caricati: ${caso.documenti} (PDF o Word).`));
+  const f = el('input', { type: 'file', multiple: 'multiple', accept: '.pdf,.docx' });
+  p.append(f, el('button', { onclick: async () => {
+    try { for (const file of f.files) await api('POST', `/api/casi/${caso.case_id}/documenti`, file, { 'X-Nome-File': encodeURIComponent(file.name) }); apri(caso.case_id); } catch (e) { errore(e); }
+  } }, 'Carica'));
+  const ag = el('input', { type: 'checkbox', id: 'agentico' });
+  p.append(el('h2', {}, 'Analisi'), el('label', {}, ag, ' ricerca agentica (più chiamate)'), el('br'));
+  const b = el('button', { onclick: () => azione(`/api/casi/${caso.case_id}/analizza`, { agentico: ag.checked }) }, caso.analisi_in_corso ? 'Analisi in corso...' : 'Analizza i documenti');
+  if (caso.analisi_in_corso) b.disabled = true;
+  p.append(b, el('div', { class: 'nome' }, 'Può richiedere qualche minuto.'));
+}
+function campo(caso, v) {
+  const aperto = caso.fase === 'revisione';
+  const c = el('div', { class: 'campo' + (v.confermato ? ' deciso' : '') });
+  c.append(el('div', {}, el('b', {}, v.etichetta_modulo), ' ', el('span', { class: 'stato' }, v.stato + (v.confermato ? ', deciso' : ''))));
+  c.append(el('div', { class: 'nome' }, v.campo));
+  if (v.stato === 'conflitto') {
+    v.alternative.forEach((a, i) => {
+      c.append(el('div', {}, `${i + 1}) ${a.valore}`));
+      for (const x of a.citazioni) c.append(el('div', { class: 'cit' }, `${x.documento}, ${x.posizione}: "${x.estratto}"`));
+      if (aperto) c.append(el('button', { onclick: () => azione(`/api/casi/${caso.case_id}/campi/${v.campo}/alternativa`, { numero: i + 1 }) }, `Scegli ${i + 1}`));
+    });
+  } else {
+    c.append(el('div', {}, v.valore || 'non trovato'));
+    for (const x of v.citazioni) c.append(el('div', { class: 'cit' }, `${x.documento}, ${x.posizione}: "${x.estratto}"`));
+  }
+  if (v.confidenza) c.append(el('div', { class: 'nome' }, 'Confidenza: ' + v.confidenza));
+  for (const s of v.segnalazioni) c.append(el('div', { class: 'att' }, 'Attenzione: ' + s));
+  for (const m of v.motivi_revisione) c.append(el('div', { class: 'att' }, 'Da rivedere: ' + m));
+  if (aperto) {
+    const base = `/api/casi/${caso.case_id}/campi/${v.campo}`;
+    const campoVal = el('input', { type: 'text', placeholder: v.opzioni.length ? 'Opzioni: ' + v.opzioni.join(', ') : 'Scrivi il valore' });
+    if (v.stato !== 'conflitto') c.append(el('button', { onclick: () => azione(base + '/conferma') }, 'Conferma'));
+    c.append(el('button', { onclick: () => azione(base + '/non-trovato') }, 'Lascia non trovato'), campoVal,
+      el('button', { onclick: () => azione(base + '/correggi', { valore: campoVal.value }) }, 'Usa questo valore'));
+  }
+  return c;
+}
+async function azione(percorso, dati) {
+  try { const caso = await postJson(percorso, dati); mostra(caso); elenco(); if (caso.analisi_in_corso) { clearTimeout(timer); timer = setTimeout(() => apri(caso.case_id), caso.attesa_ms); } caricaChat(); }
+  catch (e) { errore(e); }
+}
+const AVVISI = { linguaggio_di_conformita_nella_risposta: 'La risposta conteneva un giudizio di conformità: non è mostrata.' };
+async function caricaChat() {
+  const id = corrente;
+  try {
+  const caso = await api('GET', '/api/casi/' + id);
+  $('chat').hidden = caso.fase === 'documenti';
+  if ($('chat').hidden) return;
+  const turni = await api('GET', `/api/casi/${id}/chat`);
+  if (id !== corrente) return;  // nel frattempo hai cambiato caso
+  const box = $('msgs'); box.replaceChildren();
+  for (const t of turni) {
+    const m = el('div', { class: 'm ' + t.ruolo }, t.testo);
+    for (const s of t.segnalazioni) m.append(el('div', { class: 'att' }, 'Attenzione: ' + (AVVISI[s] || s)));
+    box.append(m);
+  }
+  box.scrollTop = box.scrollHeight;
+  } catch (e) { errore(e); }
+}
+$('n-crea').onclick = async () => {
+  try { const c = await postJson('/api/casi', { etichetta: $('n-cliente').value, analista: $('n-analista').value }); $('n-cliente').value = ''; await elenco(); apri(c.case_id); }
+  catch (e) { errore(e); }
+};
+$('c-invia').onclick = async () => {
+  const d = $('c-domanda').value; if (!d.trim()) return;
+  $('c-invia').disabled = true;
+  try { await postJson(`/api/casi/${corrente}/chat`, { domanda: d }); $('c-domanda').value = ''; } catch (e) { errore(e); }
+  $('c-invia').disabled = false; caricaChat();
+};
+elenco();
+</script>
+</body>
+</html>

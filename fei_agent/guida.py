@@ -71,6 +71,7 @@ class CasoGuidato:
 
     case_id: str
     etichetta: str
+    analista: str = ""  # chi lavora il caso: si mostra accanto al Case ID per non confondere i casi
     fase: str = Fase.DOCUMENTI.value
     documenti: list[str] = field(default_factory=list)  # percorsi locali
     voci: list[VoceCampo] = field(default_factory=list)
@@ -84,16 +85,18 @@ class RegistroCasi:
     def __init__(self, radice: Path) -> None:
         self._radice = radice
 
-    def nuovo(self, etichetta: str) -> CasoGuidato:
+    def nuovo(self, etichetta: str, analista: str = "") -> CasoGuidato:
         """Crea il caso col prossimo progressivo. L'etichetta (nome del cliente) non può essere vuota."""
         pulita = " ".join(etichetta.split())
         if not pulita:
             raise ErroreGuida("Serve il nome del cliente come etichetta del caso.")
+        if len(" ".join(analista.split())) > CONFIG_FEI.analista_max_caratteri:
+            raise ErroreGuida("Il nome dell'analista è troppo lungo.")
         self._radice.mkdir(parents=True, exist_ok=True)
         numeri = [int(m.group(1)) for p in self._radice.glob("FEI-*") if (m := RE_NOME_CASO.fullmatch(p.name))]
         numero = max(numeri, default=0) + 1
         while True:  # una cartella già presa (altro processo) non si sovrascrive mai
-            caso = CasoGuidato(f"FEI-{numero:04d}", pulita)
+            caso = CasoGuidato(f"FEI-{numero:04d}", pulita, " ".join(analista.split()))
             try:
                 (self._radice / caso.case_id).mkdir(exist_ok=False)
             except FileExistsError:
@@ -167,6 +170,28 @@ class Guida:
                 self.caso.documenti.append(str(percorso.resolve()))
         self._registro.salva(self.caso)
         return problemi
+
+    def aggiungi_documento_da_byte(self, nome: str, contenuto: bytes) -> None:
+        """Salva un documento caricato nella cartella del caso e lo aggiunge. Il nome è ripulito, mai sovrascritto."""
+        self._serve_fase(Fase.DOCUMENTI)
+        pulito = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(nome).name) or "documento"
+        if Path(pulito).suffix.lower() not in self._cfg.estensioni_documento:
+            raise ErroreGuida("Sono accettati solo PDF e Word (.docx).")
+        if not contenuto:
+            raise ErroreGuida("Il file è vuoto.")
+        if len(contenuto) > self._cfg.web_max_byte_documento:
+            raise ErroreGuida("Il file è troppo grande.")
+        cartella = self.cartella_caso() / "documenti"
+        cartella.mkdir(parents=True, exist_ok=True)
+        percorso, numero = cartella / pulito, 1
+        while percorso.exists():
+            numero += 1
+            percorso = cartella / f"{Path(pulito).stem}_{numero}{Path(pulito).suffix}"
+        percorso.write_bytes(contenuto)
+        problemi = self.aggiungi_documenti([percorso])
+        if problemi:
+            percorso.unlink(missing_ok=True)
+            raise ErroreGuida(problemi[0])
 
     def analizza(
         self,

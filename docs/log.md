@@ -24,3 +24,7 @@ Append-only. Newest entries at the bottom.
 ## [2026-12-15] fix | formati del modulo e revisione
 
 - Aggiunti 84 campi del modulo BCE (prima e seconda metà), `fei_agent/formati.py` e controlli di formato nel revisore. Revisore a contesto pulito eseguito, problemi corretti.
+
+## [2026-12-15] feat | chat per caso e pagina web locale
+
+- Aggiunti `fei_agent/chat.py`, `fei_agent/web.py`, pagina HTML, nome dell'analista nel caso. Solo libreria standard. Revisore a contesto pulito eseguito, problemi corretti.

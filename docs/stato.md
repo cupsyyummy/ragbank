@@ -266,3 +266,5 @@ Dettagli e proposte in `docs/piano.md`, sezione 5.
   mancante. `versione_formato` passa da 2 a 3: i chunk salvati in formato 2 contengono `documentId`
   e ora risultano "non compatibili" (test dedicato). Revisione del sub-agente: un solo problema, il
   formato non alzato, già corretto.
+
+- Chat per caso e pagina web locale (`fei_agent/chat.py`, `web.py`, `web_pagina.html`; test in `tests/test_fei_web.py`): vedi `docs/fei_agent.md`. Revisore a contesto pulito eseguito, problemi corretti. Non provata con Gemini reale (solo modello finto): la qualità delle risposte della chat va vista da Stefano in locale.

@@ -41,6 +41,18 @@ class ConfigFEI:
     estensioni_documento: tuple[str, ...] = (".pdf", ".docx")
     radice_casi: Path = Path("data/fei_casi")  # ignorata da git: nomi di clienti e percorsi
     risposte_si_no: tuple[str, ...] = ("sì", "si", "no")  # risposte accettate per SENSITIVE_DATA_TRANSFER
+    # Chat per caso (memoria piccola): ultimi turni nel prompt, tutti salvati fino al massimo
+    chat_turni_nel_prompt: int = 8
+    chat_turni_salvati: int = 200
+    chat_max_caratteri_domanda: int = 2000
+    # Pagina web locale: solo questo computer
+    web_indirizzo: str = "127.0.0.1"
+    web_porta: int = 8765
+    web_max_byte_documento: int = 50 * 1024 * 1024
+    web_max_byte_json: int = 1024 * 1024
+    web_timeout_socket_s: float = 60.0
+    web_attesa_ms: int = 3000  # ogni quanto la pagina riguarda lo stato di un'analisi in corso
+    analista_max_caratteri: int = 100
     ordine_confidenza: tuple[str, ...] = ("bassa", "media", "alta")
     confidenza_tetto_dedotto: str = "media"  # un valore dedotto o segnalato non supera questo livello
     confidenza_predefinita: str = "media"  # se il modello non la indica
@@ -68,6 +80,8 @@ class ConfigFEI:
         r"\bin linea con (la )?normativa", r"\brispett\w+ (la |il )?(normativa|DORA|GDPR)",
         r"\bparere legale", r"\bnulla osta\b", r"\bautorizzat\w*", r"\bidone\w*",
     )
+    # in più, solo per le risposte della chat (parole di valutazione che non deve usare)
+    termini_conformita_chat: tuple[str, ...] = (r"\badeguat\w*", r"\ba norma\b", r"\blegittim\w*", r"\bcompatibil\w*", r"\bregolare\b")
     valori_assenza_vietati: tuple[str, ...] = (
         "non applicabile", "n/a", "na", "nd", "n.d.", "nessuno", "-", "—", "non specificato",
         "non indicato", "sconosciuto", "unknown",

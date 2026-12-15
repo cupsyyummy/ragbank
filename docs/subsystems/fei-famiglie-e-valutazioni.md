@@ -13,6 +13,8 @@ sources:
   - code: fei_agent/bozza_word.py
   - code: tests/fixtures/fei/contratti.py
   - code: tests/test_fei_fase2.py
+  - code: fei_agent/chat.py
+  - code: fei_agent/web.py
 verified_at: e960943
 ---
 
@@ -74,3 +76,11 @@ senza evidenza). Il modello finto prova la catena, non la qualità di Gemini.
 
 > ⚠️ `tests/llm_finto.py` toglie l'ultimo carattere (il punto della frase) dai valori etichettati: un valore che
 > finisce con un punto (es. "S.p.A.") va scritto con il punto in più nella fixture.
+
+## Chat e pagina web locale
+
+`fei_agent/web.py` è un adattatore sottile (solo libreria standard) sopra `guida.py` e `chat.py`; la chat tiene una cronologia per caso in `chat.json`.
+
+> ⚠️ Il riepilogo che va al modello nella chat non deve mai contenere il valore di un campo `dato_personale`, nemmeno nelle alternative di un conflitto, e un valore scritto dall'analista (`fonte=utente`) non va mostrato come "fatto dei documenti".
+
+> ⚠️ La chiamata al modello della chat non deve stare sotto il lock globale dell'app: bloccherebbe anche il controllo dello stato di un'analisi. Si usa un lock per caso.
