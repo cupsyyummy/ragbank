@@ -8,6 +8,7 @@ sources:
   - code: fei_agent/orchestratore.py
   - code: fei_agent/revisore.py
   - code: fei_agent/schemi.py
+  - code: fei_agent/formati.py
   - code: fei_agent/bozza_word.py
   - code: tests/fixtures/fei/contratti.py
   - code: tests/test_fei_fase2.py
@@ -19,15 +20,16 @@ verified_at: da57528
 Il servizio `fei_agent/` prepara una BOZZA della notifica BCE da un insieme di contratti. Usa `core/` solo per
 indice e ricerca. Dettaglio d'uso in `docs/fei_agent.md`.
 
-## Famiglie (44 campi)
-Definite in `fei_agent/campi.py` (`DEFINIZIONI_TUTTE`): cloud (5), criticità (9), contatti (5), parti (11),
-contratto/date/preavvisi (9), valutazioni (5). I nomi dei campi seguono le schede in `docs/famiglie/`, non i codici
-ufficiali BCE (S12_..., S13_..., S14_...), che mancano ancora.
+## Famiglie (84 campi)
+Definite in `fei_agent/campi.py` (`DEFINIZIONI_TUTTE`): cloud (5), criticità (9), contatti (5), parti (14),
+contratto/date/preavvisi (11), clausole (18), valutazioni interne (17, non nei contratti), valutazioni (5). I campi
+seguono il modulo BCE ufficiale (foto di Stefano, 15/12) ma i nomi sono nostri: i codici ufficiali (S12_..., S13_...)
+mancano ancora. Le opzioni a scelta fissa si scrivono come nel modulo (`Confronto.OPZIONI`).
 
 ## Campi non nei contratti
 Con `DefinizioneCampo.non_nei_contratti` il campo è sempre "non trovato": niente ricerca, niente modello, niente
 agentico (`fei_agent/orchestratore.py`, `risultato_non_nei_contratti` in `fei_agent/revisore.py`). Sono sei campi
-delle parti e la data del prossimo rinnovo (indicazione di Stefano, 15/12).
+delle parti, la data del prossimo rinnovo (indicazione di Stefano) e le 17 valutazioni interne della banca.
 
 > ⚠️ Un campo `non_nei_contratti` non deve avere query né finire nei gruppi di ricerca: il catalogo li salta
 > (`catalogo()` in `fei_agent/campi.py`), e il ciclo agentico deve saltarli, altrimenti consuma ricerche e chiamate.
@@ -47,6 +49,13 @@ Riportano evidenze con citazione, non pareri.
 
 > ⚠️ Non confonderlo con "trasferimento fuori UE/SEE" (vecchia definizione, abbandonata il 15/12): "sì" se il testo dice che
 > il fornitore conserva, tratta o accede ai dati fuori dai locali della banca; "no" solo se lo afferma esplicitamente.
+
+## Formati del modulo
+`fei_agent/formati.py` porta in codice date (AAAA-MM-GG), giorni e importi nel formato del modulo; il revisore segnala
+i valori non convertibili e le opzioni non ammesse.
+
+> ⚠️ Il mese vale 30 giorni nei preavvisi (`giorni_per_unita` in `fei_agent/config.py`): un preavviso scritto in mesi
+> diventa "inferenza" da rivedere, mai "fatto". "Not applicable" è un'opzione valida solo per i campi cloud.
 
 ## Dati personali
 `dato_personale` (contatti e riferimento interno) esclude il valore dai riepiloghi di dettaglio locali.

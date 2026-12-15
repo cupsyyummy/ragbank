@@ -68,7 +68,7 @@ def casi() -> tuple[Caso, ...]:
 
     risultato = []
     for caso in (*_casi_cloud(), _caso_saas()):
-        caso = _con_parti_e_date(_con_altre_famiglie(caso))
+        caso = _con_clausole(_con_parti_e_date(_con_altre_famiglie(caso)))
         atteso = dict(caso.atteso)
         atteso["valutazione_cloud"] = {"stato": "fatto", "valore": "sì"}  # ogni contratto sintetico descrive un servizio cloud
         for d in DEFINIZIONI_TUTTE:  # tutto il resto, se non dichiarato, è non trovato
@@ -239,33 +239,33 @@ ETICHETTE_CONTATTI = {
 }
 
 CRITICITA: dict[int, dict[str, str]] = {
-    1: {"tipo_notifica_bce": "Nuovo accordo pianificato", "funzione_critica_importante": "sì",
+    1: {"tipo_notifica_bce": "Nuovo accordo pianificato di funzione critica o importante", "funzione_critica_importante": "sì",
         "data_valutazione_criticita": "14/03/2026",
         "motivi_criticita": "interruzione con impatto diretto sui clienti e forte dipendenza operativa",
         "servizio_non_core": "il servizio non è di supporto non core", "time_critical": "sì", "risk_rating": "medio",
         "sostituibilita_exit": "fornitore sostituibile con piano di uscita di dodici mesi",
         "obblighi_regolamentari": "audit e ispezioni dell'autorità consentiti, sub-outsourcing previa autorizzazione"},
-    2: {"tipo_notifica_bce": "Modifica materiale di accordo esistente", "funzione_critica_importante": "no",
+    2: {"tipo_notifica_bce": "Modifiche materiali all'accordo esistente", "funzione_critica_importante": "no",
         "data_valutazione_criticita": "02/11/2025", "motivi_criticita": "impatto limitato e facile sostituzione del fornitore",
         "servizio_non_core": "servizio di supporto non core ai sensi dell'articolo 1(17)", "time_critical": "no",
         "risk_rating": "basso", "sostituibilita_exit": "fornitori alternativi disponibili sul mercato",
         "obblighi_regolamentari": "diritti di audit e di accesso delle autorità di vigilanza"},
-    3: {"tipo_notifica_bce": "Rinnovo rilevante", "funzione_critica_importante": "sì",
+    3: {"tipo_notifica_bce": "La funzione ha o avrà carattere critico o importante", "funzione_critica_importante": "sì",
         "data_valutazione_criticita": "30/06/2026", "motivi_criticita": "dipendenza operativa elevata e impatto regolamentare",
         "servizio_non_core": "il servizio non è non core", "time_critical": "sì", "risk_rating": "alto",
         "sostituibilita_exit": "sostituzione difficile, exit plan in fase di definizione",
         "obblighi_regolamentari": "ispezioni delle autorità e notifica dei subappalti"},
-    4: {"tipo_notifica_bce": "Trasferimento o cessione", "funzione_critica_importante": "sì",
+    4: {"tipo_notifica_bce": "Eventi gravi relativi all'accordo", "funzione_critica_importante": "sì",
         "data_valutazione_criticita": "21/01/2026", "motivi_criticita": "servizio essenziale per i pagamenti dei clienti",
         "servizio_non_core": "il servizio non è non core", "time_critical": "sì", "risk_rating": "medio",
         "sostituibilita_exit": "reinternalizzazione possibile entro diciotto mesi",
         "obblighi_regolamentari": "audit annuale e accesso delle autorità garantiti"},
-    5: {"tipo_notifica_bce": "Nuovo accordo pianificato", "funzione_critica_importante": "no",
+    5: {"tipo_notifica_bce": "Nuovo accordo pianificato di funzione critica o importante", "funzione_critica_importante": "no",
         "data_valutazione_criticita": "09/09/2026", "motivi_criticita": "funzione di supporto senza impatto sui clienti",
         "servizio_non_core": "servizio di supporto non core", "time_critical": "no", "risk_rating": "basso",
         "sostituibilita_exit": "facilmente sostituibile, nessuna exit strategy richiesta",
         "obblighi_regolamentari": "diritti di audit standard"},
-    6: {"tipo_notifica_bce": "Altro evento oggetto di notifica", "funzione_critica_importante": "sì",
+    6: {"tipo_notifica_bce": "Modifiche materiali all'accordo esistente", "funzione_critica_importante": "sì",
         "data_valutazione_criticita": "15/12/2025", "motivi_criticita": "concentrazione su un solo fornitore",
         "servizio_non_core": "il servizio non è non core", "time_critical": "no", "risk_rating": "medio",
         "sostituibilita_exit": "sostituzione possibile con exit plan annuale",
@@ -293,6 +293,26 @@ CONTATTI: dict[int, dict[str, str]] = {
 CONTATTI[8] = CONTATTI[2]
 
 
+ETICHETTE_CLAUSOLE = {
+    "legge_applicabile": "Legge applicabile",
+    "costo_annuo_stimato_eur": "Costo annuo stimato in EUR",
+    "clausole_rischi_specifici": "Clausole sui rischi specifici",
+    "contratto_standard_fornitore": "Contratto standard del fornitore",
+    "sicurezza_requisiti": "Requisiti di sicurezza",
+    "subappalto_contrattuale": "Subappalto",
+    "parti_materiali_subappaltate": "Parti materiali subappaltate",
+    "diritti_audit_accesso": "Diritti di audit e accesso",
+    "sla_definiti": "Livelli di servizio definiti",
+    "obblighi_reporting": "Obblighi di reporting del fornitore",
+    "diritto_monitoraggio": "Diritto di monitoraggio",
+    "strumenti_monitoraggio": "Strumenti di monitoraggio",
+    "sostituibilita_esito": "Esito della sostituibilità",
+    "fornitori_alternativi": "Fornitori alternativi",
+    "continuita_operativa": "Piani di continuità operativa",
+    "strategia_uscita": "Strategia di uscita",
+    "obblighi_transizione": "Obblighi di transizione",
+    "diritti_recesso_istituzione": "Casi di recesso della Banca",
+}
 ETICHETTE_ALTRE = {
     "istituzione_notificante": "Istituzione notificante",
     "entita_coperte": "Entità coperte dall'accordo",
@@ -302,10 +322,15 @@ ETICHETTE_ALTRE = {
     "data_stipula": "Data di stipula",
     "data_decorrenza": "Data di decorrenza",
     "data_scadenza": "Data di scadenza",
-    "preavviso_disdetta_banca_giorni": "Preavviso di disdetta della Banca in giorni",
-    "preavviso_disdetta_fornitore_giorni": "Preavviso di disdetta del fornitore in giorni",
-    "preavviso_recesso_banca_giorni": "Preavviso di recesso della Banca in giorni",
-    "preavviso_recesso_fornitore_giorni": "Preavviso di recesso del fornitore in giorni",
+    "entita_firmatarie": "Entità firmatarie",
+    "fornitore_paese_sede": "Paese della sede del fornitore",
+    "capogruppo_paese": "Paese della capogruppo",
+    "preavviso_uscita_istituzione_giorni": "Preavviso più breve di uscita della Banca in giorni",
+    "preavviso_uscita_fornitore_giorni": "Preavviso più breve di uscita del fornitore in giorni",
+    "categoria_funzione": "Categoria della funzione",
+    "descrizione_funzione": "Descrizione della funzione",
+    "descrizione_modifiche_materiali": "Descrizione delle modifiche materiali",
+    "descrizione_eventi_gravi": "Descrizione degli eventi gravi",
     "riferimento_interno": "Riferimento interno",
     "valutazione_outsourcing": "Qualificazione come esternalizzazione",
     "valutazione_ict": "Qualificazione come servizio ICT",
@@ -326,22 +351,67 @@ def _valori_parti_e_date(n: int) -> dict[str, str]:
         "istituzione_notificante": SOCIETA[n],
         "entita_coperte": f"{SOCIETA[n]}; {breve} Leasing S.p.A.",
         "fornitore_denominazione": "Fornitore Esempio S.r.l.",
+        "entita_firmatarie": SOCIETA[n], "fornitore_paese_sede": "Italia",
         "data_stipula": f"{10 + n:02d}/01/2027", "data_decorrenza": "01/02/2027", "data_scadenza": f"31/01/{2029 + n % 3}",
-        "preavviso_recesso_banca_giorni": "60",
+        "preavviso_uscita_istituzione_giorni": "60",
+        "categoria_funzione": "Servizi applicativi", "descrizione_funzione": "Gestione applicativa e hosting della piattaforma",
         "valutazione_outsourcing": OUTSOURCING[n], "valutazione_ict": "sì", "valutazione_applicabilita_normativa": NORMATIVA[n],
     }
     if n % 2:
         valori["capogruppo_fornitore"] = "Holding Esempio S.A."
-        valori["preavviso_disdetta_banca_giorni"] = "90"
+        valori["capogruppo_paese"] = "Lussemburgo"
     if n % 3 == 0:
         valori["subfornitori"] = "Cloud Fittizio S.r.l."
     if n in (1, 3):
-        valori["preavviso_disdetta_fornitore_giorni"] = "180"
+        valori["preavviso_uscita_fornitore_giorni"] = "180"
     if n % 2 == 0:
-        valori["preavviso_recesso_fornitore_giorni"] = "30"
+        valori["preavviso_uscita_fornitore_giorni"] = "30"
+    if n == 2:
+        valori["descrizione_modifiche_materiali"] = "ampliamento del perimetro dei servizi"
+    if n == 4:
+        valori["descrizione_eventi_gravi"] = "interruzione del servizio di pagamento per due ore"
     if n in (1, 2, 3):
         valori["riferimento_interno"] = f"ID-P-{n:04d}"
     return valori
+
+
+def _valori_clausole(n: int) -> dict[str, str]:
+    """Valori inventati delle clausole del contratto (alcuni mancano di proposito, uno è un "no" esplicito)."""
+    valori = {
+        "legge_applicabile": "Legge italiana", "costo_annuo_stimato_eur": f"{100000 + n * 25000}",
+        "clausole_rischi_specifici": "sì", "contratto_standard_fornitore": "sì" if n % 2 else "no",
+        "sicurezza_requisiti": "Appropriate IT security standards; Data protection laws and regulations applicable to the institution",
+        "subappalto_contrattuale": ("generally permitted", "generally prohibited", "permitted for certain activities")[n % 3],
+        "parti_materiali_subappaltate": "no",
+        "diritti_audit_accesso": "The supervised institution and any other person appointed by the institution; "
+                                 "Competent authorities (incl. resolution authorities) and any other person appointed by such authorities",
+        "sla_definiti": "sì", "obblighi_reporting": "sì", "diritto_monitoraggio": "sì",
+        "strumenti_monitoraggio": "Performance reports from the service provider; Key performance indicators",
+        "diritti_recesso_istituzione": "Breach of law, regulations or contractual provisions; "
+                                       "Upon instruction by the institution's competent authority",
+    }
+    if n == 1:
+        valori["sostituibilita_esito"] = "Easy"
+    if n % 2:
+        valori["continuita_operativa"] = "sì"
+    if n in (1, 4):
+        valori["strategia_uscita"] = "sì"
+    if n in (1, 3):
+        valori["obblighi_transizione"] = "sì"
+    return valori
+
+
+def _con_clausole(caso: Caso) -> Caso:
+    """Aggiunge l'allegato con le clausole del contratto (non per i casi 7 e 9)."""
+    if caso.numero in (7, 9):
+        return caso
+    valori = _valori_clausole(caso.numero)
+    allegato = ("ALLEGATO - CLAUSOLE DEL CONTRATTO", *_frasi_etichettate(valori, ETICHETTE_CLAUSOLE))
+    atteso = dict(caso.atteso)
+    for campo, valore in valori.items():
+        atteso[campo] = {"stato": "fatto", "valore": valore}
+    formato = "pdf" if caso.numero % 2 else "docx"
+    return Caso(caso.numero, caso.etichetta, (*caso.documenti, ("Allegato Clausole del Contratto.{}", formato, allegato)), atteso)
 
 
 def _con_parti_e_date(caso: Caso) -> Caso:

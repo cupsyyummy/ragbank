@@ -22,8 +22,8 @@ from pathlib import Path
 from core.config import ConfigEmbedding
 from core.embedding import EmbedderSentenceTransformers
 from fei_agent.campi import (
-    DEFINIZIONI_CLOUD, DEFINIZIONI_CONTATTI, DEFINIZIONI_CONTRATTO, DEFINIZIONI_CRITICITA, DEFINIZIONI_PARTI,
-    DEFINIZIONI_TUTTE, DEFINIZIONI_VALUTAZIONI, DefinizioneCampo, definizione,
+    DEFINIZIONI_CLAUSOLE, DEFINIZIONI_CLOUD, DEFINIZIONI_CONTATTI, DEFINIZIONI_CONTRATTO, DEFINIZIONI_CRITICITA,
+    DEFINIZIONI_INTERNE, DEFINIZIONI_PARTI, DEFINIZIONI_TUTTE, DEFINIZIONI_VALUTAZIONI, DefinizioneCampo, definizione,
 )
 from fei_agent.llm import ModelloGemini
 from fei_agent.orchestratore import RichiestaCaso, analizza_caso
@@ -37,6 +37,8 @@ FAMIGLIE = {
     "contatti": DEFINIZIONI_CONTATTI,
     "parti": DEFINIZIONI_PARTI,
     "contratto": DEFINIZIONI_CONTRATTO,
+    "clausole": DEFINIZIONI_CLAUSOLE,
+    "interne": DEFINIZIONI_INTERNE,
     "valutazioni": DEFINIZIONI_VALUTAZIONI,
     "tutte": DEFINIZIONI_TUTTE,
 }

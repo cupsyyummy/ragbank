@@ -60,9 +60,9 @@ class LlmRegole:
 
     def _etichettato(self, campo: str, frasi: list[tuple[str, str]]) -> dict[str, object]:
         """Campi "Etichetta: valore.": un valore per documento; valori diversi in documenti diversi = conflitto."""
-        from tests.fixtures.fei.contratti import ETICHETTE_ALTRE, ETICHETTE_CONTATTI, ETICHETTE_CRITICITA
+        from tests.fixtures.fei.contratti import ETICHETTE_ALTRE, ETICHETTE_CLAUSOLE, ETICHETTE_CONTATTI, ETICHETTE_CRITICITA
 
-        etichetta = {**ETICHETTE_CRITICITA, **ETICHETTE_CONTATTI, **ETICHETTE_ALTRE}[campo]
+        etichetta = {**ETICHETTE_CRITICITA, **ETICHETTE_CONTATTI, **ETICHETTE_ALTRE, **ETICHETTE_CLAUSOLE}[campo]
         trovati: dict[str, tuple[str, str]] = {}  # documento -> (valore, frase)
         for documento, frase in frasi:
             if frase.startswith(f"{etichetta}: "):

@@ -20,3 +20,7 @@ Append-only. Newest entries at the bottom.
 ## [2026-12-15] fix | campo 21 del modulo BCE
 
 - `SENSITIVE_DATA_TRANSFER` riscritto come nel modulo ufficiale: dati trasferiti fuori dai locali dell'istituzione (non più "fuori dall'UE/SEE"). Fixture e gold aggiornati (approvato da Stefano).
+
+## [2026-12-15] fix | formati del modulo e revisione
+
+- Aggiunti 84 campi del modulo BCE (prima e seconda metà), `fei_agent/formati.py` e controlli di formato nel revisore. Revisore a contesto pulito eseguito, problemi corretti.

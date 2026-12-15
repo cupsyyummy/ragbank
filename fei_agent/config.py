@@ -46,7 +46,12 @@ class ConfigFEI:
     segnalazioni_da_rivedere: tuple[str, ...] = (
         "citazioni_non_verificate_scartate", "risposta_llm_non_valida", "recuperato_con_agentico",
         "linguaggio_di_conformita_nel_valore", "linguaggio_di_conformita_nelle_note", "conflitto_ridotto_a_una_alternativa",
+        "formato_non_conforme_al_modulo", "opzione_fuori_modulo", "convertito_in_giorni",
     )
+    # unità dei preavvisi (radice della parola -> giorni); il mese vale 30 giorni
+    giorni_per_unita: dict[str, int] = field(default_factory=lambda: {
+        "giorn": 1, "day": 1, "settiman": 7, "week": 7, "mes": 30, "month": 30, "ann": 365, "year": 365,
+    })
     soglia_testo: float = 0.6  # somiglianza minima (Jaccard sulle parole) per considerare uguali due descrizioni
     risposte_si_no_positive: tuple[str, ...] = ("sì", "si", "yes", "true")
     k_griglia: tuple[int, ...] = (2, 3, 4)
@@ -87,6 +92,7 @@ SINONIMI_MODELLI: dict[str, str] = {
     "iaas": "iaas", "infrastructure as a service": "iaas",
     "public": "public", "pubblico": "public", "private": "private", "privato": "private",
     "hybrid": "hybrid", "ibrido": "hybrid", "community": "community", "comunità": "community",
+    "other": "other", "altro": "other", "not applicable": "not applicable",
 }
 MESI: dict[str, int] = {
     "gennaio": 1, "febbraio": 2, "marzo": 3, "aprile": 4, "maggio": 5, "giugno": 6, "luglio": 7,

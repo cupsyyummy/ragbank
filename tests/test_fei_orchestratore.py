@@ -259,7 +259,7 @@ def esiti_tutte(tmp_path_factory: pytest.TempPathFactory) -> tuple[dict[str, Esi
 def test_tutte_le_famiglie_ritrovate(esiti_tutte: tuple[dict[str, EsitoCaso], dict]) -> None:
     risultati, gold = esiti_tutte
     riepilogo = valuta(risultati, gold)
-    assert riepilogo.campi == 9 * 44 and riepilogo.corretti == riepilogo.campi, riepilogo.testo()
+    assert riepilogo.campi == 9 * 84 and riepilogo.corretti == riepilogo.campi, riepilogo.testo()
     assert riepilogo.errori_gravi == 0
 
 

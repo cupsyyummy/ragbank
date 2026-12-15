@@ -21,6 +21,7 @@ Regole:
   "conflitto": passaggi diversi dicono valori diversi (elenca ogni valore in "alternative" con le sue citazioni);
   "non_trovato": il testo non lo dice.
 - L'assenza di informazione NON è mai un "no" né "non applicabile": usa "non_trovato" con valore null.
+  Unica eccezione: "Not applicable" è un'opzione del modulo per i campi cloud, solo se il testo dice che il servizio non è cloud.
 - Ogni valore con stato fatto, inferenza o conflitto richiede almeno una citazione: copia LETTERALMENTE
   una frase del passaggio in "estratto" e il nome del documento in "documento".
 - Non esprimere giudizi di conformità, approvazioni o pareri legali. Niente raccomandazioni.

@@ -25,6 +25,8 @@ TITOLI_FAMIGLIA = {
     "contacts": "Contatti",
     "corporate_parties": "Parti coinvolte",
     "contract_date_notice": "Contratto, date e preavvisi",
+    "contract_clauses": "Clausole del contratto",
+    "valutazioni_interne": "Valutazioni interne della banca e date di audit (non nei contratti: da compilare a mano)",
     "valutazioni": "Cinque valutazioni separate (evidenze nei documenti, non pareri)",
 }
 COLONNE = ("Campo", "Valore", "Dove è stato trovato", "Sicurezza", "Revisione")

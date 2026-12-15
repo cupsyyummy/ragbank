@@ -1,7 +1,7 @@
-# Agente FEI: prima versione (famiglia cloud)
+# Agente FEI
 
-Servizio separato (`fei_agent/`) che legge i contratti di un caso e prepara una BOZZA dei cinque
-campi cloud della notifica BCE. Usa `core/` solo per indice e ricerca (retrieval classico, una
+Servizio separato (`fei_agent/`) che legge i contratti di un caso e prepara una BOZZA dei campi della notifica BCE
+(84 campi nel modulo ufficiale, di cui 60 estratti dal modello e 24 sempre "non trovato"). Usa `core/` solo per indice e ricerca (retrieval classico, una
 chiamata per caso). Il piano completo è nel Claude Doc "Piano FEI Analyst Agent Italy".
 
 ## Famiglie implementate (`campi.py`)
@@ -12,21 +12,35 @@ chiamata per caso). Il piano completo è nel Claude Doc "Piano FEI Analyst Agent
   esplicitamente (stato "fatto"): mai dedotti, né "sì" né "no"; il silenzio è "non trovato".
 - **contacts** (5 campi S21): nome_cognome, ruolo, telefono, email, indirizzo. Gli S41 (solo l'elenco dei
   documenti) si ignorano. Telefoni ed email possono essere più d'uno.
-- **corporate_parties** (11 campi): cinque con estrazione, tutti nomi di aziende (istituzione notificante, entità
-  coperte, denominazione del fornitore, capogruppo, subfornitori); sei NON sono nei contratti (Stefano, 15/12):
-  entità firmataria non elencata, organo decisionale, LEI, registrazione e autorità del fornitore, relazione di gruppo.
-- **contract_date_notice** (9 campi): tre date (stipula, decorrenza, scadenza), quattro preavvisi in giorni
-  (disdetta e recesso, Banca e fornitore; solo il numero; se il testo dice mesi, il valore in giorni è "inferenza"
-  da rivedere) e il riferimento interno (codice identificativo di una persona: dato personale, mai nei riepiloghi di
-  dettaglio). La data del prossimo rinnovo NON è nei documenti.
-- **Campi non nei contratti** (`DefinizioneCampo.non_nei_contratti`): sempre "non trovato", senza ricerca, senza
-  chiamata al modello, nemmeno con l'agentico; nella bozza risultano "non presente nei contratti: da compilare a mano".
-  Anche se un contratto riportasse il dato, il campo resta da compilare a mano finché Stefano non cambia l'indicazione.
+- **corporate_parties** (14 campi): otto con estrazione, nomi di aziende e paesi (istituzione notificante, entità
+  firmatarie, entità coperte, fornitore, paese della sede, capogruppo, paese della capogruppo, subfornitori); sei NON
+  sono nei contratti (Stefano, 15/12): entità firmataria non elencata, organo decisionale, LEI, registrazione e
+  autorità del fornitore, relazione di gruppo.
+- **contract_date_notice** (11 campi): tre date (stipula, decorrenza, scadenza; il modulo BCE vuole AAAA-MM-GG), due
+  preavvisi di uscita in giorni (il più breve per la banca e per il fornitore, come il modulo: se il testo dice mesi, il
+  valore in giorni è "inferenza" da rivedere), categoria e descrizione della funzione, descrizioni di modifiche
+  materiali ed eventi gravi (solo se i documenti le riportano), riferimento interno (codice identificativo di una
+  persona: dato personale, mai nei riepiloghi di dettaglio). La data del prossimo rinnovo NON è nei documenti.
+- **contract_clauses** (18 campi, seconda metà del modulo BCE): legge applicabile, costo annuo in EUR, clausole sui rischi,
+  contratto standard, sicurezza, subappalto, audit, SLA, reporting, monitoraggio, sostituibilità (solo se dichiarata),
+  continuità operativa, strategia di uscita, transizione, casi di recesso. Le opzioni a scelta fissa del modulo
+  (`Confronto.OPZIONI`) vanno scritte come nel modulo. "no" solo se il contratto lo afferma.
+- **valutazioni_interne** (17 campi): esiti di rischio, due diligence, conflitti di interesse, misure di protezione dei
+  dati del fornitore, date di audit e di monitoraggio. Sono giudizi o date della banca: NON nei contratti, sempre
+  "non trovato". L'agente non risponde alle domande di conformità del modulo (nessun parere).
+- **Campi non nei contratti** (`DefinizioneCampo.non_nei_contratti`, 24 in tutto): sempre "non trovato", senza ricerca,
+  senza chiamata al modello, nemmeno con l'agentico; nella bozza risultano "non presente nei contratti: da compilare a
+  mano". Anche se un contratto riportasse il dato, il campo resta da compilare a mano finché Stefano non cambia l'indicazione.
 - **valutazioni** (5 campi): outsourcing, ICT, cloud, criticità/importanza, applicabilità normativa. Vedi sotto.
-- La guida (`guida.py`) estrae di default tutte le famiglie (44 campi), `analizza_caso` solo il cloud
+- Totale 84 campi, di cui 60 con chiamata al modello. Con il piano gratuito di Gemini (20 richieste al giorno) un caso
+  intero non basta: serve un piano a pagamento o l'estrazione raggruppata per famiglia (da decidere).
+- La guida (`guida.py`) estrae di default tutte le famiglie (84 campi), `analizza_caso` solo il cloud
   se non gli si passa `definizioni`. Il verdetto sulla soglia 25/30 si stampa solo per il cloud.
 - `--dettaglio-file` non scrive i dati di contatto (dati personali): solo lo stato.
-- Altre famiglie: da definire con Stefano (non tutte le risposte stanno nei contratti).
+- Il modulo ufficiale (foto di Stefano, 15/12) è la fonte dei campi; i codici ufficiali (S12_...) mancano ancora.
+- **Formati del modulo** (`fei_agent/formati.py`, in codice, non nel modello): date AAAA-MM-GG; preavvisi in giorni
+  (mesi e settimane convertiti: stato "inferenza"); importi in sole cifre; opzioni a scelta fissa controllate contro
+  `DefinizioneCampo.opzioni`. Un valore fuori formato resta com'è ma è segnalato e da rivedere.
 - Ogni campo ha un tipo di confronto (`Confronto`) usato dalla valutazione: elenchi di paesi, modelli,
   sì/no, date (anche "14 marzo 2026"), telefoni, email; le descrizioni si confrontano per somiglianza di
   parole (`soglia_testo` in `ConfigFEI`). Il gold dei casi reali deve avere tutti i campi richiesti.
@@ -35,7 +49,7 @@ chiamata per caso). Il piano completo è nel Claude Doc "Piano FEI Analyst Agent
 1. `caricamento.py`: PDF con pdfplumber (righe e coordinate), Word con python-docx (paragrafi e
    righe di tabella raggruppati in pagine virtuali da 25 paragrafi). Nessun OCR.
 2. Indice del caso in una cartella temporanea (un archivio per caso: nessuno stato tra casi).
-3. Una ricerca `form` con cinque gruppi, uno per campo (`campi.py`).
+3. Una ricerca `form` con un gruppo per campo estratto, 60 in tutto (`campi.py`); i campi non nei contratti non hanno gruppo.
 4. Un agente per campo (`agenti.py`): vede solo i chunk del proprio gruppo; una chiamata Gemini
    (due se il JSON non è valido); senza chunk non chiama il modello.
 5. Revisore (`revisore.py`, solo codice): ogni valore richiede una citazione il cui estratto sia
@@ -131,7 +145,7 @@ set HF_HUB_OFFLINE=1
 set GOOGLE_API_KEY=...        (mai nel repo)
 python -m fei_agent.esegui_reali C:\percorso\contratti_reali
 python -m fei_agent.esegui_reali C:\percorso\contratti_reali --agentico   (classico + agentico affiancati)
-python -m fei_agent.esegui_reali C:\percorso\contratti_reali --famiglie cloud   (anche: criticita, contatti, tutte)
+python -m fei_agent.esegui_reali C:\percorso\contratti_reali --famiglie cloud   (anche: criticita, contatti, parti, contratto, clausole, interne, valutazioni, tutte)
 ```
 Cartella: `gold.json` + una sottocartella per caso con i PDF/.docx. Stampa solo risultati aggregati.
 Prima della prova reale: tarare `tau` della modalità `form` per le query del cloud con Granite

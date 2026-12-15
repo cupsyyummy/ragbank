@@ -9,7 +9,7 @@ from fei_agent.campi import DEFINIZIONI_PARTI, DEFINIZIONI_TUTTE, DEFINIZIONI_VA
 from fei_agent.esegui_reali import _riga_dettaglio
 from fei_agent.orchestratore import RichiestaCaso, analizza_caso
 from fei_agent.revisore import rivedi_campo
-from fei_agent.schemi import CampoContratto, CampoParti, CampoValutazione, CitazioneLLM, RispostaCampoLLM, RisultatoCampo, Stato
+from fei_agent.schemi import CampoClausola, CampoCloud, CampoContratto, CampoInterno, CampoParti, CampoValutazione, CitazioneLLM, RispostaCampoLLM, RisultatoCampo, Stato
 from fei_agent.valutazione import equivalenti, normalizza_valore
 from tests.embedder_finto import EmbedderFinto
 from tests.fixtures.fei.contratti import casi, genera
@@ -117,17 +117,25 @@ def test_valutazioni_solo_dichiarate_non_si_deducono(campo: CampoValutazione) ->
 def test_parti_e_date_del_caso_1(cartella) -> None:  # type: ignore[no-untyped-def]
     _, r, _ = _analizza(cartella, 1)
     assert r[CampoParti.FORNITORE_DENOMINAZIONE].valore == "Fornitore Esempio S.r.l."
-    assert r[CampoContratto.DATA_STIPULA].valore == "11/01/2027"
-    assert r[CampoContratto.PREAVVISO_DISDETTA_BANCA_GIORNI].valore == "90"
-    assert r[CampoContratto.PREAVVISO_RECESSO_FORNITORE_GIORNI].stato is Stato.NON_TROVATO  # solo la Banca ha il preavviso: non si copia
+    assert r[CampoContratto.DATA_STIPULA].valore == "2027-01-11"  # il codice porta le date nel formato del modulo
+    assert r[CampoContratto.PREAVVISO_USCITA_ISTITUZIONE_GIORNI].valore == "60"
+    assert r[CampoContratto.PREAVVISO_USCITA_FORNITORE_GIORNI].valore == "180"
+    assert r[CampoParti.FORNITORE_PAESE_SEDE].valore == "Italia" and r[CampoParti.CAPOGRUPPO_PAESE].valore == "Lussemburgo"
+    assert r[CampoContratto.DESCRIZIONE_MODIFICHE_MATERIALI].stato is Stato.NON_TROVATO  # solo se i documenti le riportano
 
 
 def test_confronto_giorni_e_nomi() -> None:
-    campo = CampoContratto.PREAVVISO_DISDETTA_BANCA_GIORNI
+    campo = CampoContratto.PREAVVISO_USCITA_ISTITUZIONE_GIORNI
     assert equivalenti(campo, "90 giorni", "90") and not equivalenti(campo, "60", "90")
+    costo = CampoClausola.COSTO_ANNUO_STIMATO_EUR
+    assert equivalenti(costo, "125.000,00 EUR", "125000") and not equivalenti(costo, "125000", "150000")
+    opz = CampoClausola.DIRITTI_RECESSO_ISTITUZIONE
+    assert equivalenti(opz, "B; A", "a;  b") and not equivalenti(opz, "A", "A; B")
+    assert equivalenti(CampoContratto.DATA_STIPULA, "2027-01-11", "11/01/2027")  # formato del modulo: AAAA-MM-GG
     nomi = CampoParti.ENTITA_COPERTE
     assert equivalenti(nomi, "Banca Esempio S.p.A.;  Esempio Leasing S.p.A.", "banca esempio s.p.a.; esempio leasing s.p.a.")
-    assert normalizza_valore(nomi, "A S.p.A.; B S.r.l.") == {"a s.p.a.", "b s.r.l."}
+    assert normalizza_valore(nomi, "A S.p.A.; B S.r.l.") == {"a spa", "b srl"}
+    assert equivalenti(nomi, "Esempio S.p.A.", "Esempio SpA")
 
 
 def test_riferimento_interno_e_dato_personale_non_nel_dettaglio() -> None:
@@ -135,3 +143,82 @@ def test_riferimento_interno_e_dato_personale_non_nel_dettaglio() -> None:
     r = RisultatoCampo(CampoContratto.RIFERIMENTO_INTERNO, Stato.FATTO, "ID-P-0001")
     assert "ID-P" not in str(_riga_dettaglio(r))
     assert definizione_per_nome("email").dato_personale  # i contatti restano personali
+
+
+def test_valutazioni_interne_sempre_non_trovato_senza_modello(cartella) -> None:  # type: ignore[no-untyped-def]
+    """Esiti di rischio, due diligence, conflitti di interesse e date di audit non stanno nei contratti."""
+    _, r, llm = _analizza(cartella, 1)
+    for campo in CampoInterno:
+        assert r[campo].stato is Stato.NON_TROVATO and r[campo].valore_form == "non trovato", campo
+        assert not any(f"CAMPO: {campo.value}\n" in p for p in llm.prompt), campo
+    assert all(definizione(c).non_nei_contratti for c in CampoInterno)
+
+
+def test_clausole_del_contratto_e_no_solo_se_esplicito(cartella) -> None:  # type: ignore[no-untyped-def]
+    _, r1, _ = _analizza(cartella, 1)
+    assert r1[CampoClausola.LEGGE_APPLICABILE].valore == "Legge italiana"
+    assert r1[CampoClausola.SOSTITUIBILITA_ESITO].valore == "Easy"
+    assert r1[CampoClausola.CONTRATTO_STANDARD_FORNITORE].valore == "sì"
+    _, r2, _ = _analizza(cartella, 2)  # il contratto dice esplicitamente "no"
+    assert r2[CampoClausola.CONTRATTO_STANDARD_FORNITORE].valore == "no" and r2[CampoClausola.CONTRATTO_STANDARD_FORNITORE].stato is Stato.FATTO
+    assert r2[CampoClausola.SOSTITUIBILITA_ESITO].stato is Stato.NON_TROVATO  # valutazione: mai dedotta né inventata
+    assert r2[CampoClausola.STRATEGIA_USCITA].stato is Stato.NON_TROVATO  # il silenzio non è "no"
+
+
+def test_sostituibilita_solo_dichiarata() -> None:
+    assert definizione(CampoClausola.SOSTITUIBILITA_ESITO).solo_dichiarato
+
+
+def test_formati_date_giorni_importi() -> None:
+    from fei_agent.formati import data_iso, giorni, numero
+
+    assert data_iso("14 marzo 2026") == "2026-03-14" and data_iso("1/2/2027") == "2027-02-01" and data_iso("2027-02-01") == "2027-02-01"
+    assert data_iso("dal 01/02/2027 al 31/01/2030") is None and data_iso("domani") is None  # due date o nessuna: da rivedere
+    assert giorni("90") == ("90", False) and giorni("3 mesi") == ("90", True) and giorni("2 settimane") == ("14", True)
+    assert giorni("tempestivamente") is None
+    assert numero("125.000,00 EUR") == "125000" and numero("1,5") == "1.5" and numero("50 000") == "50000" and numero("nessuno") is None
+    assert equivalenti(CampoContratto.PREAVVISO_USCITA_ISTITUZIONE_GIORNI, "3 mesi", "90")
+    assert not equivalenti(CampoContratto.PREAVVISO_USCITA_ISTITUZIONE_GIORNI, "3 mesi", "3")
+
+
+def _rivedi(campo, risposta):  # type: ignore[no-untyped-def]
+    from tests.test_fei_revisore import chunk
+
+    return rivedi_campo(campo, risposta, chunk(), lambda n, p, e: f"pag. {p}")
+
+
+def _risposta(valore: str, stato: Stato = Stato.FATTO) -> RispostaCampoLLM:
+    return RispostaCampoLLM(stato=stato, valore=valore, citazioni=[CitazioneLLM(documento="contratto.pdf", estratto="erogato   come SAAS")])
+
+
+def test_revisore_porta_i_valori_nel_formato_del_modulo() -> None:
+    d = _rivedi(CampoContratto.DATA_STIPULA, _risposta("14 marzo 2026"))
+    assert d.valore == "2026-03-14" and d.stato is Stato.FATTO
+    storta = _rivedi(CampoContratto.DATA_STIPULA, _risposta("a fine marzo"))
+    assert "formato_non_conforme_al_modulo" in storta.segnalazioni and storta.richiede_revisione
+    g = _rivedi(CampoContratto.PREAVVISO_USCITA_FORNITORE_GIORNI, _risposta("6 mesi"))
+    assert g.valore == "180" and g.stato is Stato.INFERENZA and "convertito_in_giorni" in g.segnalazioni  # conversione = deduzione
+    c = _rivedi(CampoClausola.COSTO_ANNUO_STIMATO_EUR, _risposta("125.000,00 EUR"))
+    assert c.valore == "125000"
+
+
+def test_revisore_segnala_opzioni_fuori_dal_modulo() -> None:
+    giusta = _rivedi(CampoClausola.SUBAPPALTO_CONTRATTUALE, _risposta("generally permitted"))
+    assert "opzione_fuori_modulo" not in giusta.segnalazioni
+    sbagliata = _rivedi(CampoClausola.SUBAPPALTO_CONTRATTUALE, _risposta("consentito"))
+    assert "opzione_fuori_modulo" in sbagliata.segnalazioni and sbagliata.richiede_revisione
+    multipla = _rivedi(CampoClausola.DIRITTI_RECESSO_ISTITUZIONE,
+                       _risposta("Breach of law, regulations or contractual provisions; In case of undue sub-contracting"))
+    assert "opzione_fuori_modulo" not in multipla.segnalazioni  # le virgole dentro un'opzione non la spezzano
+
+
+def test_not_applicable_per_il_cloud_e_ammesso() -> None:
+    r = _rivedi(CampoCloud.CLOUD_SERVICE_MODELS, _risposta("Not applicable"))
+    assert r.stato is Stato.FATTO and r.valore == "Not applicable"  # opzione del modulo, non un'assenza scritta come valore
+    assert _rivedi(CampoCloud.CLOUD_SERVICE_MODELS, _risposta("non applicabile")).stato is Stato.NON_TROVATO
+
+
+def test_sostituibilita_dedotta_non_vale() -> None:
+    r = _rivedi(CampoClausola.SOSTITUIBILITA_ESITO, _risposta("Easy", Stato.INFERENZA))
+    assert r.stato is Stato.NON_TROVATO and "sino_senza_affermazione_esplicita" in r.segnalazioni
+    assert _rivedi(CampoClausola.SOSTITUIBILITA_ESITO, _risposta("Easy")).valore == "Easy"

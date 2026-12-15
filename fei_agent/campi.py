@@ -10,7 +10,8 @@ from enum import StrEnum
 
 from core.famiglie import CatalogoFamiglie, Famiglia, crea_catalogo
 from fei_agent.schemi import (
-    Campo, CampoCloud, CampoContatti, CampoContratto, CampoCriticita, CampoParti, CampoValutazione,
+    Campo, CampoClausola, CampoCloud, CampoContatti, CampoContratto, CampoCriticita, CampoInterno, CampoParti,
+    CampoValutazione,
 )
 
 
@@ -26,6 +27,8 @@ class Confronto(StrEnum):
     EMAIL = "email"
     NOMI = "nomi"  # elenco di nomi di aziende
     GIORNI = "giorni"  # numero di giorni
+    NUMERO = "numero"  # importo o quantità
+    OPZIONI = "opzioni"  # una o più opzioni fisse del modulo, separate da punto e virgola
 
 
 @dataclass(frozen=True)
@@ -48,6 +51,7 @@ class DefinizioneCampo:
     # Accettato solo se i documenti lo dichiarano esplicitamente (stato "fatto"): mai dedotto
     solo_dichiarato: bool = False
     dato_personale: bool = False  # non si scrive nei riepiloghi di dettaglio
+    opzioni: tuple[str, ...] = ()  # opzioni ammesse dal modulo (campi a scelta fissa): il revisore le controlla
 
 
 DEFINIZIONI_CLOUD: tuple[DefinizioneCampo, ...] = (
@@ -77,7 +81,7 @@ DEFINIZIONI_CLOUD: tuple[DefinizioneCampo, ...] = (
     DefinizioneCampo(
         CampoCloud.CLOUD_SERVICE_MODELS,
         "Modello di servizio cloud erogato.",
-        "uno o più tra SaaS, PaaS, IaaS separati da punto e virgola",
+        "uno o più tra SaaS, PaaS, IaaS, Other separati da punto e virgola; \"Not applicable\" solo se il testo dice che il servizio non è cloud",
         "Se il testo non indica il modello di servizio (anche con parole equivalenti come \"Software as a Service\"), è non_trovato.",
         (
             "modello di servizio cloud del fornitore: Software as a Service SaaS, Platform as a Service PaaS, Infrastructure as a Service IaaS, cloud provider, hosting",
@@ -87,7 +91,7 @@ DEFINIZIONI_CLOUD: tuple[DefinizioneCampo, ...] = (
     DefinizioneCampo(
         CampoCloud.CLOUD_DEPLOYMENT_MODELS,
         "Modello di deployment del cloud.",
-        "uno o più tra private, public, hybrid, community separati da punto e virgola",
+        "uno o più tra private, public, hybrid, community separati da punto e virgola; \"Not applicable\" solo se il testo dice che il servizio non è cloud",
         "Se il testo non indica il modello di deployment, è non_trovato.",
         (
             "modello di deployment cloud: private cloud, public cloud, hybrid cloud, community cloud, cloud dedicato o condiviso, virtual private cloud VPC, infrastruttura logicamente isolata",
@@ -116,8 +120,8 @@ DEFINIZIONI = DEFINIZIONI_CLOUD  # nome storico: la prima famiglia implementata
 
 
 def _d(campo: Campo, famiglia: str, descrizione: str, formato: str, assenza: str, query: tuple[str, ...],
-       confronto: Confronto, tipi: tuple[str, ...], **opzioni: bool) -> DefinizioneCampo:
-    return DefinizioneCampo(campo, descrizione, formato, assenza, query, confronto, famiglia, tipi, **opzioni)
+       confronto: Confronto, tipi: tuple[str, ...], **extra: object) -> DefinizioneCampo:
+    return DefinizioneCampo(campo, descrizione, formato, assenza, query, confronto, famiglia, tipi, **extra)  # type: ignore[arg-type]
 
 
 _TIPI_CRITICITA = (
@@ -129,8 +133,9 @@ _DESCRIZIONE = "una breve descrizione (una frase)"
 
 DEFINIZIONI_CRITICITA: tuple[DefinizioneCampo, ...] = (
     _d(CampoCriticita.TIPO_NOTIFICA_BCE, "regulatory_criticality",
-       "Tipo dell'evento che determina la notifica BCE (nuovo accordo, modifica materiale, rinnovo...).",
-       _DESCRIZIONE, "Se i documenti non dicono il tipo di notifica, è non_trovato." + _NON_VALUTARE,
+       "Ambito della notifica BCE: una delle quattro opzioni del modulo.",
+       "una sola tra: \"Nuovo accordo pianificato di funzione critica o importante\"; \"La funzione ha o avrà carattere critico o "
+       "importante\"; \"Modifiche materiali all'accordo esistente\"; \"Eventi gravi relativi all'accordo\"", "Se i documenti non dicono il tipo di notifica, è non_trovato." + _NON_VALUTARE,
        ("notifica BCE scope of outsourcing notification tipo di notifica notification type nuovo accordo pianificato new planned outsourcing modifica materiale material change rinnovo trasferimento",),
        Confronto.TESTO, _TIPI_CRITICITA),
     _d(CampoCriticita.FUNZIONE_CRITICA_IMPORTANTE, "regulatory_criticality",
@@ -140,7 +145,7 @@ DEFINIZIONI_CRITICITA: tuple[DefinizioneCampo, ...] = (
        Confronto.SINO, _TIPI_CRITICITA, solo_dichiarato=True),
     _d(CampoCriticita.DATA_VALUTAZIONE_CRITICITA, "regulatory_criticality",
        "Data dell'ultima valutazione di criticità o importanza.",
-       "una data gg/mm/aaaa", "Se nessun documento riporta la data della valutazione, è non_trovato." + _NON_VALUTARE,
+       "una data nel formato AAAA-MM-GG (come nel modulo BCE)", "Se nessun documento riporta la data della valutazione, è non_trovato." + _NON_VALUTARE,
        ("data valutazione criticità criticality assessment date date of last assessment materiality assessment __data__",),
        Confronto.DATA, _TIPI_CRITICITA),
     _d(CampoCriticita.MOTIVI_CRITICITA, "regulatory_criticality",
@@ -219,6 +224,11 @@ DEFINIZIONI_PARTI: tuple[DefinizioneCampo, ...] = (
        _NOME_AZIENDA, _ASSENZA_PARTI,
        ("parti del contratto: banca committente, Customer, Bank, istituzione notificante, submitting institution",),
        Confronto.NOMI, _TIPI_PARTI),
+    _d(CampoParti.ENTITA_FIRMATARIE, "corporate_parties",
+       "Entità che firmano l'accordo con il fornitore (lato banca).",
+       _ELENCO_AZIENDE, _ASSENZA_PARTI + " Il blocco firme riporta persone: serve l'entità, non la persona.",
+       ("firmatari del contratto: entità che sottoscrivono l'accordo con il fornitore, in persona del legale rappresentante",),
+       Confronto.NOMI, _TIPI_PARTI),
     _d(CampoParti.ENTITA_COPERTE, "corporate_parties",
        "Entità vigilate che ricevono effettivamente il servizio (Legal Entity Receiving the Service). Un elenco di società del gruppo o di potenziali beneficiari NON basta.",
        _ELENCO_AZIENDE, _ASSENZA_PARTI,
@@ -229,11 +239,21 @@ DEFINIZIONI_PARTI: tuple[DefinizioneCampo, ...] = (
        _NOME_AZIENDA, _ASSENZA_PARTI + " \"il Fornitore è la società indicata in epigrafe\" non contiene il nome.",
        ("fornitore, service provider, Supplier, appaltatore: denominazione legale, ragione sociale, forma giuridica S.p.A. S.r.l.",),
        Confronto.NOMI, _TIPI_PARTI),
+    _d(CampoParti.FORNITORE_PAESE_SEDE, "corporate_parties",
+       "Paese della sede (headquarters) del fornitore.",
+       "nome del paese", _ASSENZA_PARTI,
+       ("sede legale del fornitore, registered office, headquarters, paese della sede",),
+       Confronto.PAESI, _TIPI_PARTI),
     _d(CampoParti.CAPOGRUPPO_FORNITORE, "corporate_parties",
        "Capogruppo (ultimate parent) del fornitore, se i documenti la indicano.",
        _NOME_AZIENDA, _ASSENZA_PARTI,
        ("capogruppo del fornitore, società controllante, ultimate parent undertaking, gruppo societario",),
        Confronto.NOMI, _TIPI_PARTI),
+    _d(CampoParti.CAPOGRUPPO_PAESE, "corporate_parties",
+       "Paese della capogruppo (ultimate parent) del fornitore, se i documenti la indicano.",
+       "nome del paese", _ASSENZA_PARTI,
+       ("capogruppo del fornitore, società controllante, ultimate parent, paese della capogruppo",),
+       Confronto.PAESI, _TIPI_PARTI),
     _d(CampoParti.SUBFORNITORI, "corporate_parties",
        "Subfornitori o subappaltatori del fornitore indicati nei documenti (non il fornitore principale).",
        _ELENCO_AZIENDE, _ASSENZA_PARTI,
@@ -260,44 +280,201 @@ _ASSENZA_GIORNI = (
 
 DEFINIZIONI_CONTRATTO: tuple[DefinizioneCampo, ...] = (
     _d(CampoContratto.DATA_STIPULA, "contract_date_notice", "Data di stipula (sottoscrizione) del contratto.",
-       "una data gg/mm/aaaa", _ASSENZA_DATA,
+       "una data nel formato AAAA-MM-GG (come nel modulo BCE)", _ASSENZA_DATA,
        ("durata e recesso del contratto stipulato in data __data__ data di inizio e data di fine __data__",),
        Confronto.DATA, _TIPI_CONTRATTO),
     _d(CampoContratto.DATA_DECORRENZA, "contract_date_notice", "Data di decorrenza: inizio dell'efficacia del contratto.",
-       "una data gg/mm/aaaa", _ASSENZA_DATA,
+       "una data nel formato AAAA-MM-GG (come nel modulo BCE)", _ASSENZA_DATA,
        ("il contratto decorre e ha efficacia dal __data__ fino alla scadenza del __data__",),
        Confronto.DATA, _TIPI_CONTRATTO),
     _d(CampoContratto.DATA_SCADENZA, "contract_date_notice", "Data di scadenza del periodo iniziale.",
-       "una data gg/mm/aaaa", _ASSENZA_DATA,
+       "una data nel formato AAAA-MM-GG (come nel modulo BCE)", _ASSENZA_DATA,
        ("il contratto decorre e ha efficacia dal __data__ fino alla scadenza del __data__",
         "durata del contratto e scadenza del periodo iniziale"),
        Confronto.DATA, _TIPI_CONTRATTO),
-    _d(CampoContratto.PREAVVISO_DISDETTA_BANCA_GIORNI, "contract_date_notice",
-       "Preavviso di disdetta (mancato rinnovo) della Banca, in giorni.",
-       _GIORNI, _ASSENZA_GIORNI,
-       ("disdetta e mancato rinnovo del contratto con preavviso prima della scadenza",),
+    _d(CampoContratto.PREAVVISO_USCITA_ISTITUZIONE_GIORNI, "contract_date_notice",
+       "Preavviso più breve, in giorni, con cui la banca può terminare il contratto (tra disdetta e recesso).",
+       _GIORNI, _ASSENZA_GIORNI + " Se ci sono più preavvisi per la banca (disdetta, recesso), riporta il più breve e cita tutte le clausole.",
+       ("disdetta e mancato rinnovo del contratto con preavviso prima della scadenza",
+        "recesso della Banca e del fornitore con preavviso di giorni o mesi"),
        Confronto.GIORNI, _TIPI_CONTRATTO),
-    _d(CampoContratto.PREAVVISO_DISDETTA_FORNITORE_GIORNI, "contract_date_notice",
-       "Preavviso di disdetta (mancato rinnovo) del fornitore, in giorni.",
-       _GIORNI, _ASSENZA_GIORNI,
-       ("disdetta e mancato rinnovo del contratto con preavviso prima della scadenza",),
+    _d(CampoContratto.PREAVVISO_USCITA_FORNITORE_GIORNI, "contract_date_notice",
+       "Preavviso più breve, in giorni, con cui il fornitore può terminare il contratto (tra disdetta e recesso).",
+       _GIORNI, _ASSENZA_GIORNI + " Se ci sono più preavvisi per il fornitore (disdetta, recesso), riporta il più breve e cita tutte le clausole.",
+       ("disdetta e mancato rinnovo del contratto con preavviso prima della scadenza",
+        "recesso della Banca e del fornitore con preavviso di giorni o mesi"),
        Confronto.GIORNI, _TIPI_CONTRATTO),
-    _d(CampoContratto.PREAVVISO_RECESSO_BANCA_GIORNI, "contract_date_notice",
-       "Preavviso di recesso anticipato della Banca, in giorni.",
-       _GIORNI, _ASSENZA_GIORNI,
-       ("recesso della Banca e del fornitore con preavviso di giorni o mesi",),
-       Confronto.GIORNI, _TIPI_CONTRATTO),
-    _d(CampoContratto.PREAVVISO_RECESSO_FORNITORE_GIORNI, "contract_date_notice",
-       "Preavviso di recesso anticipato del fornitore, in giorni.",
-       _GIORNI, _ASSENZA_GIORNI,
-       ("recesso della Banca e del fornitore con preavviso di giorni o mesi",),
-       Confronto.GIORNI, _TIPI_CONTRATTO),
+    _d(CampoContratto.CATEGORIA_FUNZIONE, "contract_date_notice",
+       "Categoria della funzione esternalizzata, che riflette la natura della funzione.",
+       "testo breve", "Se i documenti non indicano la categoria o la natura della funzione, è non_trovato.",
+       ("descrizione dei servizi forniti e della funzione esternalizzata, categoria della funzione",),
+       Confronto.TESTO, _TIPI_CONTRATTO),
+    _d(CampoContratto.DESCRIZIONE_FUNZIONE, "contract_date_notice",
+       "Descrizione della funzione affidata al fornitore.",
+       "una o due frasi", "Se i documenti non descrivono la funzione o il servizio, è non_trovato.",
+       ("descrizione dei servizi forniti e della funzione esternalizzata",),
+       Confronto.TESTO, _TIPI_CONTRATTO),
+    _d(CampoContratto.DESCRIZIONE_MODIFICHE_MATERIALI, "contract_date_notice",
+       "Descrizione delle modifiche materiali all'accordo esistente, solo se i documenti le riportano.",
+       "una o due frasi", "Se i documenti non descrivono modifiche materiali all'accordo, è non_trovato.",
+       ("modifiche materiali all'accordo esistente, variazione del contratto, addendum, modifica dei servizi",),
+       Confronto.TESTO, _TIPI_CONTRATTO),
+    _d(CampoContratto.DESCRIZIONE_EVENTI_GRAVI, "contract_date_notice",
+       "Descrizione degli eventi gravi relativi all'accordo e del loro impatto sulla funzione, solo se i documenti li riportano.",
+       "una o due frasi", "Se i documenti non descrivono eventi gravi, è non_trovato.",
+       ("eventi gravi incidenti con impatto materiale sulla continuità della funzione esternalizzata",),
+       Confronto.TESTO, _TIPI_CONTRATTO),
     _d(CampoContratto.RIFERIMENTO_INTERNO, "contract_date_notice",
        "Riferimento interno: codice identificativo di una persona (Engagement ID o simile). Numeri di articolo, pagina o protocollo NON lo sono.",
        "il codice così come scritto", "Se il codice non compare, è non_trovato. Non inventarlo.",
        ("numero e riferimento del contratto engagement ID riferimento interno codice identificativo della persona",),
        Confronto.TESTO, _TIPI_CONTRATTO, dato_personale=True),
     _nn(CampoContratto.DATA_PROSSIMO_RINNOVO, "contract_date_notice", "Data del prossimo rinnovo."),
+)
+
+# ---------------------------------------------------------------- clausole del contratto (seconda metà del modulo)
+
+_TIPI_CLAUSOLE = ("contratto di appalto di servizi",)
+_ASSENZA_CLAUSOLA = (
+    "Se il contratto non tratta l'argomento, è non_trovato. \"no\" solo se il contratto afferma esplicitamente "
+    "il contrario; il silenzio non è mai \"no\"."
+)
+_SINO_CLAUSOLA = "\"sì\" o \"no\"; la clausola nelle citazioni"
+
+
+def _opzioni(*voci: str) -> str:
+    return "una o più tra, separate da punto e virgola e scritte esattamente così: " + "; ".join(voci)
+
+
+DEFINIZIONI_CLAUSOLE: tuple[DefinizioneCampo, ...] = (
+    _d(CampoClausola.LEGGE_APPLICABILE, "contract_clauses", "Legge che regola l'accordo di esternalizzazione.",
+       "nome della legge o dell'ordinamento", _ASSENZA_CLAUSOLA,
+       ("legge applicabile al contratto, governing law, foro competente",), Confronto.TESTO, _TIPI_CLAUSOLE),
+    _d(CampoClausola.COSTO_ANNUO_STIMATO_EUR, "contract_clauses", "Costo annuo stimato dell'accordo, in EUR.",
+       "solo il numero in euro (es. \"125000\")", _ASSENZA_CLAUSOLA + " Non sommare né stimare: solo un importo annuo scritto.",
+       ("corrispettivo annuo importo canone costo annuale del servizio in euro",), Confronto.NUMERO, _TIPI_CLAUSOLE),
+    _d(CampoClausola.CLAUSOLE_RISCHI_SPECIFICI, "contract_clauses",
+       "Il contratto contiene clausole che affrontano rischi specifici legati al fornitore.",
+       _SINO_CLAUSOLA, _ASSENZA_CLAUSOLA,
+       ("clausole sui rischi specifici del fornitore, rischio, responsabilità, garanzie, penali",), Confronto.SINO, _TIPI_CLAUSOLE),
+    _d(CampoClausola.CONTRATTO_STANDARD_FORNITORE, "contract_clauses",
+       "Il contratto è un contratto standard predisposto dal fornitore.",
+       _SINO_CLAUSOLA, _ASSENZA_CLAUSOLA,
+       ("contratto standard predisposto dal fornitore, condizioni generali del fornitore, contratto non negoziato",),
+       Confronto.SINO, _TIPI_CLAUSOLE),
+    _d(CampoClausola.SICUREZZA_REQUISITI, "contract_clauses",
+       "Cosa il contratto garantisce in materia di sicurezza fisica e dei dati e dei sistemi.",
+       _opzioni("Appropriate IT security standards", "Data and system security requirements as defined by the institution",
+                "Data protection laws and regulations applicable to the institution", "Requirements for penetration testing",
+                "Requirements to document operational and security incident handling procedures including escalation and reporting"),
+       _ASSENZA_CLAUSOLA + " Scegli solo le opzioni che il contratto prevede esplicitamente.",
+       ("sicurezza dei dati e dei sistemi: standard di sicurezza IT, penetration test, gestione degli incidenti di sicurezza, protezione dei dati personali",),
+       Confronto.OPZIONI, _TIPI_CLAUSOLE),
+    _d(CampoClausola.SUBAPPALTO_CONTRATTUALE, "contract_clauses", "Come il contratto regola il subappalto.",
+       "una sola tra: generally permitted; generally prohibited; not clarified; permitted and prohibited for certain functions; "
+       "permitted for certain activities; prohibited for certain activities",
+       "Se il contratto non regola il subappalto, è non_trovato (non \"not clarified\", che richiede un testo ambiguo da citare).",
+       ("subappalto e subfornitori: autorizzazione, divieto, subappalto consentito o vietato per alcune attività",),
+       Confronto.OPZIONI, _TIPI_CLAUSOLE),
+    _d(CampoClausola.PARTI_MATERIALI_SUBAPPALTATE, "contract_clauses",
+       "Parti materiali dell'accordo sono subappaltate.",
+       _SINO_CLAUSOLA, _ASSENZA_CLAUSOLA,
+       ("parti materiali del servizio affidate a subappaltatori, subfornitori che eseguono attività essenziali",),
+       Confronto.SINO, _TIPI_CLAUSOLE),
+    _d(CampoClausola.DIRITTI_AUDIT_ACCESSO, "contract_clauses",
+       "A chi il contratto concede il diritto illimitato di ispezione, audit e accesso alle informazioni.",
+       _opzioni("The supervised institution and any other person appointed by the institution",
+                "Competent authorities (incl. resolution authorities) and any other person appointed by such authorities"),
+       _ASSENZA_CLAUSOLA,
+       ("diritti di audit, ispezione e accesso alle informazioni della banca e delle autorità di vigilanza presso il fornitore e i subfornitori",),
+       Confronto.OPZIONI, _TIPI_CLAUSOLE),
+    _d(CampoClausola.SLA_DEFINITI, "contract_clauses",
+       "Il contratto definisce livelli di servizio (SLA) con obiettivi quantitativi e qualitativi precisi.",
+       _SINO_CLAUSOLA, _ASSENZA_CLAUSOLA,
+       ("livelli di servizio SLA obiettivi di performance quantitativi e qualitativi, penali per il mancato rispetto",),
+       Confronto.SINO, _TIPI_CLAUSOLE),
+    _d(CampoClausola.OBBLIGHI_REPORTING, "contract_clauses",
+       "Il contratto prevede obblighi di segnalazione del fornitore verso la banca (sviluppi rilevanti, incidenti gravi).",
+       _SINO_CLAUSOLA, _ASSENZA_CLAUSOLA,
+       ("obblighi di comunicazione e reporting del fornitore alla banca su incidenti e sviluppi con impatto rilevante",),
+       Confronto.SINO, _TIPI_CLAUSOLE),
+    _d(CampoClausola.DIRITTO_MONITORAGGIO, "contract_clauses",
+       "Il contratto dà alla banca il diritto di monitorare le prestazioni del fornitore.",
+       _SINO_CLAUSOLA, _ASSENZA_CLAUSOLA,
+       ("diritto della banca di monitorare le prestazioni del fornitore, verifiche, controlli periodici",),
+       Confronto.SINO, _TIPI_CLAUSOLE),
+    _d(CampoClausola.STRUMENTI_MONITORAGGIO, "contract_clauses",
+       "Strumenti con cui la banca monitora il fornitore, se il contratto li prevede.",
+       _opzioni("Performance reports from the service provider", "Key performance indicators", "Key control indicators",
+                "Service delivery reports", "Self-certification", "Independent reviews", "Reports on business continuity measures",
+                "Testing reports", "Other relevant information"),
+       _ASSENZA_CLAUSOLA,
+       ("strumenti di monitoraggio del fornitore: report sulle prestazioni, indicatori chiave KPI KCI, autocertificazione, verifiche indipendenti",),
+       Confronto.OPZIONI, _TIPI_CLAUSOLE),
+    _d(CampoClausola.SOSTITUIBILITA_ESITO, "contract_clauses",
+       "Esito della valutazione di sostituibilità del fornitore, SOLO se un documento lo dichiara.",
+       "una sola tra: Easy; Difficult; Impossible", _ASSENZA_CLAUSOLA + " È una valutazione: non dedurla dal contratto.",
+       ("sostituibilità del fornitore: facile, difficile, impossibile da sostituire",),
+       Confronto.OPZIONI, _TIPI_CLAUSOLE, solo_dichiarato=True),
+    _d(CampoClausola.FORNITORI_ALTERNATIVI, "contract_clauses",
+       "Fornitori alternativi indicati nei documenti.",
+       _ELENCO_AZIENDE, "Se i documenti non nominano fornitori alternativi, è non_trovato.",
+       ("fornitori alternativi sul mercato, altri fornitori in grado di prestare il servizio",),
+       Confronto.NOMI, _TIPI_CLAUSOLE),
+    _d(CampoClausola.CONTINUITA_OPERATIVA, "contract_clauses",
+       "Banca e fornitore hanno piani di continuità operativa e di emergenza regolarmente testati.",
+       _SINO_CLAUSOLA, _ASSENZA_CLAUSOLA,
+       ("continuità operativa, business continuity, disaster recovery, piani di emergenza testati regolarmente",),
+       Confronto.SINO, _TIPI_CLAUSOLE),
+    _d(CampoClausola.STRATEGIA_USCITA, "contract_clauses",
+       "Il contratto prevede una strategia o un piano di uscita documentato.",
+       _SINO_CLAUSOLA, _ASSENZA_CLAUSOLA,
+       ("strategia di uscita, exit plan, piano di uscita, cessazione del contratto e reinternalizzazione",),
+       Confronto.SINO, _TIPI_CLAUSOLE),
+    _d(CampoClausola.OBBLIGHI_TRANSIZIONE, "contract_clauses",
+       "Il contratto fissa gli obblighi del fornitore e un periodo di transizione adeguato in caso di trasferimento del servizio.",
+       _SINO_CLAUSOLA, _ASSENZA_CLAUSOLA,
+       ("assistenza alla cessazione e uscita dal contratto con transizione dei servizi, periodo di transizione, restituzione dei dati",),
+       Confronto.SINO, _TIPI_CLAUSOLE),
+    _d(CampoClausola.DIRITTI_RECESSO_ISTITUZIONE, "contract_clauses",
+       "Casi in cui il contratto dà alla banca il diritto di recedere.",
+       _opzioni("Breach of law, regulations or contractual provisions", "In case of undue sub-contracting",
+                "In case a sub-contractor has material effects on the function contracted to the third party provider or would lead to a material increase of risk",
+                "Identification of impediments that could impair the performance of the service provider",
+                "Material changes affecting the third party arrangement or the service provider",
+                "Weaknesses in the management and security of data or information",
+                "Upon instruction by the institution's competent authority"),
+       _ASSENZA_CLAUSOLA + " Scegli solo i casi che il contratto prevede esplicitamente.",
+       ("recesso e risoluzione per violazione di legge o del contratto, subappalto indebito, istruzione dell'autorità di vigilanza, debolezze nella sicurezza dei dati",),
+       Confronto.OPZIONI, _TIPI_CLAUSOLE),
+)
+
+# Le opzioni ammesse si leggono da `formato` (unica fonte): il revisore controlla che il valore ne usi solo di valide
+DEFINIZIONI_CLAUSOLE = tuple(
+    replace(d, opzioni=tuple(d.formato.split(": ", 1)[1].split("; "))) if d.confronto is Confronto.OPZIONI else d
+    for d in DEFINIZIONI_CLAUSOLE
+)
+
+# ---------------------------------------------------------------- valutazioni interne (non nei contratti)
+
+DEFINIZIONI_INTERNE: tuple[DefinizioneCampo, ...] = (
+    _nn(CampoInterno.VIGILANZA_CONDIZIONI, "valutazioni_interne", "Le condizioni di vigilanza si applicano alle funzioni e sono rispettate dal fornitore."),
+    _nn(CampoInterno.TERMINI_CONTRATTO, "valutazioni_interne", "I termini del contratto sono stati rivisti e rispettano le norme (valutazione legale della banca)."),
+    _nn(CampoInterno.RISCHI_VALUTATI, "valutazioni_interne", "I rischi sono stati valutati, documentati e comunicati all'organo decisionale."),
+    _nn(CampoInterno.IMPATTO_RISCHIO_OPERATIVO, "valutazioni_interne", "L'impatto potenziale sul rischio operativo è stato valutato."),
+    _nn(CampoInterno.ESITO_RISCHIO_NELLA_DECISIONE, "valutazioni_interne", "L'esito della valutazione del rischio è stato considerato nella decisione."),
+    _nn(CampoInterno.SCENARI_RISCHIO, "valutazioni_interne", "La valutazione del rischio include scenari di eventi, anche operativi gravi."),
+    _nn(CampoInterno.COSTI_BENEFICI, "valutazioni_interne", "La valutazione del rischio considera costi e benefici attesi."),
+    _nn(CampoInterno.RISCHI_SUBAPPALTO, "valutazioni_interne", "I rischi di subappalto o di catena lunga e complessa sono riflessi nella valutazione."),
+    _nn(CampoInterno.ASPETTATIVE_DATI_SISTEMI, "valutazioni_interne", "La valutazione del rischio identifica le aspettative su dati, sistemi e luogo del fornitore."),
+    _nn(CampoInterno.VALUTAZIONE_RISCHIO_AGGIORNATA, "valutazioni_interne", "La valutazione del rischio è aggiornata e comunicata all'organo di gestione."),
+    _nn(CampoInterno.CONFLITTI_INTERESSE, "valutazioni_interne", "La banca ha individuato conflitti di interesse rilevanti."),
+    _nn(CampoInterno.SELEZIONE_FORNITORE, "valutazioni_interne", "Il processo di selezione e valutazione del fornitore è documentato e idoneo."),
+    _nn(CampoInterno.DUE_DILIGENCE, "valutazioni_interne", "Descrizione delle aree e dei fattori considerati nella due diligence."),
+    _nn(CampoInterno.MISURE_PROTEZIONE_DATI, "valutazioni_interne", "Il fornitore attua misure adeguate per proteggere i dati (valutazione della banca)."),
+    _nn(CampoInterno.DATA_ULTIMO_AUDIT, "valutazioni_interne", "Data dell'ultimo audit sul fornitore (validata dall'Audit)."),
+    _nn(CampoInterno.DATA_PROSSIMO_AUDIT, "valutazioni_interne", "Data del prossimo audit sul fornitore (validata dall'Audit)."),
+    _nn(CampoInterno.DATA_ULTIMO_REPORT_MONITORAGGIO, "valutazioni_interne", "Data del più recente report di monitoraggio."),
 )
 
 # ---------------------------------------------------------------- cinque valutazioni separate
@@ -345,7 +522,7 @@ DEFINIZIONI_CONTATTI = tuple(replace(d, dato_personale=True) for d in DEFINIZION
 
 DEFINIZIONI_TUTTE: tuple[DefinizioneCampo, ...] = (
     *DEFINIZIONI_CLOUD, *DEFINIZIONI_CRITICITA, *DEFINIZIONI_CONTATTI, *DEFINIZIONI_PARTI, *DEFINIZIONI_CONTRATTO,
-    *DEFINIZIONI_VALUTAZIONI,
+    *DEFINIZIONI_CLAUSOLE, *DEFINIZIONI_INTERNE, *DEFINIZIONI_VALUTAZIONI,
 )
 
 

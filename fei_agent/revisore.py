@@ -9,8 +9,9 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 
 from core.schemi import ChunkTrovato
-from fei_agent.campi import Confronto, definizione
+from fei_agent.campi import Confronto, DefinizioneCampo, definizione
 from fei_agent.config import CONFIG_FEI, ConfigFEI
+from fei_agent.formati import data_iso, giorni, numero
 from fei_agent.schemi import (
     Alternativa,
     Campo,
@@ -150,7 +151,46 @@ def _rivedi_campo(
         return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=None, segnalazioni=tuple(segnalazioni))
     if scartate:
         segnalazioni.append("citazioni_non_verificate_scartate")
-    return RisultatoCampo(campo, risposta.stato, valore, tuple(citazioni), (), note, tuple(segnalazioni))
+    valore, stato = _nel_formato_del_modulo(definita, valore, risposta.stato, segnalazioni, cfg)
+    return RisultatoCampo(campo, stato, valore, tuple(citazioni), (), note, tuple(segnalazioni))
+
+
+def _nel_formato_del_modulo(
+    definita: DefinizioneCampo, valore: str, stato: Stato, segnalazioni: list[str], cfg: ConfigFEI
+) -> tuple[str, Stato]:
+    """Porta il valore nel formato del modulo BCE (date AAAA-MM-GG, giorni, importi) o lo segnala.
+
+    La conversione di un preavviso in mesi o settimane in giorni è una deduzione: stato "inferenza".
+    """
+    tipo = definita.confronto
+    if tipo is Confronto.DATA:
+        iso = data_iso(valore)
+        if iso is None:
+            segnalazioni.append("formato_non_conforme_al_modulo")
+            return valore, stato
+        return iso, stato
+    if tipo is Confronto.GIORNI:
+        trovato = giorni(valore, cfg)
+        if trovato is None:
+            segnalazioni.append("formato_non_conforme_al_modulo")
+            return valore, stato
+        numero_giorni, convertito = trovato
+        if convertito:
+            segnalazioni.append("convertito_in_giorni")
+            return numero_giorni, Stato.INFERENZA
+        return numero_giorni, stato
+    if tipo is Confronto.NUMERO:
+        cifre = numero(valore)
+        if cifre is None:
+            segnalazioni.append("formato_non_conforme_al_modulo")
+            return valore, stato
+        return cifre, stato
+    if definita.opzioni:
+        ammesse = {normalizza(o) for o in definita.opzioni}
+        usate = [normalizza(o).strip(" .") for o in valore.split(";") if o.strip()]
+        if not usate or any(o not in ammesse for o in usate):
+            segnalazioni.append("opzione_fuori_modulo")
+    return valore, stato
 
 
 def _citazioni_verificate(
