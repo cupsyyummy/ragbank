@@ -11,7 +11,7 @@ sources:
   - code: fei_agent/bozza_word.py
   - code: tests/fixtures/fei/contratti.py
   - code: tests/test_fei_fase2.py
-verified_at: 61e55d7
+verified_at: da57528
 ---
 
 # Agente FEI: famiglie di campi e cinque valutazioni
@@ -41,6 +41,12 @@ Riportano evidenze con citazione, non pareri.
 
 > ⚠️ L'assenza di evidenza è "non trovato", mai "no" né "non critico". Criticità e normativa hanno
 > `solo_dichiarato`: una deduzione diventa "non trovato" (`_rivedi_campo` in `fei_agent/revisore.py`).
+
+## Campo 21 (trasferimento dati)
+`SENSITIVE_DATA_TRANSFER` segue il modulo BCE ufficiale: dati trasferiti fuori dai locali dell'istituzione.
+
+> ⚠️ Non confonderlo con "trasferimento fuori UE/SEE" (vecchia definizione, abbandonata il 15/12): "sì" se il testo dice che
+> il fornitore conserva, tratta o accede ai dati fuori dai locali della banca; "no" solo se lo afferma esplicitamente.
 
 ## Dati personali
 `dato_personale` (contatti e riferimento interno) esclude il valore dai riepiloghi di dettaglio locali.
