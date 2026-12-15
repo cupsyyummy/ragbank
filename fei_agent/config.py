@@ -53,6 +53,8 @@ class ConfigFEI:
     web_timeout_socket_s: float = 60.0
     web_attesa_ms: int = 3000  # ogni quanto la pagina riguarda lo stato di un'analisi in corso
     analista_max_caratteri: int = 100
+    # se più di questa quota dei campi estratti ha errori del modello (quota Gemini finita, rete), l'analisi non vale
+    quota_errori_llm_massima: float = 0.5
     ordine_confidenza: tuple[str, ...] = ("bassa", "media", "alta")
     confidenza_tetto_dedotto: str = "media"  # un valore dedotto o segnalato non supera questo livello
     confidenza_predefinita: str = "media"  # se il modello non la indica

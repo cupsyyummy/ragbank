@@ -254,3 +254,17 @@ def test_intestazioni_limiti_e_analista(tmp_path: Path) -> None:
         server.shutdown()
         server.server_close()
     assert chiama(app, "POST", "/api/casi", {"etichetta": "C", "analista": "A" * 500})[0] == 400
+
+
+def test_analisi_con_errori_del_modello_non_chiude_la_fase(tmp_path: Path, contratti: dict[int, list[Path]]) -> None:
+    class LlmQuotaFinita:
+        nome_modello = "quota-finita"
+
+        def genera_json(self, istruzioni: str, contenuto: str) -> RispostaLLM:
+            raise RuntimeError("429")
+
+    app = Applicazione(RegistroCasi(tmp_path / "casi"), EmbedderFinto, LlmQuotaFinita, CONFIG_FEI, {"config_ricerca": CONFIG_PROVA}, sincrona=True)
+    case_id = chiama(app, "POST", "/api/casi", {"etichetta": "C"})[1]["case_id"]
+    chiama(app, "POST", f"/api/casi/{case_id}/documenti", corpo=contratti[1][0].read_bytes(), extra={"x-nome-file": "c.pdf"})
+    _, caso = chiama(app, "POST", f"/api/casi/{case_id}/analizza", {})
+    assert caso["fase"] == "documenti" and "quota giornaliera" in caso["errore_analisi"] and not caso["voci"]

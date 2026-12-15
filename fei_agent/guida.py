@@ -23,6 +23,7 @@ from fei_agent.llm import ModelloLinguistico
 from fei_agent.orchestratore import RichiestaCaso, analizza_caso
 from fei_agent.schemi import NON_TROVATO, EsitoCaso, RisultatoCampo, Stato
 
+_NESSUNA = type("NessunaDefinizione", (), {"non_nei_contratti": False})()
 STATO_DOCUMENTO = "BOZZA"  # mai approvato: nemmeno un file modificato a mano lo cambia
 
 RE_NOME_CASO = re.compile(r"FEI-(\d{4})", re.ASCII)
@@ -208,6 +209,13 @@ class Guida:
         numero = int(RE_NOME_CASO.fullmatch(self.caso.case_id).group(1))  # type: ignore[union-attr]
         richiesta = RichiestaCaso(numero, self.caso.etichetta, tuple(Path(p) for p in self.caso.documenti))
         esito = analizza_caso(richiesta, embedder, llm, self._cfg, agentico=agentico, definizioni=definizioni, **opzioni)
+        estratti = [r for r in esito.campi if not (definizione_per_nome(r.campo.value) or _NESSUNA).non_nei_contratti]
+        con_errore = [r for r in estratti if any(s.startswith("errore_llm") for s in r.segnalazioni)]
+        if estratti and len(con_errore) / len(estratti) > self._cfg.quota_errori_llm_massima:
+            raise ErroreGuida(
+                "Il modello non ha risposto per la maggior parte dei campi (probabile quota giornaliera di Gemini finita "
+                "o problema di rete). Il caso resta com'è: riprova più tardi con 'Analizza i documenti'."
+            )
         self.caso.voci = [_voce(r) for r in esito.campi]
         self.caso.token = {"ingresso": esito.costi.token_ingresso, "uscita": esito.costi.token_uscita}
         self.caso.fase = Fase.REVISIONE.value
