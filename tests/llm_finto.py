@@ -123,11 +123,13 @@ class LlmRegole:
         return self._fatto(valori, citazioni) if valori else self._assente()
 
     def _sensitive_data_transfer(self, frasi: list[tuple[str, str]]) -> dict[str, object]:
-        si = [(d, f) for d, f in frasi if re.search(r"accede|accedere", f) and re.search(r"India|Stati Uniti", f)]
-        if si:
-            return self._fatto(["sì"], si)
-        no = [(d, f) for d, f in frasi if re.search(r"[Nn]essun trasferimento|alcun trasferimento|non lasciano|vietati trasferimenti", f)]
-        return self._fatto(["no"], no) if no else self._assente()
+        """Sì se i dati stanno presso il fornitore (fuori dai locali della banca); no solo se restano nei locali."""
+        no = [(d, f) for d, f in frasi if re.search(r"presso i locali del Committente", f)]
+        if no:
+            return self._fatto(["no"], no)
+        si = [(d, f) for d, f in frasi if re.search(r"\bdati\b", f)
+              and re.search(r"data center|conservat|risiedon|accede|accedere|regione cloud", f)]
+        return self._fatto(["sì"], si) if si else self._assente()
 
 
 class LlmScriptato:

@@ -15,7 +15,7 @@ e accesso remoto da altri paesi.
 | Località di erogazione del servizio | Paesi o località da cui il servizio è fornito, supportato o gestito | valore (uno o più paesi o città) | sì | Italia (Torino); supporto di secondo livello dalla Spagna |
 | Localizzazione dei dati | Paesi, regioni, città o data center in cui i dati sono conservati e trattati, compresi backup e disaster recovery | valore (elenco di luoghi, con il ruolo di ciascuno) | sì | Primario: data center in Italia (Milano); DR: Irlanda |
 | Categorie di dati trattati | Categorie di dati trattati nell'ambito del servizio | valore (elenco) | sì | dati personali dei clienti, dati dei dipendenti, informazioni bancarie |
-| Trasferimento internazionale dei dati | I dati sono trasferiti verso paesi terzi, fuori dall'UE/SEE | sì/no | sì | no |
+| Trasferimento dei dati (campo 21 del modulo BCE) | Dati riservati, personali o sensibili trasferiti fuori dai locali dell'istituzione che esternalizza (aggiornato il 15/12/2026: non più "fuori dall'UE/SEE") | sì/no | sì | no |
 | Accesso remoto da un altro paese | I dati sono accessibili da remoto da un paese diverso da quello di conservazione | sì/no | sì | sì |
 
 Contesto utile alla ricerca, non campi del form: ruoli privacy (titolare, responsabile,

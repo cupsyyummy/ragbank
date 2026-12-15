@@ -96,14 +96,16 @@ DEFINIZIONI_CLOUD: tuple[DefinizioneCampo, ...] = (
     ),
     DefinizioneCampo(
         CampoCloud.SENSITIVE_DATA_TRANSFER,
-        "Se dati sensibili o personali sono trasferiti o accessibili da paesi fuori dall'UE/SEE.",
+        "Dati riservati, personali o comunque sensibili saranno trasferiti fuori dai locali dell'istituzione "
+        "che esternalizza (campo 21 del modulo BCE: non riguarda l'UE/SEE ma i locali della banca).",
         "\"sì\" o \"no\", seguito da un breve dettaglio solo nelle note",
-        "\"no\" solo se il testo lo afferma esplicitamente (es. divieto di trasferimento fuori UE/SEE "
-        "o dati solo in UE senza accessi extra-UE). Se il testo tace, è non_trovato, MAI \"no\".",
+        "\"sì\" se il testo dice che il fornitore o un subfornitore conserva, tratta o accede ai dati fuori dai locali "
+        "della banca (data center del fornitore, cloud, hosting, accesso remoto). \"no\" solo se il testo afferma "
+        "esplicitamente che i dati restano nei locali della banca. Se il testo tace, è non_trovato, MAI \"no\".",
         (
             "categorie di dati trattati: dati personali, dati sensibili, dati riservati, confidential data, dati dei clienti, dati dei dipendenti, informazioni bancarie e finanziarie, credenziali",
-            "trasferimento internazionale dei dati verso paesi terzi fuori dall'Unione Europea: international transfer, cross-border transfer, third country",
-            "accesso remoto ai dati da un altro paese, modifica dei luoghi di trattamento e conservazione, sub-responsabili e sub-processor del fornitore cloud",
+            "dati conservati e trattati dal fornitore fuori dai locali della banca: data center del fornitore, hosting, cloud, trasferimento dei dati, accesso remoto ai dati da parte del fornitore o dei subfornitori",
+            "i dati restano presso i locali del committente, installazione on premise, dati non trasferiti all'esterno",
         ),
         Confronto.SINO,
     ),

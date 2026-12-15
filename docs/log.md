@@ -1,0 +1,22 @@
+# Work log
+
+Append-only. Newest entries at the bottom.
+
+---
+
+## [2026-12-15] setup | docs/ wiki scaffolded
+
+- Categories: concepts - architecture - subsystems - decisions - reference - operations - history
+- Baseline commit: `61e55d7`
+- Created: `docs/{CLAUDE,index,log}.md`, `raw/`, 4 `.claude/commands/docs-*`,
+  and `.claude/scripts/docs-lint.py`
+
+## [2026-12-15] lite | prima pagina
+
+- Avviato in modalità "grow": pagine aggiunte man mano che il lavoro tocca nuove aree.
+- Scritta `subsystems/fei-famiglie-e-valutazioni.md` dal codice della fase 2 dell'agente FEI. I file piatti
+  esistenti in `docs/` non sono stati toccati.
+
+## [2026-12-15] fix | campo 21 del modulo BCE
+
+- `SENSITIVE_DATA_TRANSFER` riscritto come nel modulo ufficiale: dati trasferiti fuori dai locali dell'istituzione (non più "fuori dall'UE/SEE"). Fixture e gold aggiornati (approvato da Stefano).

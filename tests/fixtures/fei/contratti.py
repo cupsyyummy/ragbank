@@ -93,7 +93,7 @@ def _caso_saas() -> Caso:
     ), {
         "SERVICE_COUNTRIES": {"stato": "fatto", "valore": "Italia"}, "DATA_LOCATIONS": {"stato": "fatto", "valore": "Italia"},
         "CLOUD_SERVICE_MODELS": {"stato": "fatto", "valore": "SaaS"}, "CLOUD_DEPLOYMENT_MODELS": {"stato": "fatto", "valore": "public"},
-        "valutazione_ict": {"stato": "fatto", "valore": "sì"},
+        "SENSITIVE_DATA_TRANSFER": {"stato": "fatto", "valore": "sì"}, "valutazione_ict": {"stato": "fatto", "valore": "sì"},
     })
 
 
@@ -116,7 +116,7 @@ def _casi_cloud() -> tuple[Caso, ...]:
         ), {
             "SERVICE_COUNTRIES": fatto("Italia"), "DATA_LOCATIONS": fatto("Italia; Irlanda"),
             "CLOUD_SERVICE_MODELS": fatto("SaaS"), "CLOUD_DEPLOYMENT_MODELS": fatto("public"),
-            "SENSITIVE_DATA_TRANSFER": fatto("no"),
+            "SENSITIVE_DATA_TRANSFER": fatto("sì"),
         }),
         Caso(2, "Cliente Beta", (
             (n, "docx", _contratto("Cliente Beta S.r.l.", (
@@ -144,7 +144,7 @@ def _casi_cloud() -> tuple[Caso, ...]:
         ), {
             "SERVICE_COUNTRIES": fatto("Francia"), "DATA_LOCATIONS": fatto("Francia"),
             "CLOUD_SERVICE_MODELS": fatto("IaaS"), "CLOUD_DEPLOYMENT_MODELS": fatto("hybrid"),
-            "SENSITIVE_DATA_TRANSFER": fatto("no"),
+            "SENSITIVE_DATA_TRANSFER": fatto("sì"),
         }),
         Caso(4, "Cliente Delta", (
             (n, "docx", _contratto("Cliente Delta S.p.A.", (
@@ -158,7 +158,7 @@ def _casi_cloud() -> tuple[Caso, ...]:
         ), {
             "SERVICE_COUNTRIES": fatto("Italia"), "DATA_LOCATIONS": fatto("Italia"),
             "CLOUD_SERVICE_MODELS": fatto("SaaS; PaaS"), "CLOUD_DEPLOYMENT_MODELS": fatto("community"),
-            "SENSITIVE_DATA_TRANSFER": fatto("no"),
+            "SENSITIVE_DATA_TRANSFER": fatto("sì"),
         }),
         Caso(5, "Cliente Epsilon", (
             (n, "pdf", _contratto("Cliente Epsilon S.r.l.", (
@@ -186,7 +186,7 @@ def _casi_cloud() -> tuple[Caso, ...]:
         ), {
             "SERVICE_COUNTRIES": fatto("Spagna"), "DATA_LOCATIONS": fatto("Spagna; Portogallo"),
             "CLOUD_SERVICE_MODELS": fatto("IaaS"), "CLOUD_DEPLOYMENT_MODELS": fatto("private"),
-            "SENSITIVE_DATA_TRANSFER": fatto("no"),
+            "SENSITIVE_DATA_TRANSFER": fatto("sì"),
         }),
         # Campi assenti: il testo parla solo del modello di servizio; tace su luoghi, deployment, trasferimenti.
         Caso(7, "Cliente Eta", (
@@ -212,7 +212,7 @@ def _casi_cloud() -> tuple[Caso, ...]:
             "SERVICE_COUNTRIES": fatto("Italia"),
             "DATA_LOCATIONS": {"stato": "conflitto", "alternative": ["Italia", "Irlanda"]},
             "CLOUD_SERVICE_MODELS": fatto("SaaS"), "CLOUD_DEPLOYMENT_MODELS": fatto("public"),
-            "SENSITIVE_DATA_TRANSFER": assente,
+            "SENSITIVE_DATA_TRANSFER": fatto("sì"),
         }),
     )
 
