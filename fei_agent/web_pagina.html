@@ -89,6 +89,14 @@ function mostra(caso) {
   if (caso.fase === 'documenti') return mostraDocumenti(p, caso);
   const da = caso.voci.filter(v => !v.confermato).length;
   p.append(el('div', {}, `Documenti: ${caso.documenti}. Campi da decidere: ${da} su ${caso.voci.length}. Token: ${caso.token.ingresso || 0} in ingresso, ${caso.token.uscita || 0} in uscita.`));
+  const r = caso.riepilogo;
+  p.append(el('div', {}, `Riepilogo: ${r.decisi} decisi su ${r.totale} (${r.dai_documenti} dai documenti, ${r.scritti_dall_analista} scritti da te, ${r.da_compilare_a_mano} da compilare a mano, ${r.dedotti} dedotti); campi con segnalazioni: ${r.con_segnalazioni}.`));
+  if (caso.fase === 'revisione' && r.da_decidere > 0) {
+    const sc = sceltaFamiglie(caso.famiglie, true); const agr = el('input', { type: 'checkbox' });
+    p.append(el('details', {}, el('summary', {}, 'Rianalizza i campi non ancora decisi (i campi già decisi non si toccano)'), sc.box,
+      el('label', {}, agr, ' ricerca agentica'), el('br'),
+      el('button', { onclick: () => azione(`/api/casi/${caso.case_id}/rianalizza`, { agentico: agr.checked, famiglie: sc.valori() }) }, 'Rianalizza')));
+  }
   const az = el('div', {});
   az.append(el('a', { href: `/api/casi/${caso.case_id}/bozza_agente.docx` }, 'Scarica la bozza dell\'agente (Word)'));
   if (caso.fase === 'bozza') az.append(' · ', el('a', { href: `/api/casi/${caso.case_id}/bozza.docx` }, 'Scarica la bozza finale (Word)'));
@@ -104,9 +112,20 @@ function mostraDocumenti(p, caso) {
   } }, 'Carica'));
   const ag = el('input', { type: 'checkbox', id: 'agentico' });
   p.append(el('h2', {}, 'Analisi'), el('label', {}, ag, ' ricerca agentica (più chiamate)'), el('br'));
-  const b = el('button', { onclick: () => azione(`/api/casi/${caso.case_id}/analizza`, { agentico: ag.checked }) }, caso.analisi_in_corso ? 'Analisi in corso...' : 'Analizza i documenti');
+  const scelta = sceltaFamiglie(caso.famiglie, false);
+  p.append(el('div', { class: 'nome' }, 'Famiglie di campi da analizzare (meno famiglie = meno chiamate a Gemini):'), scelta.box);
+  const b = el('button', { onclick: () => azione(`/api/casi/${caso.case_id}/analizza`, { agentico: ag.checked, famiglie: scelta.valori() }) }, caso.analisi_in_corso ? 'Analisi in corso...' : 'Analizza i documenti');
   if (caso.analisi_in_corso) b.disabled = true;
   p.append(b, el('div', { class: 'nome' }, 'Può richiedere qualche minuto.'));
+}
+function sceltaFamiglie(famiglie, soloAperte) {
+  const box = el('div', {}); const caselle = [];
+  for (const f of famiglie) {
+    if (soloAperte && f.da_decidere === 0) continue;
+    const c = el('input', { type: 'checkbox' }); c.checked = true; c.dataset.nome = f.nome; caselle.push(c);
+    box.append(el('label', { style: 'display:block' }, c, ` ${f.nome} (${soloAperte ? f.da_decidere + ' da decidere' : f.campi + ' campi'})`));
+  }
+  return { box, valori: () => { const s = caselle.filter(c => c.checked).map(c => c.dataset.nome); return s.length === caselle.length && !soloAperte ? null : s; } };
 }
 function campo(caso, v) {
   const aperto = caso.fase === 'revisione';

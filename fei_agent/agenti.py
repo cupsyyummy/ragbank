@@ -2,7 +2,7 @@
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from pydantic import ValidationError
 
@@ -156,11 +156,20 @@ def estrai_gruppo(
             problemi.append("risposta_llm_non_valida")
             continue
         risultato: dict[str, RispostaAgente] = {}
+        mancanti: list[DefinizioneCampo] = []
         for d in definizioni:
             nome = d.campo.value
             try:
                 risultato[nome] = RispostaAgente(RispostaCampoLLM.model_validate(campi[nome]), tuple(problemi))
             except (KeyError, ValidationError):  # campo mancante o non valido: solo quello torna "non trovato"
                 risultato[nome] = RispostaAgente(RispostaCampoLLM(stato=Stato.NON_TROVATO), (*problemi, "risposta_llm_non_valida"))
+                mancanti.append(d)
+        if mancanti and cfg.ritenti_campi_mancanti > 0:  # una chiamata in più, solo per quei campi (non per i "non trovato" veri)
+            ripresa = estrai_gruppo(
+                mancanti, chunk, etichette, llm, costi, nome_gruppo, replace(cfg, ritenti_campi_mancanti=cfg.ritenti_campi_mancanti - 1)
+            )
+            for d in mancanti:
+                nome = d.campo.value
+                risultato[nome] = RispostaAgente(ripresa[nome].risposta, (*ripresa[nome].segnalazioni, "campo_ritentato"))
         return risultato
     return {nome: RispostaAgente(r.risposta, tuple(problemi)) for nome, r in vuota.items()}

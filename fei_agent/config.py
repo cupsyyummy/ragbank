@@ -23,6 +23,7 @@ class ConfigFEI:
     modello_llm: str = field(default_factory=lambda: os.environ.get("FEI_MODELLO_GEMINI", "gemini-3.5-flash"))
     temperatura: float = 0.0
     tentativi_llm: int = 2  # secondo tentativo se il JSON non è valido
+    ritenti_campi_mancanti: int = 1  # chiamate in più, solo per i campi che mancano o non sono validi in una risposta di gruppo
     campi_per_chiamata: int = 10  # massimo di campi di una famiglia estratti con una sola chiamata al modello
     prezzo_ingresso_milione: float = 0.0  # da impostare col listino approvato; 0 = solo token
     prezzo_uscita_milione: float = 0.0

@@ -132,8 +132,9 @@ class Applicazione:
         guida = Guida(self._registro, self._registro.carica(case_id), self._cfg)
         if resto == "/documenti":
             return self._carica_documento(guida, intestazioni, corpo)
-        if resto == "/analizza":
-            return self._avvia_analisi(guida, bool(_dati(corpo).get("agentico", False)))
+        if resto in ("/analizza", "/rianalizza"):
+            dati = _dati(corpo)
+            return self._avvia_analisi(guida, bool(dati.get("agentico", False)), _famiglie(dati), resto == "/rianalizza")
         if resto == "/chiudi":
             guida.chiudi_bozza()
             return _json(self._vista(case_id))
@@ -162,27 +163,31 @@ class Applicazione:
         guida.aggiungi_documento_da_byte(unquote(intestazioni.get("x-nome-file", "documento")), corpo)
         return _json(self._vista(guida.caso.case_id))
 
-    def _avvia_analisi(self, guida: Guida, agentico: bool) -> Risposta:
+    def _avvia_analisi(self, guida: Guida, agentico: bool, famiglie: list[str] | None, rianalisi: bool) -> Risposta:
         case_id = guida.caso.case_id
-        if not guida.caso.documenti:
-            raise ErroreGuida("Aggiungi almeno un documento prima di analizzare il caso.")
-        if guida.caso.fase != Fase.DOCUMENTI.value:
+        fase_attesa = Fase.REVISIONE if rianalisi else Fase.DOCUMENTI
+        if guida.caso.fase != fase_attesa.value:
             raise ErroreGuida(f"Operazione non disponibile: il caso è nella fase '{guida.caso.fase}'.")
+        if not rianalisi and not guida.caso.documenti:
+            raise ErroreGuida("Aggiungi almeno un documento prima di analizzare il caso.")
         self._errori.pop(case_id, None)
         self._in_analisi.add(case_id)
-        lavoro = threading.Thread(target=self._analizza, args=(guida, agentico), daemon=True)
+        lavoro = threading.Thread(target=self._analizza, args=(guida, agentico, famiglie, rianalisi), daemon=True)
         lavoro.start()
         if self._sincrona:
             lavoro.join()
         return _json(self._vista(case_id), 202)
 
-    def _analizza(self, guida: Guida, agentico: bool) -> None:
+    def _analizza(self, guida: Guida, agentico: bool, famiglie: list[str] | None, rianalisi: bool) -> None:
         case_id = guida.caso.case_id
         try:
-            guida.analizza(self._crea_embedder(), self._crea_llm(), agentico, **self._opzioni)
+            if rianalisi:
+                guida.rianalizza(self._crea_embedder(), self._crea_llm(), agentico, famiglie, **self._opzioni)
+            else:
+                guida.analizza(self._crea_embedder(), self._crea_llm(), agentico, famiglie=famiglie, **self._opzioni)
         except ErroreGuida as errore:
             self._errori[case_id] = str(errore)
-        except Exception as errore:  # il caso resta salvato in fase documenti: si può riprovare
+        except Exception as errore:  # il caso resta salvato com'era: si può riprovare
             self._errori[case_id] = f"Analisi interrotta ({type(errore).__name__}). Il caso è salvato: riprova."
         finally:
             self._in_analisi.discard(case_id)
@@ -208,6 +213,7 @@ class Applicazione:
     def _vista(self, case_id: str) -> dict[str, Any]:
         """Caso per la pagina: voci con il testo ufficiale del modulo; i documenti solo per numero."""
         caso = self._registro.carica(case_id)
+        guida = Guida(self._registro, caso, self._cfg)
         voci = []
         for v in caso.voci:
             voce = asdict(v)
@@ -224,6 +230,8 @@ class Applicazione:
             "documenti": len(caso.documenti),
             "voci": voci,
             "token": caso.token,
+            "riepilogo": guida.riepilogo(),
+            "famiglie": guida.famiglie(),
             "attesa_ms": self._cfg.web_attesa_ms,
             "analisi_in_corso": case_id in self._in_analisi,
             "errore_analisi": self._errori.get(case_id, ""),
@@ -237,6 +245,16 @@ class _SenzaModello:
 
     def genera_json(self, istruzioni: str, contenuto: str) -> Any:
         raise RuntimeError("modello non disponibile")
+
+
+def _famiglie(dati: dict[str, Any]) -> list[str] | None:
+    """Famiglie scelte dalla pagina; assente = tutte."""
+    scelte = dati.get("famiglie")
+    if scelte is None:
+        return None
+    if not isinstance(scelte, list) or not all(isinstance(f, str) for f in scelte):
+        raise ErroreGuida("Famiglia di campi non valida.")
+    return scelte
 
 
 def _dati(corpo: bytes) -> dict[str, Any]:

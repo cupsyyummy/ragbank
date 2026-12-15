@@ -21,6 +21,7 @@ from fei_agent.campi import DEFINIZIONI_TUTTE, Confronto, DefinizioneCampo, defi
 from fei_agent.config import CONFIG_FEI, ConfigFEI
 from fei_agent.llm import ModelloLinguistico
 from fei_agent.orchestratore import RichiestaCaso, analizza_caso
+from fei_agent.revisore import risultato_non_nei_contratti
 from fei_agent.schemi import NON_TROVATO, EsitoCaso, RisultatoCampo, Stato
 
 _NESSUNA = type("NessunaDefinizione", (), {"non_nei_contratti": False})()
@@ -200,28 +201,102 @@ class Guida:
         llm: ModelloLinguistico,
         agentico: bool = False,
         definizioni: Sequence[DefinizioneCampo] = DEFINIZIONI_TUTTE,
+        famiglie: Sequence[str] | None = None,
         **opzioni: Any,
     ) -> EsitoCaso:
-        """Legge i documenti, cerca e compila le voci di tutte le famiglie. Passa alla revisione."""
+        """Legge i documenti, cerca e compila le voci. Passa alla revisione.
+
+        Con `famiglie` analizza (e paga) solo quelle; gli altri campi restano "non trovato / non analizzato"
+        e si possono analizzare dopo con `rianalizza`.
+        """
         self._serve_fase(Fase.DOCUMENTI)
         if not self.caso.documenti:
             raise ErroreGuida("Aggiungi almeno un documento prima di analizzare il caso.")
-        numero = int(RE_NOME_CASO.fullmatch(self.caso.case_id).group(1))  # type: ignore[union-attr]
-        richiesta = RichiestaCaso(numero, self.caso.etichetta, tuple(Path(p) for p in self.caso.documenti))
-        esito = analizza_caso(richiesta, embedder, llm, self._cfg, agentico=agentico, definizioni=definizioni, **opzioni)
-        estratti = [r for r in esito.campi if not (definizione_per_nome(r.campo.value) or _NESSUNA).non_nei_contratti]
-        con_errore = [r for r in estratti if any(s.startswith("errore_llm") for s in r.segnalazioni)]
-        if estratti and len(con_errore) / len(estratti) > self._cfg.quota_errori_llm_massima:
-            raise ErroreGuida(
-                "Il modello non ha risposto per la maggior parte dei campi (probabile quota giornaliera di Gemini finita "
-                "o problema di rete). Il caso resta com'è: riprova più tardi con 'Analizza i documenti'."
-            )
-        self.caso.voci = [_voce(r) for r in esito.campi]
+        scelte = self._scelte(definizioni, famiglie)
+        esito = self._esegui(scelte, embedder, llm, agentico, opzioni)
+        per_nome = {r.campo.value: _voce(r) for r in esito.campi}
+        self.caso.voci = [
+            per_nome.get(d.campo.value) or (_voce(risultato_non_nei_contratti(d.campo)) if d.non_nei_contratti else _non_analizzato(d))
+            for d in definizioni
+        ]
         self.caso.token = {"ingresso": esito.costi.token_ingresso, "uscita": esito.costi.token_uscita}
         self.caso.fase = Fase.REVISIONE.value
         self._registro.salva(self.caso)
         self.esporta_word("bozza_agente.docx")  # il risultato dell'agente, prima delle tue decisioni
         return esito
+
+    def rianalizza(
+        self,
+        embedder: Embedder,
+        llm: ModelloLinguistico,
+        agentico: bool = False,
+        famiglie: Sequence[str] | None = None,
+        **opzioni: Any,
+    ) -> EsitoCaso:
+        """Rilancia l'analisi solo sui campi NON ancora decisi (di certe famiglie). I campi decisi non si toccano mai."""
+        self._serve_fase(Fase.REVISIONE)
+        aperti = {v.campo for v in self.caso.voci if not v.confermato}
+        scelte = [d for d in self._scelte(DEFINIZIONI_TUTTE, famiglie) if d.campo.value in aperti and not d.non_nei_contratti]
+        if not scelte:
+            raise ErroreGuida("Non ci sono campi da rianalizzare: quelli già decisi non si toccano.")
+        esito = self._esegui(scelte, embedder, llm, agentico, opzioni)
+        nuove = {r.campo.value: _voce(r) for r in esito.campi}
+        self.caso.voci = [nuove.get(v.campo) if v.campo in nuove and not v.confermato else v for v in self.caso.voci]
+        self.caso.token = {
+            "ingresso": self.caso.token.get("ingresso", 0) + esito.costi.token_ingresso,
+            "uscita": self.caso.token.get("uscita", 0) + esito.costi.token_uscita,
+        }
+        self._registro.salva(self.caso)
+        return esito
+
+    def _scelte(self, definizioni: Sequence[DefinizioneCampo], famiglie: Sequence[str] | None) -> list[DefinizioneCampo]:
+        if famiglie is None:
+            return list(definizioni)
+        sconosciute = set(famiglie) - {d.famiglia for d in DEFINIZIONI_TUTTE}
+        if sconosciute or not famiglie:
+            raise ErroreGuida("Famiglia di campi non valida.")
+        return [d for d in definizioni if d.famiglia in famiglie]
+
+    def _esegui(self, scelte: list[DefinizioneCampo], embedder: Embedder, llm: ModelloLinguistico, agentico: bool, opzioni: dict[str, Any]) -> EsitoCaso:
+        """Analisi dei campi scelti. Se il modello non risponde per quasi tutti, l'analisi non vale e il caso non cambia."""
+        numero = int(RE_NOME_CASO.fullmatch(self.caso.case_id).group(1))  # type: ignore[union-attr]
+        richiesta = RichiestaCaso(numero, self.caso.etichetta, tuple(Path(p) for p in self.caso.documenti))
+        esito = analizza_caso(richiesta, embedder, llm, self._cfg, agentico=agentico, definizioni=scelte, **opzioni)
+        estratti = [r for r in esito.campi if not (definizione_per_nome(r.campo.value) or _NESSUNA).non_nei_contratti]
+        con_errore = [r for r in estratti if any(s.startswith("errore_llm") for s in r.segnalazioni)]
+        if estratti and len(con_errore) / len(estratti) > self._cfg.quota_errori_llm_massima:
+            raise ErroreGuida(
+                "Il modello non ha risposto per la maggior parte dei campi (probabile quota giornaliera di Gemini finita "
+                "o problema di rete). Il caso resta com'è: riprova più tardi."
+            )
+        return esito
+
+    def famiglie(self) -> list[dict[str, Any]]:
+        """Famiglie di campi estratti dai contratti: quanti campi e quanti ancora da decidere (per scegliere cosa analizzare)."""
+        aperti = {v.campo for v in self.caso.voci if not v.confermato}
+        risultato: dict[str, dict[str, Any]] = {}
+        for d in DEFINIZIONI_TUTTE:
+            if d.non_nei_contratti:
+                continue  # niente da analizzare: non contano
+            voce = risultato.setdefault(d.famiglia, {"nome": d.famiglia, "campi": 0, "da_decidere": 0})
+            voce["campi"] += 1
+            voce["da_decidere"] += d.campo.value in aperti
+        return list(risultato.values())
+
+    def riepilogo(self) -> dict[str, int]:
+        """Conteggi per l'analista: quanti campi sono decisi, da dove vengono, quanti restano da compilare a mano."""
+        voci = self.caso.voci
+        decisi = [v for v in voci if v.confermato]
+        return {
+            "totale": len(voci),
+            "decisi": len(decisi),
+            "da_decidere": len(voci) - len(decisi),
+            "dai_documenti": sum(1 for v in decisi if v.fonte == Fonte.ESTRATTO.value),
+            "scritti_dall_analista": sum(1 for v in decisi if v.fonte == Fonte.UTENTE.value),
+            "da_compilare_a_mano": sum(1 for v in decisi if v.fonte == Fonte.MANCANTE.value),
+            "dedotti": sum(1 for v in decisi if v.stato == Stato.INFERENZA.value),
+            "con_segnalazioni": sum(1 for v in voci if v.segnalazioni),
+        }
 
     # ---- fase revisione
 
@@ -234,6 +309,8 @@ class Guida:
         voce = self._voce(campo)
         if voce.stato == Stato.CONFLITTO.value:
             raise ErroreGuida("Le fonti sono in conflitto: scegli un valore o scrivine uno.")
+        if "non_analizzato" in voce.segnalazioni:
+            raise ErroreGuida("Questo campo non è stato analizzato: rianalizzalo, scrivi un valore o lascialo non trovato.")
         voce.confermato = True
         if voce.stato == Stato.NON_TROVATO.value:
             voce.fonte = Fonte.MANCANTE.value
@@ -312,6 +389,12 @@ class Guida:
             "**BOZZA: da revisionare da una persona. Non è un'approvazione né un parere di conformità.**",
             "",
         ]
+        r = self.riepilogo()
+        righe.append(
+            f"Riepilogo: {r['decisi']} campi decisi su {r['totale']} ({r['dai_documenti']} dai documenti, "
+            f"{r['scritti_dall_analista']} scritti dall'analista, {r['da_compilare_a_mano']} da compilare a mano)."
+        )
+        righe.append("")
         for v in self.caso.voci:
             valore = v.valore if v.valore else NON_TROVATO
             origine = {"estratto": "dai documenti", "utente": "scelto o scritto dall'utente", "mancante": "da compilare a mano"}[v.fonte]
@@ -332,6 +415,14 @@ class Guida:
             if v.campo == campo:
                 return v
         raise ErroreGuida("Campo sconosciuto.")
+
+
+def _non_analizzato(d: DefinizioneCampo) -> VoceCampo:
+    """Campo non ancora analizzato (famiglia non scelta): resta da decidere, mai "no"."""
+    return VoceCampo(
+        campo=d.campo.value, stato=Stato.NON_TROVATO.value, valore=None, segnalazioni=["non_analizzato"],
+        fonte=Fonte.MANCANTE.value, richiede_revisione=True, motivi_revisione=["campo non ancora analizzato"],
+    )
 
 
 def _voce(r: RisultatoCampo) -> VoceCampo:

@@ -268,3 +268,47 @@ def test_analisi_con_errori_del_modello_non_chiude_la_fase(tmp_path: Path, contr
     chiama(app, "POST", f"/api/casi/{case_id}/documenti", corpo=contratti[1][0].read_bytes(), extra={"x-nome-file": "c.pdf"})
     _, caso = chiama(app, "POST", f"/api/casi/{case_id}/analizza", {})
     assert caso["fase"] == "documenti" and "quota giornaliera" in caso["errore_analisi"] and not caso["voci"]
+
+
+def _parti_estraibili() -> list[str]:
+    from fei_agent.campi import DEFINIZIONI_TUTTE
+
+    return [d.campo.value for d in DEFINIZIONI_TUTTE if d.famiglia == "corporate_parties" and not d.non_nei_contratti]
+
+
+def test_analisi_di_una_sola_famiglia_e_rianalisi_dei_campi_aperti(tmp_path: Path, contratti: dict[int, list[Path]]) -> None:
+    app, registro, llm = nuova_app(tmp_path)
+    case_id = chiama(app, "POST", "/api/casi", {"etichetta": "C"})[1]["case_id"]
+    chiama(app, "POST", f"/api/casi/{case_id}/documenti", corpo=contratti[1][0].read_bytes(), extra={"x-nome-file": "c.pdf"})
+    chiama(app, "POST", f"/api/casi/{case_id}/analizza", {"famiglie": ["non_esiste"]})
+    _, caso = chiama(app, "GET", f"/api/casi/{case_id}")
+    assert caso["fase"] == "documenti" and "Famiglia" in caso["errore_analisi"]
+    prima = chiama(app, "POST", f"/api/casi/{case_id}/analizza", {"famiglie": ["cloud_data_location"]})[1]
+    assert prima["fase"] == "revisione" and prima["token"]["ingresso"] > 0
+    parti = _parti_estraibili()
+    assert all("non_analizzato" in v["segnalazioni"] for v in prima["voci"] if v["campo"] in parti)
+    assert all(v["stato"] == "non_trovato" and not v["confermato"] for v in prima["voci"] if v["campo"] in parti)  # mai "no"
+    interni = [v for v in prima["voci"] if v["campo"].startswith("int_")]
+    assert interni and not any("non_analizzato" in v["segnalazioni"] for v in interni)  # i non-nei-contratti hanno il risultato standard
+    assert chiama(app, "POST", f"/api/casi/{case_id}/campi/{parti[0]}/conferma", {})[0] == 400  # non analizzato: niente conferma a vuoto
+    # decido due campi che la rianalisi riprenderebbe: uno scritto a mano, uno lasciato non trovato
+    chiama(app, "POST", f"/api/casi/{case_id}/campi/{parti[0]}/correggi", {"valore": "Scelto dall'analista"})
+    chiama(app, "POST", f"/api/casi/{case_id}/campi/{parti[1]}/non-trovato", {})
+    prima_decisi = {v["campo"]: v for v in chiama(app, "GET", f"/api/casi/{case_id}")[1]["voci"] if v["campo"] in parti[:2]}
+    chiama(app, "POST", f"/api/casi/{case_id}/rianalizza", {"famiglie": ["corporate_parties"]})
+    _, dopo = chiama(app, "GET", f"/api/casi/{case_id}")
+    assert not dopo["errore_analisi"] and dopo["token"]["ingresso"] > prima["token"]["ingresso"]  # i token si sommano
+    per_nome = {v["campo"]: v for v in dopo["voci"]}
+    assert all(per_nome[n] == prima_decisi[n] for n in parti[:2])  # i campi decisi sono identici
+    riprese = [n for n in parti[2:] if "non_analizzato" not in per_nome[n]["segnalazioni"]]
+    assert len(riprese) == len(parti) - 2  # gli altri campi della famiglia sono stati analizzati
+    famiglie = {f["nome"]: f for f in dopo["famiglie"]}
+    assert famiglie["corporate_parties"]["campi"] == len(parti) and "int_" not in " ".join(famiglie)
+    assert dopo["riepilogo"]["decisi"] == 2 and dopo["riepilogo"]["scritti_dall_analista"] == 1
+    # tutto deciso: niente da rianalizzare
+    for v in dopo["voci"]:
+        if not v["confermato"]:
+            chiama(app, "POST", f"/api/casi/{case_id}/campi/{v['campo']}/non-trovato", {})
+    chiama(app, "POST", f"/api/casi/{case_id}/rianalizza", {})
+    _, fine = chiama(app, "GET", f"/api/casi/{case_id}")
+    assert "rianalizzare" in fine["errore_analisi"] and fine["riepilogo"]["da_decidere"] == 0

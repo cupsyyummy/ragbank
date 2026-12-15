@@ -1,6 +1,7 @@
 """Fase 2: parti, date e preavvisi, campi non nei contratti e cinque valutazioni separate (dati sintetici)."""
 
 import re
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -249,6 +250,7 @@ def test_gruppo_con_campo_mancante_o_risposta_non_valida() -> None:
 
     from core.schemi import ChunkTrovato
     from fei_agent.agenti import estrai_gruppo
+    from fei_agent.config import CONFIG_FEI
     from fei_agent.schemi import Costi
     from tests.llm_finto import LlmScriptato
 
@@ -258,14 +260,65 @@ def test_gruppo_con_campo_mancante_o_risposta_non_valida() -> None:
     parziale = {"campi": {"legge_applicabile": {"stato": "fatto", "valore": "Legge italiana",
                                                 "citazioni": [{"documento": "d.pdf", "estratto": "Legge italiana."}]}}}
     costi = Costi()
-    r = estrai_gruppo(defs, chunk, {}, LlmScriptato(parziale), costi, "gruppo:x")
+    senza_ritenti = replace(CONFIG_FEI, ritenti_campi_mancanti=0)
+    r = estrai_gruppo(defs, chunk, {}, LlmScriptato(parziale), costi, "gruppo:x", senza_ritenti)
     assert r["legge_applicabile"].risposta.stato is Stato.FATTO
     assert r["sla_definiti"].risposta.stato is Stato.NON_TROVATO and "risposta_llm_non_valida" in r["sla_definiti"].segnalazioni
     assert costi.chiamate == 1  # un solo giro per due campi
-    rotta = estrai_gruppo(defs, chunk, {}, LlmScriptato("non è json"), Costi(), "gruppo:x")
+    rotta = estrai_gruppo(defs, chunk, {}, LlmScriptato("non è json"), Costi(), "gruppo:x", senza_ritenti)
     assert all(x.risposta.stato is Stato.NON_TROVATO and "risposta_llm_non_valida" in x.segnalazioni for x in rotta.values())
     senza = estrai_gruppo(defs, [], {}, LlmScriptato(json.dumps(parziale)), Costi(), "gruppo:x")
     assert all("nessun_passaggio" in x.segnalazioni for x in senza.values())  # senza passaggi nessuna chiamata
+
+
+class _LlmRegistra:
+    """LlmScriptato che ricorda i contenuti dei prompt."""
+
+    nome_modello = "registra"
+
+    def __init__(self, *risposte: object) -> None:
+        from tests.llm_finto import LlmScriptato
+
+        self._interno = LlmScriptato(*risposte)  # type: ignore[arg-type]
+        self.contenuti: list[str] = []
+
+    @property
+    def chiamate(self) -> int:
+        return self._interno.chiamate
+
+    def genera_json(self, istruzioni: str, contenuto: str):  # type: ignore[no-untyped-def]
+        self.contenuti.append(contenuto)
+        return self._interno.genera_json(istruzioni, contenuto)
+
+
+def test_campo_mancante_in_un_gruppo_viene_ritentato_da_solo() -> None:
+    from core.schemi import ChunkTrovato
+    from fei_agent.agenti import estrai_gruppo
+    from fei_agent.schemi import Costi
+    from tests.llm_finto import LlmScriptato
+
+    defs = [definizione(CampoClausola.LEGGE_APPLICABILE), definizione(CampoClausola.SLA_DEFINITI)]
+    chunk = [ChunkTrovato(chunk_id="c1", documentName="d.pdf", pageIds=["P1"], pagine=[1], sezione="", percorso="", gruppi=["g"],
+                          trovato_da=[], coseno=0.9, testo="Legge italiana. SLA con penali.")]
+    cit = lambda frase: [{"documento": "d.pdf", "estratto": frase}]  # noqa: E731
+    primo = {"campi": {"legge_applicabile": {"stato": "fatto", "valore": "Legge italiana", "citazioni": cit("Legge italiana.")}}}
+    secondo = {"campi": {"sla_definiti": {"stato": "fatto", "valore": "sì", "citazioni": cit("SLA con penali.")}}}
+    llm, costi = _LlmRegistra(primo, secondo), Costi()
+    r = estrai_gruppo(defs, chunk, {}, llm, costi, "gruppo:x")
+    assert llm.chiamate == 2 and costi.chiamate == 2
+    assert "CAMPO: sla_definiti" in llm.contenuti[1] and "CAMPO: legge_applicabile" not in llm.contenuti[1]  # la seconda chiamata: solo il mancante
+    assert r["legge_applicabile"].risposta.valore == "Legge italiana" and "campo_ritentato" not in r["legge_applicabile"].segnalazioni
+    assert r["sla_definiti"].risposta.valore == "sì" and "campo_ritentato" in r["sla_definiti"].segnalazioni
+    # un "non trovato" dichiarato dal modello NON è un campo mancante: nessuna chiamata in più
+    onesto = {"campi": {n: {"stato": "non_trovato", "valore": None, "citazioni": []} for n in ("legge_applicabile", "sla_definiti")}}
+    llm2 = LlmScriptato(onesto)
+    estrai_gruppo(defs, chunk, {}, llm2, Costi(), "gruppo:x")
+    assert llm2.chiamate == 1
+    # un modello che omette sempre il campo: una sola chiamata in più, poi "non trovato" (niente cicli)
+    llm3 = LlmScriptato(primo)
+    r3 = estrai_gruppo(defs, chunk, {}, llm3, Costi(), "gruppo:x")
+    assert llm3.chiamate == 2 and r3["sla_definiti"].risposta.stato is Stato.NON_TROVATO
+    assert "risposta_llm_non_valida" in r3["sla_definiti"].segnalazioni
 
 
 def test_bozza_mostra_il_testo_del_modulo_accanto_al_nome_interno() -> None:

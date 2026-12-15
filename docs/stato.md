@@ -268,3 +268,5 @@ Dettagli e proposte in `docs/piano.md`, sezione 5.
   formato non alzato, già corretto.
 
 - Chat per caso e pagina web locale (`fei_agent/chat.py`, `web.py`, `web_pagina.html`; test in `tests/test_fei_web.py`): vedi `docs/fei_agent.md`. Revisore a contesto pulito eseguito, problemi corretti. Non provata con Gemini reale (solo modello finto): la qualità delle risposte della chat va vista da Stefano in locale.
+
+- 15/12 (sera): ritentativo dei soli campi mancanti nei gruppi, analisi/rianalisi per famiglie, riepilogo di revisione (vedi `docs/fei_agent.md`). Revisore a contesto pulito eseguito, problemi corretti.
