@@ -15,7 +15,8 @@ sources:
   - code: tests/test_fei_fase2.py
   - code: fei_agent/chat.py
   - code: fei_agent/web.py
-verified_at: 929ceb0
+  - code: fei_agent/guida.py
+verified_at: 49a4d72
 ---
 
 # Agente FEI: famiglie di campi e cinque valutazioni
@@ -84,3 +85,5 @@ senza evidenza). Il modello finto prova la catena, non la qualità di Gemini.
 > ⚠️ Il riepilogo che va al modello nella chat non deve mai contenere il valore di un campo `dato_personale`, nemmeno nelle alternative di un conflitto, e un valore scritto dall'analista (`fonte=utente`) non va mostrato come "fatto dei documenti".
 
 > ⚠️ La chiamata al modello della chat non deve stare sotto il lock globale dell'app: bloccherebbe anche il controllo dello stato di un'analisi. Si usa un lock per caso.
+
+> ⚠️ `Guida.rianalizza` sostituisce solo le voci non ancora decise (`confermato` falso): se la condizione cambia, si perdono le decisioni dell'analista. I campi di famiglie non scelte in `analizza` restano "non analizzato" (non confermabili a vuoto); i campi `non_nei_contratti` hanno sempre il risultato standard.
