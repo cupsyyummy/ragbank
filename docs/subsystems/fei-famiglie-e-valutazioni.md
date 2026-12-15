@@ -15,7 +15,7 @@ sources:
   - code: tests/test_fei_fase2.py
   - code: fei_agent/chat.py
   - code: fei_agent/web.py
-verified_at: e960943
+verified_at: 929ceb0
 ---
 
 # Agente FEI: famiglie di campi e cinque valutazioni
