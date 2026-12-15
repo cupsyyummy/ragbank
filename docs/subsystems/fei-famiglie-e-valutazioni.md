@@ -12,7 +12,7 @@ sources:
   - code: fei_agent/bozza_word.py
   - code: tests/fixtures/fei/contratti.py
   - code: tests/test_fei_fase2.py
-verified_at: da57528
+verified_at: 977ba59
 ---
 
 # Agente FEI: famiglie di campi e cinque valutazioni
