@@ -5,11 +5,13 @@ sola chiamata a `core.ricerca.cerca` serve tutti gli agenti.
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 
 from core.famiglie import CatalogoFamiglie, Famiglia, crea_catalogo
-from fei_agent.schemi import Campo, CampoCloud, CampoContatti, CampoCriticita
+from fei_agent.schemi import (
+    Campo, CampoCloud, CampoContatti, CampoContratto, CampoCriticita, CampoParti, CampoValutazione,
+)
 
 
 class Confronto(StrEnum):
@@ -22,6 +24,8 @@ class Confronto(StrEnum):
     DATA = "data"
     TELEFONI = "telefoni"
     EMAIL = "email"
+    NOMI = "nomi"  # elenco di nomi di aziende
+    GIORNI = "giorni"  # numero di giorni
 
 
 @dataclass(frozen=True)
@@ -39,6 +43,11 @@ class DefinizioneCampo:
         "contratto di appalto di servizi",
         "nomina a responsabile del trattamento",
     )
+    # Campo che non sta nei contratti (indicazione dell'utente): sempre "non trovato", senza ricerca né modello
+    non_nei_contratti: bool = False
+    # Accettato solo se i documenti lo dichiarano esplicitamente (stato "fatto"): mai dedotto
+    solo_dichiarato: bool = False
+    dato_personale: bool = False  # non si scrive nei riepiloghi di dettaglio
 
 
 DEFINIZIONI_CLOUD: tuple[DefinizioneCampo, ...] = (
@@ -105,8 +114,8 @@ DEFINIZIONI = DEFINIZIONI_CLOUD  # nome storico: la prima famiglia implementata
 
 
 def _d(campo: Campo, famiglia: str, descrizione: str, formato: str, assenza: str, query: tuple[str, ...],
-       confronto: Confronto, tipi: tuple[str, ...]) -> DefinizioneCampo:
-    return DefinizioneCampo(campo, descrizione, formato, assenza, query, confronto, famiglia, tipi)
+       confronto: Confronto, tipi: tuple[str, ...], **opzioni: bool) -> DefinizioneCampo:
+    return DefinizioneCampo(campo, descrizione, formato, assenza, query, confronto, famiglia, tipi, **opzioni)
 
 
 _TIPI_CRITICITA = (
@@ -126,7 +135,7 @@ DEFINIZIONI_CRITICITA: tuple[DefinizioneCampo, ...] = (
        "La funzione esternalizzata è dichiarata critica o importante (FEI) nei documenti.",
        "\"sì\" o \"no\"", "\"no\" solo se un documento dichiara che NON è critica o importante; il silenzio è non_trovato, MAI \"no\"." + _NON_VALUTARE,
        ("funzione critica o importante critical or important function FEI classificazione criticità materialità material outsourcing esternalizzazione materiale confermata preliminare",),
-       Confronto.SINO, _TIPI_CRITICITA),
+       Confronto.SINO, _TIPI_CRITICITA, solo_dichiarato=True),
     _d(CampoCriticita.DATA_VALUTAZIONE_CRITICITA, "regulatory_criticality",
        "Data dell'ultima valutazione di criticità o importanza.",
        "una data gg/mm/aaaa", "Se nessun documento riporta la data della valutazione, è non_trovato." + _NON_VALUTARE,
@@ -146,7 +155,7 @@ DEFINIZIONI_CRITICITA: tuple[DefinizioneCampo, ...] = (
        "La funzione supporta operazioni time-critical o richiede disponibilità permanente, come dichiarato nei documenti.",
        "\"sì\" o \"no\"", "\"no\" solo se un documento lo esclude; il silenzio è non_trovato, MAI \"no\"." + _NON_VALUTARE,
        ("time critical operazioni critiche nel tempo permanent availability disponibilità permanente tolleranza all'interruzione",),
-       Confronto.SINO, _TIPI_CRITICITA),
+       Confronto.SINO, _TIPI_CRITICITA, solo_dichiarato=True),
     _d(CampoCriticita.RISK_RATING, "regulatory_criticality",
        "Rating di rischio dell'accordo riportato nei documenti (alto, medio, basso o testo).",
        _DESCRIZIONE, "Se i documenti non riportano un rating, è non_trovato." + _NON_VALUTARE,
@@ -188,7 +197,154 @@ DEFINIZIONI_CONTATTI: tuple[DefinizioneCampo, ...] = (
        ("indirizzo della sede del committente contatto per le notifiche",), Confronto.TESTO, _TIPI_CONTATTI),
 )
 
-DEFINIZIONI_TUTTE: tuple[DefinizioneCampo, ...] = (*DEFINIZIONI_CLOUD, *DEFINIZIONI_CRITICITA, *DEFINIZIONI_CONTATTI)
+# ---------------------------------------------------------------- parti (corporate_parties)
+
+_TIPI_PARTI = ("contratto di appalto di servizi", "notifica bce")
+_NON_NEI_CONTRATTI = "Non è nei contratti (indicazione dell'utente): sempre non trovato, nessuna estrazione."
+_NOME_AZIENDA = "denominazione legale dell'azienda (nome e forma giuridica)"
+_ELENCO_AZIENDE = "denominazioni legali separate da punto e virgola"
+_ASSENZA_PARTI = "Se il testo non nomina l'azienda richiesta con quel ruolo, è non_trovato. Non confondere i ruoli (banca, fornitore, subfornitore, gruppo)."
+
+
+def _nn(campo: Campo, famiglia: str, descrizione: str) -> DefinizioneCampo:
+    """Campo che non sta nei contratti: nessuna query, nessuna estrazione."""
+    return _d(campo, famiglia, descrizione, "-", _NON_NEI_CONTRATTI, (), Confronto.TESTO, (), non_nei_contratti=True)
+
+
+DEFINIZIONI_PARTI: tuple[DefinizioneCampo, ...] = (
+    _d(CampoParti.ISTITUZIONE_NOTIFICANTE, "corporate_parties",
+       "Banca che invia la notifica (istituzione notificante): la parte che nel contratto è la Banca, il Committente o il Cliente.",
+       _NOME_AZIENDA, _ASSENZA_PARTI,
+       ("parti del contratto: banca committente, Customer, Bank, istituzione notificante, submitting institution",),
+       Confronto.NOMI, _TIPI_PARTI),
+    _d(CampoParti.ENTITA_COPERTE, "corporate_parties",
+       "Entità vigilate che ricevono effettivamente il servizio (Legal Entity Receiving the Service). Un elenco di società del gruppo o di potenziali beneficiari NON basta.",
+       _ELENCO_AZIENDE, _ASSENZA_PARTI,
+       ("entità vigilate coperte dall'accordo, Legal Entity Receiving the Service, società beneficiarie, destinatari del servizio",),
+       Confronto.NOMI, _TIPI_PARTI),
+    _d(CampoParti.FORNITORE_DENOMINAZIONE, "corporate_parties",
+       "Ragione sociale e forma giuridica del fornitore (service provider, appaltatore).",
+       _NOME_AZIENDA, _ASSENZA_PARTI + " \"il Fornitore è la società indicata in epigrafe\" non contiene il nome.",
+       ("fornitore, service provider, Supplier, appaltatore: denominazione legale, ragione sociale, forma giuridica S.p.A. S.r.l.",),
+       Confronto.NOMI, _TIPI_PARTI),
+    _d(CampoParti.CAPOGRUPPO_FORNITORE, "corporate_parties",
+       "Capogruppo (ultimate parent) del fornitore, se i documenti la indicano.",
+       _NOME_AZIENDA, _ASSENZA_PARTI,
+       ("capogruppo del fornitore, società controllante, ultimate parent undertaking, gruppo societario",),
+       Confronto.NOMI, _TIPI_PARTI),
+    _d(CampoParti.SUBFORNITORI, "corporate_parties",
+       "Subfornitori o subappaltatori del fornitore indicati nei documenti (non il fornitore principale).",
+       _ELENCO_AZIENDE, _ASSENZA_PARTI,
+       ("subfornitori e subappaltatori, subcontractor, sub-provider: denominazione, sede, paese, ruolo nella fornitura",),
+       Confronto.NOMI, _TIPI_PARTI),
+    _nn(CampoParti.ENTITA_FIRMATARIA_NON_ELENCATA, "corporate_parties", "Entità firmataria non elencata tra quelle coperte."),
+    _nn(CampoParti.ORGANO_DECISIONALE, "corporate_parties", "Organo che ha approvato l'accordo (decision body)."),
+    _nn(CampoParti.FORNITORE_LEI, "corporate_parties", "LEI del fornitore."),
+    _nn(CampoParti.FORNITORE_REGISTRAZIONE, "corporate_parties", "Numero di registrazione societaria del fornitore."),
+    _nn(CampoParti.FORNITORE_AUTORITA, "corporate_parties", "Autorità competente sul fornitore."),
+    _nn(CampoParti.RELAZIONE_GRUPPO, "corporate_parties", "Relazione di gruppo tra banca e fornitore (intragruppo o esterno)."),
+)
+
+# ---------------------------------------------------------------- date e preavvisi (contract_date_notice)
+
+_TIPI_CONTRATTO = ("contratto di appalto di servizi",)
+_ASSENZA_DATA = "Se il testo non riporta la data (scritta, non da calcolare), è non_trovato."
+_GIORNI = "il solo numero di giorni (es. \"90\")"
+_ASSENZA_GIORNI = (
+    "Se il preavviso della parte indicata non è scritto, è non_trovato (il preavviso dell'altra parte non vale). "
+    "Se il testo lo esprime in mesi o settimane, riporta il numero di giorni convertito (mese = 30 giorni) con stato "
+    "\"inferenza\" e scrivi l'unità originale nelle note. Un termine di diffida o di risoluzione NON è un preavviso."
+)
+
+DEFINIZIONI_CONTRATTO: tuple[DefinizioneCampo, ...] = (
+    _d(CampoContratto.DATA_STIPULA, "contract_date_notice", "Data di stipula (sottoscrizione) del contratto.",
+       "una data gg/mm/aaaa", _ASSENZA_DATA,
+       ("durata e recesso del contratto stipulato in data __data__ data di inizio e data di fine __data__",),
+       Confronto.DATA, _TIPI_CONTRATTO),
+    _d(CampoContratto.DATA_DECORRENZA, "contract_date_notice", "Data di decorrenza: inizio dell'efficacia del contratto.",
+       "una data gg/mm/aaaa", _ASSENZA_DATA,
+       ("il contratto decorre e ha efficacia dal __data__ fino alla scadenza del __data__",),
+       Confronto.DATA, _TIPI_CONTRATTO),
+    _d(CampoContratto.DATA_SCADENZA, "contract_date_notice", "Data di scadenza del periodo iniziale.",
+       "una data gg/mm/aaaa", _ASSENZA_DATA,
+       ("il contratto decorre e ha efficacia dal __data__ fino alla scadenza del __data__",
+        "durata del contratto e scadenza del periodo iniziale"),
+       Confronto.DATA, _TIPI_CONTRATTO),
+    _d(CampoContratto.PREAVVISO_DISDETTA_BANCA_GIORNI, "contract_date_notice",
+       "Preavviso di disdetta (mancato rinnovo) della Banca, in giorni.",
+       _GIORNI, _ASSENZA_GIORNI,
+       ("disdetta e mancato rinnovo del contratto con preavviso prima della scadenza",),
+       Confronto.GIORNI, _TIPI_CONTRATTO),
+    _d(CampoContratto.PREAVVISO_DISDETTA_FORNITORE_GIORNI, "contract_date_notice",
+       "Preavviso di disdetta (mancato rinnovo) del fornitore, in giorni.",
+       _GIORNI, _ASSENZA_GIORNI,
+       ("disdetta e mancato rinnovo del contratto con preavviso prima della scadenza",),
+       Confronto.GIORNI, _TIPI_CONTRATTO),
+    _d(CampoContratto.PREAVVISO_RECESSO_BANCA_GIORNI, "contract_date_notice",
+       "Preavviso di recesso anticipato della Banca, in giorni.",
+       _GIORNI, _ASSENZA_GIORNI,
+       ("recesso della Banca e del fornitore con preavviso di giorni o mesi",),
+       Confronto.GIORNI, _TIPI_CONTRATTO),
+    _d(CampoContratto.PREAVVISO_RECESSO_FORNITORE_GIORNI, "contract_date_notice",
+       "Preavviso di recesso anticipato del fornitore, in giorni.",
+       _GIORNI, _ASSENZA_GIORNI,
+       ("recesso della Banca e del fornitore con preavviso di giorni o mesi",),
+       Confronto.GIORNI, _TIPI_CONTRATTO),
+    _d(CampoContratto.RIFERIMENTO_INTERNO, "contract_date_notice",
+       "Riferimento interno: codice identificativo di una persona (Engagement ID o simile). Numeri di articolo, pagina o protocollo NON lo sono.",
+       "il codice così come scritto", "Se il codice non compare, è non_trovato. Non inventarlo.",
+       ("numero e riferimento del contratto engagement ID riferimento interno codice identificativo della persona",),
+       Confronto.TESTO, _TIPI_CONTRATTO, dato_personale=True),
+    _nn(CampoContratto.DATA_PROSSIMO_RINNOVO, "contract_date_notice", "Data del prossimo rinnovo."),
+)
+
+# ---------------------------------------------------------------- cinque valutazioni separate
+# Ogni valutazione ha le sue ricerche e il suo agente: nessuna vede la risposta di un'altra, né è usata
+# come risposta automatica per un'altra. Riportano evidenze nei documenti, non pareri.
+
+_TIPI_VALUTAZIONI = (*_TIPI_CRITICITA, "contratto di appalto di servizi")
+_SOLO_EVIDENZE = (
+    " Valuta SOLO da questa domanda e dai passaggi: non dedurre dalla risposta ad altre domande. L'assenza di evidenza "
+    "è non_trovato, mai \"no\"; \"no\" solo se un documento lo afferma. Nessun parere di conformità."
+)
+_SINO_BREVE = "\"sì\" o \"no\"; il motivo in una frase nelle note"
+
+DEFINIZIONI_VALUTAZIONI: tuple[DefinizioneCampo, ...] = (
+    _d(CampoValutazione.OUTSOURCING, "valutazioni",
+       "Evidenza che l'accordo sia una esternalizzazione (outsourcing): una funzione della banca affidata a un fornitore terzo.",
+       _SINO_BREVE, "Se nei documenti non c'è evidenza di una funzione della banca affidata al fornitore, è non_trovato." + _SOLO_EVIDENZE,
+       ("esternalizzazione outsourcing funzione della banca affidata a un fornitore terzo, qualificazione dell'accordo come outsourcing",
+        "outsourcing determination: l'accordo costituisce una esternalizzazione, prestazione che la banca svolgerebbe internamente"),
+       Confronto.SINO, _TIPI_VALUTAZIONI),
+    _d(CampoValutazione.ICT, "valutazioni",
+       "Evidenza che il servizio sia un servizio ICT (tecnologie dell'informazione e della comunicazione).",
+       _SINO_BREVE, "Se nei documenti non c'è evidenza che il servizio sia ICT, è non_trovato." + _SOLO_EVIDENZE,
+       ("servizio ICT tecnologie dell'informazione e della comunicazione servizi informatici applicativi infrastruttura digitale",),
+       Confronto.SINO, _TIPI_VALUTAZIONI),
+    _d(CampoValutazione.CLOUD, "valutazioni",
+       "Evidenza che il servizio sia un servizio cloud.",
+       _SINO_BREVE, "Se nei documenti non c'è evidenza che il servizio sia erogato in cloud, è non_trovato." + _SOLO_EVIDENZE,
+       ("servizio erogato in cloud: Software as a Service SaaS, PaaS, IaaS, cloud pubblico privato ibrido, cloud provider, regione cloud",),
+       Confronto.SINO, _TIPI_VALUTAZIONI),
+    _d(CampoValutazione.CRITICITA_IMPORTANZA, "valutazioni",
+       "Se i documenti dichiarano la funzione critica o importante. Non valutare tu la criticità: riporta solo la dichiarazione.",
+       _SINO_BREVE, "Il silenzio è non_trovato: solo una dichiarazione esplicita dei documenti vale, mai una deduzione." + _SOLO_EVIDENZE,
+       ("funzione critica o importante critical or important function FEI classificazione criticità materialità esternalizzazione materiale",),
+       Confronto.SINO, _TIPI_VALUTAZIONI, solo_dichiarato=True),
+    _d(CampoValutazione.APPLICABILITA_NORMATIVA, "valutazioni",
+       "Norme che i documenti stessi dichiarano applicabili all'accordo (es. DORA, GDPR, orientamenti EBA).",
+       "elenco di norme separate da punto e virgola (formato da confermare)",
+       "Se i documenti non dichiarano quali norme si applicano, è non_trovato: non elencare norme per conoscenza tua." + _SOLO_EVIDENZE,
+       ("normativa applicabile all'accordo: DORA Regolamento (UE) 2022/2554, GDPR, orientamenti EBA sull'esternalizzazione, disciplina applicabile",),
+       Confronto.NOMI, _TIPI_VALUTAZIONI, solo_dichiarato=True),
+)
+
+DEFINIZIONI_CONTATTI = tuple(replace(d, dato_personale=True) for d in DEFINIZIONI_CONTATTI)  # dati personali
+
+DEFINIZIONI_TUTTE: tuple[DefinizioneCampo, ...] = (
+    *DEFINIZIONI_CLOUD, *DEFINIZIONI_CRITICITA, *DEFINIZIONI_CONTATTI, *DEFINIZIONI_PARTI, *DEFINIZIONI_CONTRATTO,
+    *DEFINIZIONI_VALUTAZIONI,
+)
 
 
 def definizione(campo: Campo) -> DefinizioneCampo:
@@ -203,7 +359,7 @@ def definizione_per_nome(nome: str) -> DefinizioneCampo | None:
 
 def catalogo(definizioni: Sequence[DefinizioneCampo]) -> CatalogoFamiglie:
     """Catalogo per `core`: un gruppo per campo, con i tipi di documento attesi."""
-    return crea_catalogo([Famiglia(d.campo.value, d.query, d.tipi_attesi) for d in definizioni])
+    return crea_catalogo([Famiglia(d.campo.value, d.query, d.tipi_attesi) for d in definizioni if not d.non_nei_contratti])
 
 
 def catalogo_cloud() -> CatalogoFamiglie:

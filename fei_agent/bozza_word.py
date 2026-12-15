@@ -23,6 +23,9 @@ TITOLI_FAMIGLIA = {
     "cloud_data_location": "Cloud e localizzazione dei dati",
     "regulatory_criticality": "Criticità e aspetti regolamentari",
     "contacts": "Contatti",
+    "corporate_parties": "Parti coinvolte",
+    "contract_date_notice": "Contratto, date e preavvisi",
+    "valutazioni": "Cinque valutazioni separate (evidenze nei documenti, non pareri)",
 }
 COLONNE = ("Campo", "Valore", "Dove è stato trovato", "Sicurezza", "Revisione")
 LARGHEZZE_CM = (4.6, 5.0, 8.4, 2.0, 5.0)

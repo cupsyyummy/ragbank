@@ -60,13 +60,13 @@ class LlmRegole:
 
     def _etichettato(self, campo: str, frasi: list[tuple[str, str]]) -> dict[str, object]:
         """Campi "Etichetta: valore.": un valore per documento; valori diversi in documenti diversi = conflitto."""
-        from tests.fixtures.fei.contratti import ETICHETTE_CONTATTI, ETICHETTE_CRITICITA
+        from tests.fixtures.fei.contratti import ETICHETTE_ALTRE, ETICHETTE_CONTATTI, ETICHETTE_CRITICITA
 
-        etichetta = {**ETICHETTE_CRITICITA, **ETICHETTE_CONTATTI}[campo]
+        etichetta = {**ETICHETTE_CRITICITA, **ETICHETTE_CONTATTI, **ETICHETTE_ALTRE}[campo]
         trovati: dict[str, tuple[str, str]] = {}  # documento -> (valore, frase)
         for documento, frase in frasi:
             if frase.startswith(f"{etichetta}: "):
-                trovati.setdefault(documento, (frase[len(etichetta) + 2 :].rstrip("."), frase))
+                trovati.setdefault(documento, (frase[len(etichetta) + 2 : -1], frase))
         if not trovati:
             return self._assente()
         if len({v for v, _ in trovati.values()}) > 1:
@@ -74,6 +74,11 @@ class LlmRegole:
                 {"valore": v, "citazioni": [{"documento": d, "estratto": f}]} for d, (v, f) in trovati.items()]}
         documento, (valore, frase) = next(iter(trovati.items()))
         return self._fatto([valore], [(documento, frase)])
+
+    def _valutazione_cloud(self, frasi: list[tuple[str, str]]) -> dict[str, object]:
+        """Evidenza di cloud dal testo del servizio (nessuna etichetta): SaaS, PaaS, IaaS o "cloud"."""
+        valide = [(d, f) for d, f in frasi if re.search(r"\b(SaaS|PaaS|IaaS)\b|cloud", f)]
+        return self._fatto(["sì"], valide[:1]) if valide else self._assente()
 
     def _service_countries(self, frasi: list[tuple[str, str]]) -> dict[str, object]:
         valide = [(d, f) for d, f in frasi if re.search(r"erogat|prestat|svolt|assistenza", f) and not re.search(r"dati|data center", f) and _paesi(f)]

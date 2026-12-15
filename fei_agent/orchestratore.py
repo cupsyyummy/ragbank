@@ -23,7 +23,7 @@ from fei_agent.campi import DEFINIZIONI_CLOUD, DefinizioneCampo, catalogo
 from fei_agent.caricamento import DocumentoCaricato, carica_caso, pratica_da_documenti
 from fei_agent.config import CONFIG_FEI, ConfigFEI
 from fei_agent.llm import ModelloLinguistico
-from fei_agent.revisore import EtichettaPosizione, rivedi_campo, valuta_affidabilita
+from fei_agent.revisore import EtichettaPosizione, rivedi_campo, risultato_non_nei_contratti, valuta_affidabilita
 from fei_agent.schemi import Costi, EsitoCaso, RisultatoCampo, Stato
 
 
@@ -80,7 +80,7 @@ def analizza_caso(
             RichiestaRicerca(
                 index_id=richiesta.case_id,
                 modalita=Modalita.FORM,
-                gruppi=[GruppoQuery(nome=d.campo.value, query=list(d.query)) for d in definizioni],
+                gruppi=[GruppoQuery(nome=d.campo.value, query=list(d.query)) for d in definizioni if not d.non_nei_contratti],
             ),
             archivio,
             embedder,
@@ -96,6 +96,8 @@ def analizza_caso(
         visti = {campo: {c.chunk_id for c in propri} for campo, propri in propri_per_campo.items()}
 
         def elabora(definizione: DefinizioneCampo) -> tuple[RisultatoCampo, Costi]:
+            if definizione.non_nei_contratti:  # nessuna ricerca né chiamata al modello
+                return risultato_non_nei_contratti(definizione.campo), Costi()
             propri = propri_per_campo[definizione.campo.value]
             costi_campo = Costi()  # un contatore per campo: nessuna scrittura condivisa tra thread
             agente = estrai_campo(definizione, propri, etichette, llm, costi_campo, cfg)
@@ -141,6 +143,8 @@ def recupera_con_agentico(
     """Ricerche aggiuntive per i campi "non trovato", entro i tetti; estrazione solo sui chunk nuovi."""
     risultati = list(risultati)
     for indice, definizione in enumerate(definizioni):
+        if definizione.non_nei_contratti:  # non sta nei contratti: nessuna ricerca aggiuntiva
+            continue
         usate: list[str] = list(definizione.query)  # anche le query classiche: niente ricerche ripetute
         for _ in range(cfg.max_ricerche_per_campo):
             if risultati[indice].stato is not Stato.NON_TROVATO or costi.ricerche_agentiche >= cfg.max_ricerche_agentiche:

@@ -136,8 +136,8 @@ def _rivedi_campo(
         segnalazioni.append("assenza_scritta_come_valore")
         return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=note, segnalazioni=tuple(segnalazioni))
     definita = definizione(campo)
-    if definita.famiglia == "regulatory_criticality" and definita.confronto is Confronto.SINO and risposta.stato is not Stato.FATTO:
-        # sì/no di criticità: mai dedotti, né "sì" né "no"; serve una dichiarazione esplicita nei documenti
+    if definita.solo_dichiarato and risposta.stato is not Stato.FATTO:
+        # criticità e applicabilità normativa: mai dedotte, né "sì" né "no"; serve una dichiarazione esplicita nei documenti
         segnalazioni.append("sino_senza_affermazione_esplicita")
         return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=note, segnalazioni=tuple(segnalazioni))
     if definita.confronto is Confronto.SINO and normalizza(valore).startswith("no") and risposta.stato is not Stato.FATTO:
@@ -191,6 +191,14 @@ def _alternative_verificate(
 
 def _ha_conformita(testo: str, cfg: ConfigFEI) -> bool:
     return any(re.search(termine, testo, re.IGNORECASE) for termine in cfg.termini_conformita)
+
+
+def risultato_non_nei_contratti(campo: Campo) -> RisultatoCampo:
+    """Campo che non sta nei contratti: "non trovato" da compilare a mano, senza ricerca né modello."""
+    return RisultatoCampo(
+        campo, Stato.NON_TROVATO, None, segnalazioni=("non_presente_nei_contratti",),
+        richiede_revisione=True, motivi_revisione=("non presente nei contratti: da compilare a mano",),
+    )
 
 
 def rivedi_campo(

@@ -42,7 +42,48 @@ class CampoContatti(StrEnum):
     INDIRIZZO = "indirizzo"
 
 
-Campo = CampoCloud | CampoCriticita | CampoContatti
+class CampoParti(StrEnum):
+    """Campi della famiglia corporate_parties (nomi di aziende); gli ultimi sei non sono nei contratti."""
+
+    ISTITUZIONE_NOTIFICANTE = "istituzione_notificante"
+    ENTITA_COPERTE = "entita_coperte"
+    FORNITORE_DENOMINAZIONE = "fornitore_denominazione"
+    CAPOGRUPPO_FORNITORE = "capogruppo_fornitore"
+    SUBFORNITORI = "subfornitori"
+    # Non sono nei contratti (Stefano, 15/12): "non trovato" senza chiamare il modello
+    ENTITA_FIRMATARIA_NON_ELENCATA = "entita_firmataria_non_elencata"
+    ORGANO_DECISIONALE = "organo_decisionale"
+    FORNITORE_LEI = "fornitore_lei"
+    FORNITORE_REGISTRAZIONE = "fornitore_registrazione"
+    FORNITORE_AUTORITA = "fornitore_autorita"
+    RELAZIONE_GRUPPO = "relazione_gruppo"
+
+
+class CampoContratto(StrEnum):
+    """Campi della famiglia contract_date_notice: date, preavvisi in giorni e riferimento interno."""
+
+    DATA_STIPULA = "data_stipula"
+    DATA_DECORRENZA = "data_decorrenza"
+    DATA_SCADENZA = "data_scadenza"
+    PREAVVISO_DISDETTA_BANCA_GIORNI = "preavviso_disdetta_banca_giorni"
+    PREAVVISO_DISDETTA_FORNITORE_GIORNI = "preavviso_disdetta_fornitore_giorni"
+    PREAVVISO_RECESSO_BANCA_GIORNI = "preavviso_recesso_banca_giorni"
+    PREAVVISO_RECESSO_FORNITORE_GIORNI = "preavviso_recesso_fornitore_giorni"
+    RIFERIMENTO_INTERNO = "riferimento_interno"  # codice identificativo di una persona (dato personale)
+    DATA_PROSSIMO_RINNOVO = "data_prossimo_rinnovo"  # non è nei contratti
+
+
+class CampoValutazione(StrEnum):
+    """Le cinque valutazioni separate: ognuna ha le sue ricerche e non usa la risposta di un'altra."""
+
+    OUTSOURCING = "valutazione_outsourcing"
+    ICT = "valutazione_ict"
+    CLOUD = "valutazione_cloud"
+    CRITICITA_IMPORTANZA = "valutazione_criticita_importanza"
+    APPLICABILITA_NORMATIVA = "valutazione_applicabilita_normativa"
+
+
+Campo = CampoCloud | CampoCriticita | CampoContatti | CampoParti | CampoContratto | CampoValutazione
 
 
 class Stato(StrEnum):

@@ -43,7 +43,7 @@ def test_bozza_dell_agente_scritta_dopo_l_analisi(tmp_path: Path) -> None:
     testo = "\n".join(p.text for p in d.paragraphs)
     assert "BOZZA DA REVISIONARE" in testo and "FEI-0001 - Cliente Prova" in testo
     assert "Non è un'approvazione" in testo
-    assert [len(t.rows) for t in d.tables] == [1 + 5, 1 + 9, 1 + 5]  # cloud, criticità, contatti
+    assert [len(t.rows) for t in d.tables] == [1 + 5, 1 + 9, 1 + 5, 1 + 11, 1 + 9, 1 + 5]  # cloud, criticità, contatti, parti, contratto, valutazioni
     campi = {r[0]: r for r in righe(percorso)}
     paesi = campi["SERVICE_COUNTRIES"]
     assert "Italia" in paesi[1] and ".docx, par. " in paesi[2] and "\"" in paesi[2]

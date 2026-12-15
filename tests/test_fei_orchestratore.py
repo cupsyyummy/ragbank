@@ -42,7 +42,7 @@ def test_tutti_i_valori_attesi_ritrovati(esiti: tuple[dict[str, EsitoCaso], Path
     risultati, cartella = esiti
     gold = json.loads((cartella / "gold.json").read_text(encoding="utf-8"))
     riepilogo = valuta(risultati, gold)
-    assert riepilogo.campi == 40 and riepilogo.corretti == 40, riepilogo.testo()
+    assert riepilogo.campi == 45 and riepilogo.corretti == 45, riepilogo.testo()
     assert riepilogo.errori_gravi == 0
 
 
@@ -259,7 +259,7 @@ def esiti_tutte(tmp_path_factory: pytest.TempPathFactory) -> tuple[dict[str, Esi
 def test_tutte_le_famiglie_ritrovate(esiti_tutte: tuple[dict[str, EsitoCaso], dict]) -> None:
     risultati, gold = esiti_tutte
     riepilogo = valuta(risultati, gold)
-    assert riepilogo.campi == 8 * 19 and riepilogo.corretti == riepilogo.campi, riepilogo.testo()
+    assert riepilogo.campi == 9 * 44 and riepilogo.corretti == riepilogo.campi, riepilogo.testo()
     assert riepilogo.errori_gravi == 0
 
 

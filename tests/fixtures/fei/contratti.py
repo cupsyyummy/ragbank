@@ -63,8 +63,38 @@ def _nomina(cliente: str, dati: tuple[str, ...]) -> tuple[str, ...]:
 
 
 def casi() -> tuple[Caso, ...]:
-    """Gli otto casi con tutte le famiglie: cloud, criticità e contatti."""
-    return tuple(_con_altre_famiglie(c) for c in _casi_cloud())
+    """I nove casi con tutte le famiglie: cloud, criticità, contatti, parti, date e valutazioni."""
+    from fei_agent.campi import DEFINIZIONI_TUTTE
+
+    risultato = []
+    for caso in (*_casi_cloud(), _caso_saas()):
+        caso = _con_parti_e_date(_con_altre_famiglie(caso))
+        atteso = dict(caso.atteso)
+        atteso["valutazione_cloud"] = {"stato": "fatto", "valore": "sì"}  # ogni contratto sintetico descrive un servizio cloud
+        for d in DEFINIZIONI_TUTTE:  # tutto il resto, se non dichiarato, è non trovato
+            atteso.setdefault(d.campo.value, {"stato": "non_trovato"})
+        risultato.append(Caso(caso.numero, caso.etichetta, caso.documenti, atteso))
+    return tuple(risultato)
+
+
+def _caso_saas() -> Caso:
+    """Caso SaaS: il cloud ha evidenza, l'esternalizzazione e la criticità no (assenza di evidenza non è "no")."""
+    n = "Contratto di Appalto di Servizi Fornitore Esempio.{}"
+    a = "Nomina a responsabile del trattamento.{}"
+    return Caso(9, "Cliente Iota", (
+        (n, "docx", _contratto("Cliente Iota S.p.A.", (
+            "Il servizio è erogato come Software as a Service (SaaS) su cloud pubblico, in abbonamento mensile.",
+            "Il servizio è prestato dall'Italia.",
+            "Qualificazione come servizio ICT: sì.",
+        ))),
+        (a, "pdf", _nomina("Cliente Iota S.p.A.", (
+            "I dati sono conservati e trattati nel data center situato in Italia.",
+        ))),
+    ), {
+        "SERVICE_COUNTRIES": {"stato": "fatto", "valore": "Italia"}, "DATA_LOCATIONS": {"stato": "fatto", "valore": "Italia"},
+        "CLOUD_SERVICE_MODELS": {"stato": "fatto", "valore": "SaaS"}, "CLOUD_DEPLOYMENT_MODELS": {"stato": "fatto", "valore": "public"},
+        "valutazione_ict": {"stato": "fatto", "valore": "sì"},
+    })
 
 
 def _casi_cloud() -> tuple[Caso, ...]:
@@ -263,6 +293,70 @@ CONTATTI: dict[int, dict[str, str]] = {
 CONTATTI[8] = CONTATTI[2]
 
 
+ETICHETTE_ALTRE = {
+    "istituzione_notificante": "Istituzione notificante",
+    "entita_coperte": "Entità coperte dall'accordo",
+    "fornitore_denominazione": "Denominazione del fornitore",
+    "capogruppo_fornitore": "Capogruppo del fornitore",
+    "subfornitori": "Subfornitori",
+    "data_stipula": "Data di stipula",
+    "data_decorrenza": "Data di decorrenza",
+    "data_scadenza": "Data di scadenza",
+    "preavviso_disdetta_banca_giorni": "Preavviso di disdetta della Banca in giorni",
+    "preavviso_disdetta_fornitore_giorni": "Preavviso di disdetta del fornitore in giorni",
+    "preavviso_recesso_banca_giorni": "Preavviso di recesso della Banca in giorni",
+    "preavviso_recesso_fornitore_giorni": "Preavviso di recesso del fornitore in giorni",
+    "riferimento_interno": "Riferimento interno",
+    "valutazione_outsourcing": "Qualificazione come esternalizzazione",
+    "valutazione_ict": "Qualificazione come servizio ICT",
+    "valutazione_criticita_importanza": "Funzione critica o importante",  # come nella scheda di valutazione
+    "valutazione_applicabilita_normativa": "Normativa applicabile",
+}
+SOCIETA = {1: "Cliente Alfa S.p.A.", 2: "Cliente Beta S.r.l.", 3: "Cliente Gamma S.p.A.", 4: "Cliente Delta S.p.A.",
+           5: "Cliente Epsilon S.r.l.", 6: "Cliente Zeta S.p.A.", 8: "Cliente Theta S.r.l."}
+OUTSOURCING = {1: "sì", 2: "sì", 3: "sì", 4: "sì", 5: "no", 6: "sì", 8: "sì"}  # il caso 5 lo esclude esplicitamente
+NORMATIVA = {1: "DORA; GDPR", 2: "DORA", 3: "DORA; GDPR; Orientamenti EBA sull'esternalizzazione", 4: "GDPR",
+             5: "DORA", 6: "DORA; GDPR", 8: "DORA; GDPR"}
+
+
+def _valori_parti_e_date(n: int) -> dict[str, str]:
+    """Valori inventati di parti, date, preavvisi e qualificazioni di un caso (alcuni mancano di proposito)."""
+    breve = SOCIETA[n].split()[1]
+    valori = {
+        "istituzione_notificante": SOCIETA[n],
+        "entita_coperte": f"{SOCIETA[n]}; {breve} Leasing S.p.A.",
+        "fornitore_denominazione": "Fornitore Esempio S.r.l.",
+        "data_stipula": f"{10 + n:02d}/01/2027", "data_decorrenza": "01/02/2027", "data_scadenza": f"31/01/{2029 + n % 3}",
+        "preavviso_recesso_banca_giorni": "60",
+        "valutazione_outsourcing": OUTSOURCING[n], "valutazione_ict": "sì", "valutazione_applicabilita_normativa": NORMATIVA[n],
+    }
+    if n % 2:
+        valori["capogruppo_fornitore"] = "Holding Esempio S.A."
+        valori["preavviso_disdetta_banca_giorni"] = "90"
+    if n % 3 == 0:
+        valori["subfornitori"] = "Cloud Fittizio S.r.l."
+    if n in (1, 3):
+        valori["preavviso_disdetta_fornitore_giorni"] = "180"
+    if n % 2 == 0:
+        valori["preavviso_recesso_fornitore_giorni"] = "30"
+    if n in (1, 2, 3):
+        valori["riferimento_interno"] = f"ID-P-{n:04d}"
+    return valori
+
+
+def _con_parti_e_date(caso: Caso) -> Caso:
+    """Aggiunge l'allegato con parti, date, preavvisi e qualificazioni (non per i casi 7 e 9, senza questi dati)."""
+    if caso.numero in (7, 9):
+        return caso
+    valori = _valori_parti_e_date(caso.numero)
+    allegato = ("ALLEGATO - PARTI, DATE E QUALIFICAZIONE", *_frasi_etichettate(valori, ETICHETTE_ALTRE))
+    atteso = dict(caso.atteso)
+    for campo, valore in valori.items():
+        atteso[campo] = {"stato": "fatto", "valore": valore}
+    formato = "docx" if caso.numero % 2 else "pdf"
+    return Caso(caso.numero, caso.etichetta, (*caso.documenti, ("Allegato Parti Date e Qualificazione.{}", formato, allegato)), atteso)
+
+
 def _frasi_etichettate(valori: dict[str, str], etichette: dict[str, str]) -> tuple[str, ...]:
     return tuple(f"{etichette[campo]}: {valore}." for campo, valore in valori.items())
 
@@ -270,7 +364,7 @@ def _frasi_etichettate(valori: dict[str, str], etichette: dict[str, str]) -> tup
 def _con_altre_famiglie(caso: Caso) -> Caso:
     """Aggiunge a un caso la scheda di valutazione e l'allegato di governance (o le assenze, caso 7)."""
     n = caso.numero
-    if n == 7:  # assenti: nessun documento in più
+    if n in (7, 9):  # assenti: nessun documento in più
         atteso = {**caso.atteso, **{c: {"stato": "non_trovato"} for c in (*ETICHETTE_CRITICITA, *ETICHETTE_CONTATTI)}}
         return Caso(n, caso.etichetta, caso.documenti, atteso)
     formato = "pdf" if n % 2 else "docx"
@@ -282,6 +376,8 @@ def _con_altre_famiglie(caso: Caso) -> Caso:
     atteso = dict(caso.atteso)
     for campo, valore in CRITICITA[n].items():
         atteso[campo] = {"stato": "fatto", "valore": valore}
+    # la valutazione separata legge la stessa dichiarazione dai documenti, ma con le sue ricerche
+    atteso["valutazione_criticita_importanza"] = {"stato": "fatto", "valore": CRITICITA[n]["funzione_critica_importante"]}
     for campo, valore in CONTATTI[n].items():
         atteso[campo] = {"stato": "fatto", "valore": valore}
     if n == 8:

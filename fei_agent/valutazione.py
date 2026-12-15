@@ -38,6 +38,10 @@ def normalizza_valore(campo: Campo, valore: str | None) -> frozenset[str]:
     if tipo is Confronto.TELEFONI:
         numeri = (re.sub(r"\D", "", re.split(r"int\.|interno|ext", p)[0]) for p in re.split(r"[;,/]", testo))
         return frozenset(re.sub(r"^(0039|39)", "", n) for n in numeri if n)  # senza prefisso internazionale
+    if tipo is Confronto.GIORNI:
+        return frozenset(re.findall(r"\d+", testo)[:1])
+    if tipo is Confronto.NOMI:
+        return frozenset(" ".join(p.split()) for p in re.split(r"[;\n]", testo) if p.strip())
     if tipo is Confronto.EMAIL:
         return frozenset(RE_EMAIL.findall(testo))
     if tipo is Confronto.TESTO:

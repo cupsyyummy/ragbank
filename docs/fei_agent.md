@@ -12,7 +12,18 @@ chiamata per caso). Il piano completo è nel Claude Doc "Piano FEI Analyst Agent
   esplicitamente (stato "fatto"): mai dedotti, né "sì" né "no"; il silenzio è "non trovato".
 - **contacts** (5 campi S21): nome_cognome, ruolo, telefono, email, indirizzo. Gli S41 (solo l'elenco dei
   documenti) si ignorano. Telefoni ed email possono essere più d'uno.
-- La guida (`guida.py`) estrae di default tutte le famiglie (19 campi), `analizza_caso` solo il cloud
+- **corporate_parties** (11 campi): cinque con estrazione, tutti nomi di aziende (istituzione notificante, entità
+  coperte, denominazione del fornitore, capogruppo, subfornitori); sei NON sono nei contratti (Stefano, 15/12):
+  entità firmataria non elencata, organo decisionale, LEI, registrazione e autorità del fornitore, relazione di gruppo.
+- **contract_date_notice** (9 campi): tre date (stipula, decorrenza, scadenza), quattro preavvisi in giorni
+  (disdetta e recesso, Banca e fornitore; solo il numero; se il testo dice mesi, il valore in giorni è "inferenza"
+  da rivedere) e il riferimento interno (codice identificativo di una persona: dato personale, mai nei riepiloghi di
+  dettaglio). La data del prossimo rinnovo NON è nei documenti.
+- **Campi non nei contratti** (`DefinizioneCampo.non_nei_contratti`): sempre "non trovato", senza ricerca, senza
+  chiamata al modello, nemmeno con l'agentico; nella bozza risultano "non presente nei contratti: da compilare a mano".
+  Anche se un contratto riportasse il dato, il campo resta da compilare a mano finché Stefano non cambia l'indicazione.
+- **valutazioni** (5 campi): outsourcing, ICT, cloud, criticità/importanza, applicabilità normativa. Vedi sotto.
+- La guida (`guida.py`) estrae di default tutte le famiglie (44 campi), `analizza_caso` solo il cloud
   se non gli si passa `definizioni`. Il verdetto sulla soglia 25/30 si stampa solo per il cloud.
 - `--dettaglio-file` non scrive i dati di contatto (dati personali): solo lo stato.
 - Altre famiglie: da definire con Stefano (non tutte le risposte stanno nei contratti).
@@ -36,6 +47,20 @@ chiamata per caso). Il piano completo è nel Claude Doc "Piano FEI Analyst Agent
 Case ID: `FEI-<progressivo>` assegnato da noi (`RichiestaCaso.numero`), il cliente è solo
 l'etichetta. Costi per caso: token in/out e chiamate (`Costi`); il listino va in `ConfigFEI`.
 
+## Le cinque valutazioni separate (`DEFINIZIONI_VALUTAZIONI`)
+Outsourcing, ICT, cloud, criticità/importanza e applicabilità normativa sono cinque campi indipendenti: ciascuno ha
+le sue query di ricerca, il suo agente, il suo prompt. Nessuno vede la risposta di un altro e nessuna è la risposta
+automatica di un'altra (test: `test_valutazioni_indipendenti_nel_prompt`). Riportano EVIDENZE nei documenti, non pareri:
+- outsourcing, ICT, cloud: "sì" con citazione (stato "fatto" se dichiarato, "inferenza" se dedotta, da rivedere,
+  sicurezza al massimo "media"); "no" solo se un documento lo afferma; il silenzio è "non trovato".
+- criticità/importanza e applicabilità normativa: SOLO se i documenti lo dichiarano esplicitamente (`solo_dichiarato`);
+  una deduzione diventa "non trovato". Applicabilità normativa = norme che i documenti stessi dichiarano applicabili
+  (elenco separato da punto e virgola: formato provvisorio, da confermare con Stefano).
+- Caso di prova SaaS (caso 9 sintetico): cloud sì (con citazione), ICT sì, outsourcing, criticità e normativa
+  "non trovato". Il gold dei casi 1-8 ha anche queste cinque valutazioni.
+- La valutazione "criticità/importanza" e il campo `funzione_critica_importante` leggono la stessa dichiarazione dai
+  documenti, ma con ricerche e agenti separati: possono quindi divergere, e la divergenza va rivista dall'analista.
+
 ## Valutazione
 `valutazione.py` confronta con un `gold.json` (valori equivalenti contano: "Italy" = "Italia").
 Soglia (per il cloud): almeno 25 valori corretti su 30; sotto soglia si prova l'agentico (vedi sotto).
@@ -46,8 +71,9 @@ Stati: `fatto`, `non_trovato`, `conflitto` (con `"alternative": ["Italia", "Irla
 I valori attesi dei contratti reali li scrive Stefano, restano sul suo computer fuori dal repo.
 
 ## Dati di prova
-`tests/fixtures/fei/contratti.py` genera 8 casi sintetici (PDF e Word, anche misti nello stesso caso): sei
-normali, uno con campi assenti (caso 7), uno con fonti in conflitto (caso 8). I test usano un
+`tests/fixtures/fei/contratti.py` genera 9 casi sintetici (PDF e Word, anche misti nello stesso caso): sei
+normali, uno con campi assenti (caso 7), uno con fonti in conflitto (caso 8), uno SaaS (caso 9: cloud sì,
+esternalizzazione e criticità senza evidenza). I test usano un
 embedder finto e `tests/llm_finto.py` (regole a parole chiave): provano la catena, non la qualità
 di Gemini. Con tau = -1 perché l'embedder finto non è Granite.
 
@@ -95,7 +121,7 @@ Senza dati reali, per vedere l'agente all'opera:
 python -m tests.fixtures.fei.contratti C:\percorso\prova_sintetica
 python -m fei_agent.esegui_reali C:\percorso\prova_sintetica --agentico --dettaglio-file dettaglio.json
 ```
-Il primo comando scrive 8 casi (PDF e Word) e il gold; il secondo li analizza con Gemini e stampa il
+Il primo comando scrive 9 casi (PDF e Word) e il gold; il secondo li analizza con Gemini e stampa il
 riepilogo. Sono dati inventati: si può mostrare tutto, anche `dettaglio.json`. Serve `GOOGLE_API_KEY`,
 `HF_HUB_OFFLINE=1` e Granite già scaricato.
 

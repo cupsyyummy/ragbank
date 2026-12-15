@@ -22,7 +22,8 @@ from pathlib import Path
 from core.config import ConfigEmbedding
 from core.embedding import EmbedderSentenceTransformers
 from fei_agent.campi import (
-    DEFINIZIONI_CLOUD, DEFINIZIONI_CONTATTI, DEFINIZIONI_CRITICITA, DEFINIZIONI_TUTTE, DefinizioneCampo, definizione,
+    DEFINIZIONI_CLOUD, DEFINIZIONI_CONTATTI, DEFINIZIONI_CONTRATTO, DEFINIZIONI_CRITICITA, DEFINIZIONI_PARTI,
+    DEFINIZIONI_TUTTE, DEFINIZIONI_VALUTAZIONI, DefinizioneCampo, definizione,
 )
 from fei_agent.llm import ModelloGemini
 from fei_agent.orchestratore import RichiestaCaso, analizza_caso
@@ -34,6 +35,9 @@ FAMIGLIE = {
     "cloud": DEFINIZIONI_CLOUD,
     "criticita": DEFINIZIONI_CRITICITA,
     "contatti": DEFINIZIONI_CONTATTI,
+    "parti": DEFINIZIONI_PARTI,
+    "contratto": DEFINIZIONI_CONTRATTO,
+    "valutazioni": DEFINIZIONI_VALUTAZIONI,
     "tutte": DEFINIZIONI_TUTTE,
 }
 
@@ -54,7 +58,7 @@ def _solo(esito: EsitoCaso, campi: frozenset[str]) -> EsitoCaso:
 def _riga_dettaglio(r: RisultatoCampo) -> dict[str, str]:
     """Riga del file di dettaglio locale. I dati di contatto (personali) non si scrivono: solo lo stato."""
     definita = definizione(r.campo)
-    valore = "<omesso: dato personale>" if definita.famiglia == "contacts" and r.valore else r.valore_form
+    valore = "<omesso: dato personale>" if definita.dato_personale and r.valore else r.valore_form
     return {"stato": r.stato.value, "valore": valore}
 
 
