@@ -50,8 +50,12 @@ chiamata per caso). Il piano completo è nel Claude Doc "Piano FEI Analyst Agent
    righe di tabella raggruppati in pagine virtuali da 25 paragrafi). Nessun OCR.
 2. Indice del caso in una cartella temporanea (un archivio per caso: nessuno stato tra casi).
 3. Una ricerca `form` con un gruppo per campo estratto, 60 in tutto (`campi.py`); i campi non nei contratti non hanno gruppo.
-4. Un agente per campo (`agenti.py`): vede solo i chunk del proprio gruppo; una chiamata Gemini
-   (due se il JSON non è valido); senza chunk non chiama il modello.
+4. Un agente per **famiglia** (`agenti.py`, `estrai_gruppo`): una chiamata Gemini per un gruppo di campi della stessa
+   famiglia (massimo `campi_per_chiamata` = 10; circa 12 chiamate per caso invece di 60), con i passaggi dei campi del
+   gruppo una volta sola. Le cinque valutazioni NON si raggruppano: una chiamata ciascuna, con i soli propri
+   passaggi. Due tentativi se il JSON non è valido; un campo mancante o non valido nella risposta torna "non trovato" da solo, senza
+   nuovo tentativo (possibile perdita di recall rispetto al campo singolo: da misurare sui casi reali);
+   senza passaggi non c'è chiamata.
 5. Revisore (`revisore.py`, solo codice): ogni valore richiede una citazione il cui estratto sia
    ritrovato nei chunk recuperati (la posizione, "pag. N" o "par. N", la calcola il codice, non il
    modello); "non trovato" non diventa mai "no"; valori come "n/a" o "non applicabile" diventano
@@ -113,7 +117,7 @@ o web useranno la stessa classe `Guida`.
 
 ## Taratura di tau sui sintetici
 `python -m eval.taratura_fei` (sul tuo computer, serve Granite): tabella di recall e token per k e tau
-sui contratti sintetici (token stimati come in produzione: un'estrazione per campo), con i coseni dei
+sui contratti sintetici (token stimati come in produzione: un'estrazione per campo, quindi per eccesso rispetto alle chiamate raggruppate), con i coseni dei
 passaggi giusti e sbagliati e il tau massimo che non perde nessuna evidenza (calcolato esattamente,
 non sulla griglia), con un tau suggerito = massimo - 0,01. Un campo conta come trovato solo se ogni
 frase di evidenza ha un chunk passato. Il modello non è scaricabile dal container di Claude (rete). Dopo, impostare tau

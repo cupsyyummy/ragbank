@@ -51,6 +51,7 @@ class DefinizioneCampo:
     # Accettato solo se i documenti lo dichiarano esplicitamente (stato "fatto"): mai dedotto
     solo_dichiarato: bool = False
     dato_personale: bool = False  # non si scrive nei riepiloghi di dettaglio
+    chiamata_separata: bool = False  # estratto con una chiamata propria (le cinque valutazioni indipendenti)
     opzioni: tuple[str, ...] = ()  # opzioni ammesse dal modulo (campi a scelta fissa): il revisore le controlla
 
 
@@ -518,12 +519,81 @@ DEFINIZIONI_VALUTAZIONI: tuple[DefinizioneCampo, ...] = (
        Confronto.NOMI, _TIPI_VALUTAZIONI, solo_dichiarato=True),
 )
 
+# Le valutazioni restano indipendenti: ognuna ha la sua chiamata, mai raggruppata con altri campi
+DEFINIZIONI_VALUTAZIONI = tuple(replace(d, chiamata_separata=True) for d in DEFINIZIONI_VALUTAZIONI)
+
 DEFINIZIONI_CONTATTI = tuple(replace(d, dato_personale=True) for d in DEFINIZIONI_CONTATTI)  # dati personali
 
 DEFINIZIONI_TUTTE: tuple[DefinizioneCampo, ...] = (
     *DEFINIZIONI_CLOUD, *DEFINIZIONI_CRITICITA, *DEFINIZIONI_CONTATTI, *DEFINIZIONI_PARTI, *DEFINIZIONI_CONTRATTO,
     *DEFINIZIONI_CLAUSOLE, *DEFINIZIONI_INTERNE, *DEFINIZIONI_VALUTAZIONI,
 )
+
+
+# Testo del campo nel modulo BCE ufficiale (foto del 15/12), mostrato nella bozza accanto al nome interno
+ETICHETTE_MODULO: dict[str, str] = {
+    "istituzione_notificante": "Name of the institution submitting the notification",
+    "entita_firmatarie": "List of all entities that sign the Third Party arrangement",
+    "entita_firmataria_non_elencata": "The entity signing the contract is not contained in the above dropdown menu",
+    "organo_decisionale": "Decision-making body",
+    "entita_coperte": "List of all supervised entities covered by the services",
+    "fornitore_denominazione": "Service provider: Name",
+    "fornitore_lei": "Legal Entity Identifier (LEI) code",
+    "fornitore_registrazione": "Corporate registration number",
+    "fornitore_paese_sede": "Country of service provider headquarters",
+    "fornitore_autorita": "Name of competent authority supervising service provider",
+    "capogruppo_fornitore": "Ultimate parent name",
+    "capogruppo_paese": "Ultimate parent country",
+    "data_decorrenza": "Contract start date",
+    "data_prossimo_rinnovo": "Next contract renewal date",
+    "tipo_notifica_bce": "Scope of this notification falling under the DORA regulation and/or the EBA guidelines on Outsourcing",
+    "descrizione_modifiche_materiali": "Description of material changes to the existing third party arrangement",
+    "descrizione_eventi_gravi": "Description of the severe events and their impact on the function(s) contracted to the third-party provider",
+    "relazione_gruppo": "Intra-group third party arrangement",
+    "riferimento_interno": "Internal reference number",
+    "preavviso_uscita_istituzione_giorni": "Notice period (in days) for supervised institution to exit contract",
+    "preavviso_uscita_fornitore_giorni": "Notice period (in days) for service provider to exit contract",
+    "categoria_funzione": "Category of the outsourced function",
+    "descrizione_funzione": "Description of the function contracted to the third party provider",
+    "funzione_critica_importante": "Is the function contracted to the third party provider considered critical or important?",
+    "data_valutazione_criticita": "Date of last assessment of criticality/importance",
+    "motivi_criticita": "Reasons for assessment of criticality/importance",
+    "SERVICE_COUNTRIES": "Country/countries where the service is to be performed",
+    "DATA_LOCATIONS": "Location(s) of the data",
+    "CLOUD_SERVICE_MODELS": "Cloud service model(s)",
+    "CLOUD_DEPLOYMENT_MODELS": "Cloud deployment model(s)",
+    "servizio_non_core": "The function pertains to a non-core support service (Article 1(17) of ECB Decision 2019/322)",
+    "SENSITIVE_DATA_TRANSFER": "Confidential, personal or otherwise sensitive data will be transferred out of the premises of the outsourcing institution",
+    "time_critical": "The function supports business operations that are time critical",
+    "nome_cognome": "Contact person's full name",
+    "ruolo": "Job title",
+    "indirizzo": "Business address",
+    "telefono": "Telephone number",
+    "email": "E-mail address",
+    "legge_applicabile": "14. Governing law of the outsourcing arrangement",
+    "costo_annuo_stimato_eur": "15. Estimated annual budget costs",
+    "clausole_rischi_specifici": "16. The contract contains clauses to address specific risks relating to the third party provider",
+    "contratto_standard_fornitore": "17. The contract is a standard contract established by the service provider",
+    "sicurezza_requisiti": "18. The contractual agreement ensures that the service provider complies with",
+    "subappalto_contrattuale": "19. Sub-outsourcing is contractually",
+    "parti_materiali_subappaltate": "20. Material parts of the third-party arrangement are sub-contracted",
+    "diritti_audit_accesso": "21. The contractual agreement explicitly grants the unrestricted right to inspect, audit... This right is granted to",
+    "sla_definiti": "24. The contractual agreement defines service level agreements",
+    "obblighi_reporting": "25. The contractual agreement includes the reporting obligations of the service provider",
+    "diritto_monitoraggio": "26. The contractual agreement grants the supervised institution the right to monitor the performance",
+    "strumenti_monitoraggio": "27. The institution monitors the service provider on an ongoing basis using",
+    "sostituibilita_esito": "28. Outcome of the assessment of the service provider's substitutability",
+    "fornitori_alternativi": "29. Alternative service providers",
+    "continuita_operativa": "30. Business continuity and contingency plans in place and regularly tested",
+    "strategia_uscita": "31. The institution has established a documented exit strategy",
+    "obblighi_transizione": "32. Obligations of the service provider and transition period in the event of a transfer",
+    "diritti_recesso_istituzione": "33. The contractual agreement gives the institution the right to terminate in the following situations",
+}
+
+
+def etichetta_modulo(nome: str) -> str:
+    """Testo ufficiale del campo nel modulo BCE, o il nome interno se non è nel modulo."""
+    return ETICHETTE_MODULO.get(nome, nome)
 
 
 def definizione(campo: Campo) -> DefinizioneCampo:

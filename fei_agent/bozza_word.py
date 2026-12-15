@@ -15,7 +15,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
-from fei_agent.campi import definizione_per_nome
+from fei_agent.campi import definizione_per_nome, etichetta_modulo
 from fei_agent.guida import CasoGuidato, Fonte, VoceCampo
 from fei_agent.schemi import NON_TROVATO, Stato
 
@@ -101,7 +101,7 @@ def _tabella(documento: "docx.document.Document", voci: list[VoceCampo]) -> None
         _sfondo(cella, GRIGIO)
     for voce in voci:
         celle = tabella.add_row().cells
-        valori = (voce.campo, _valore(voce), _fonte(voce), voce.confidenza or "-", _revisione(voce))
+        valori = (_campo(voce.campo), _valore(voce), _fonte(voce), voce.confidenza or "-", _revisione(voce))
         for cella, testo, larghezza in zip(celle, valori, LARGHEZZE_CM, strict=True):
             cella.text = _pulito(testo)
             cella.width = Cm(larghezza)
@@ -112,6 +112,12 @@ def _tabella(documento: "docx.document.Document", voci: list[VoceCampo]) -> None
         if voce.richiede_revisione:
             for cella in celle:
                 _sfondo(cella, GIALLO)
+
+
+def _campo(nome: str) -> str:
+    """Testo del modulo BCE con il nome interno tra parentesi (solo il nome se il campo non è nel modulo)."""
+    testo = etichetta_modulo(nome)
+    return nome if testo == nome else f"{testo}\n({nome})"
 
 
 def _valore(voce: VoceCampo) -> str:

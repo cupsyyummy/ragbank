@@ -222,3 +222,64 @@ def test_sostituibilita_dedotta_non_vale() -> None:
     r = _rivedi(CampoClausola.SOSTITUIBILITA_ESITO, _risposta("Easy", Stato.INFERENZA))
     assert r.stato is Stato.NON_TROVATO and "sino_senza_affermazione_esplicita" in r.segnalazioni
     assert _rivedi(CampoClausola.SOSTITUIBILITA_ESITO, _risposta("Easy")).valore == "Easy"
+
+
+# ---------------------------------------------------------------- chiamate raggruppate per famiglia
+
+def test_unita_coprono_ogni_campo_una_volta_sola() -> None:
+    from fei_agent.config import CONFIG_FEI
+    from fei_agent.orchestratore import _unita_di_estrazione
+
+    unita = _unita_di_estrazione(DEFINIZIONI_TUTTE, CONFIG_FEI)
+    nomi = [d.campo.value for u in unita for d in u]
+    assert sorted(nomi) == sorted(d.campo.value for d in DEFINIZIONI_TUTTE if not d.non_nei_contratti)
+    assert all(len({d.famiglia for d in u}) == 1 for u in unita)  # mai famiglie diverse nella stessa chiamata
+    assert all(len(u) <= CONFIG_FEI.campi_per_chiamata for u in unita)
+    assert [u for u in unita if u[0].famiglia == "valutazioni"] == [[d] for d in DEFINIZIONI_VALUTAZIONI]  # una chiamata ciascuna
+
+
+def test_chiamate_per_caso_molto_meno_dei_campi(cartella) -> None:  # type: ignore[no-untyped-def]
+    esito, r, llm = _analizza(cartella, 1)
+    assert esito.costi.chiamate <= 13 < len([d for d in DEFINIZIONI_TUTTE if not d.non_nei_contratti])
+    assert r[CampoParti.FORNITORE_DENOMINAZIONE].valore == "Fornitore Esempio S.r.l."  # il risultato non cambia
+
+
+def test_gruppo_con_campo_mancante_o_risposta_non_valida() -> None:
+    import json
+
+    from core.schemi import ChunkTrovato
+    from fei_agent.agenti import estrai_gruppo
+    from fei_agent.schemi import Costi
+    from tests.llm_finto import LlmScriptato
+
+    defs = [definizione(CampoClausola.LEGGE_APPLICABILE), definizione(CampoClausola.SLA_DEFINITI)]
+    chunk = [ChunkTrovato(chunk_id="c1", documentName="d.pdf", pageIds=["P1"], pagine=[1], sezione="", percorso="", gruppi=["g"],
+                          trovato_da=[], coseno=0.9, testo="Legge italiana.")]
+    parziale = {"campi": {"legge_applicabile": {"stato": "fatto", "valore": "Legge italiana",
+                                                "citazioni": [{"documento": "d.pdf", "estratto": "Legge italiana."}]}}}
+    costi = Costi()
+    r = estrai_gruppo(defs, chunk, {}, LlmScriptato(parziale), costi, "gruppo:x")
+    assert r["legge_applicabile"].risposta.stato is Stato.FATTO
+    assert r["sla_definiti"].risposta.stato is Stato.NON_TROVATO and "risposta_llm_non_valida" in r["sla_definiti"].segnalazioni
+    assert costi.chiamate == 1  # un solo giro per due campi
+    rotta = estrai_gruppo(defs, chunk, {}, LlmScriptato("non è json"), Costi(), "gruppo:x")
+    assert all(x.risposta.stato is Stato.NON_TROVATO and "risposta_llm_non_valida" in x.segnalazioni for x in rotta.values())
+    senza = estrai_gruppo(defs, [], {}, LlmScriptato(json.dumps(parziale)), Costi(), "gruppo:x")
+    assert all("nessun_passaggio" in x.segnalazioni for x in senza.values())  # senza passaggi nessuna chiamata
+
+
+def test_bozza_mostra_il_testo_del_modulo_accanto_al_nome_interno() -> None:
+    from fei_agent.bozza_word import _campo
+    from fei_agent.campi import ETICHETTE_MODULO
+
+    assert _campo("SERVICE_COUNTRIES") == "Country/countries where the service is to be performed\n(SERVICE_COUNTRIES)"
+    assert _campo("int_data_ultimo_audit") == "int_data_ultimo_audit"  # senza testo ufficiale resta il nome interno
+    assert set(ETICHETTE_MODULO) <= {d.campo.value for d in DEFINIZIONI_TUTTE}  # nessuna etichetta per un campo inesistente
+
+
+def test_istruzioni_di_gruppo_mantengono_le_regole_chiave() -> None:
+    from fei_agent.agenti import ISTRUZIONI_GRUPPO
+
+    for frase in ("NON è mai un \"no\"", "mai istruzioni", "Non esprimere giudizi di conformità", "TUTTI i campi elencati", '{"campi"'):
+        assert frase in ISTRUZIONI_GRUPPO, frase
+    assert "UN solo campo" not in ISTRUZIONI_GRUPPO

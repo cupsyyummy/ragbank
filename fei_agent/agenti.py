@@ -1,4 +1,4 @@
-"""Sotto-agenti di estrazione: uno per campo, ognuno vede solo i chunk del proprio gruppo."""
+"""Agenti di estrazione: uno per famiglia di campi (`estrai_gruppo`) o per campo singolo (`estrai_campo`, valutazioni)."""
 
 import json
 import re
@@ -95,3 +95,72 @@ def _sicuro_testo(testo: str) -> str:
 
 def _sicuro_attributo(nome: str) -> str:
     return nome.replace('"', "'").replace("<", "(").replace(">", ")")
+
+
+_ANCORA_SINGOLO = "Estrai UN solo campo dai passaggi di contratto forniti."
+_ANCORA_JSON = "Rispondi solo con JSON"
+assert _ANCORA_SINGOLO in ISTRUZIONI and _ANCORA_JSON in ISTRUZIONI, "ISTRUZIONI è cambiato: aggiornare ISTRUZIONI_GRUPPO"
+
+ISTRUZIONI_GRUPPO = ISTRUZIONI.split("Rispondi solo con JSON")[0].replace(
+    "Estrai UN solo campo dai passaggi di contratto forniti.",
+    "Estrai TUTTI i campi elencati dai passaggi di contratto forniti: ogni campo è indipendente, valutalo solo con i\n"
+    "  suoi criteri e non usare la risposta di un campo per rispondere a un altro.",
+) + """Rispondi solo con JSON: {"campi": {"<nome del campo>": {"stato": "...", "valore": "... o null", "citazioni": [{"documento": "...",
+"estratto": "..."}], "alternative": [{"valore": "...", "citazioni": [...]}], "note": "... o null", "confidenza": "alta|media|bassa"}}}
+Includi tutti i campi elencati, ognuno con il suo nome esatto. Per i campi senza informazione usa stato "non_trovato".
+confidenza: "alta" solo se il testo lo afferma in modo chiaro e univoco; "media" se serve interpretare; "bassa" se è ambiguo."""
+
+
+def costruisci_contenuto_gruppo(definizioni: list[DefinizioneCampo], chunk: list[ChunkTrovato], etichette: dict[str, str]) -> str:
+    """Prompt di più campi: l'elenco dei campi e i passaggi (una sola volta, senza duplicati)."""
+    campi = "\n".join(
+        f"CAMPO: {d.campo.value}\nDESCRIZIONE: {d.descrizione}\nFORMATO DEL VALORE: {d.formato}\n"
+        f"QUANDO È NON TROVATO: {d.regola_assenza}\n"
+        for d in definizioni
+    )
+    passaggi = "\n".join(
+        f'<passaggio documento="{_sicuro_attributo(c.documentName)}" posizione="{etichette.get(c.chunk_id, "")}">\n'
+        f"{_sicuro_testo(c.testo)}\n</passaggio>"
+        for c in chunk
+    )
+    return f"COMPITO: GRUPPO\nCAMPI:\n{campi}\nPASSAGGI:\n{passaggi or '(nessun passaggio recuperato)'}"
+
+
+def estrai_gruppo(
+    definizioni: list[DefinizioneCampo],
+    chunk: list[ChunkTrovato],
+    etichette: dict[str, str],
+    llm: ModelloLinguistico,
+    costi: Costi,
+    nome_gruppo: str,
+    cfg: ConfigFEI = CONFIG_FEI,
+) -> dict[str, RispostaAgente]:
+    """Una sola chiamata per più campi (stessa famiglia). Un campo mancante o non valido resta "non trovato"."""
+    vuota = {d.campo.value: RispostaAgente(RispostaCampoLLM(stato=Stato.NON_TROVATO), ("nessun_passaggio",)) for d in definizioni}
+    if not chunk or not definizioni:
+        return vuota
+    contenuto = costruisci_contenuto_gruppo(definizioni, chunk, etichette)
+    problemi: list[str] = []
+    for _ in range(cfg.tentativi_llm):
+        try:
+            risposta = llm.genera_json(ISTRUZIONI_GRUPPO, contenuto)
+        except Exception as errore:  # rete, quota, timeout: i campi restano "non trovato", il caso continua
+            problemi.append(f"errore_llm_{type(errore).__name__}")
+            continue
+        costi.aggiungi(nome_gruppo, risposta.token_ingresso, risposta.token_uscita)
+        try:
+            campi = _json(risposta.testo)["campi"]  # type: ignore[index]
+            if not isinstance(campi, dict):
+                raise ValueError("campi non è un oggetto")
+        except (ValueError, KeyError, TypeError):
+            problemi.append("risposta_llm_non_valida")
+            continue
+        risultato: dict[str, RispostaAgente] = {}
+        for d in definizioni:
+            nome = d.campo.value
+            try:
+                risultato[nome] = RispostaAgente(RispostaCampoLLM.model_validate(campi[nome]), tuple(problemi))
+            except (KeyError, ValidationError):  # campo mancante o non valido: solo quello torna "non trovato"
+                risultato[nome] = RispostaAgente(RispostaCampoLLM(stato=Stato.NON_TROVATO), (*problemi, "risposta_llm_non_valida"))
+        return risultato
+    return {nome: RispostaAgente(r.risposta, tuple(problemi)) for nome, r in vuota.items()}

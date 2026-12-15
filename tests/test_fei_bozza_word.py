@@ -33,7 +33,12 @@ def guida_analizzata(tmp_path: Path, numero: int) -> Guida:
 
 def righe(percorso: Path) -> list[list[str]]:
     d = docx.Document(str(percorso))
-    return [[c.text for c in riga.cells] for t in d.tables for riga in t.rows[1:]]
+    return [[_nome(riga.cells[0].text), *[c.text for c in riga.cells[1:]]] for t in d.tables for riga in t.rows[1:]]
+
+
+def _nome(cella: str) -> str:
+    """Nome interno del campo: la prima colonna mostra il testo del modulo con il nome tra parentesi."""
+    return cella.rsplit("\n(", 1)[1].rstrip(")") if "\n(" in cella else cella
 
 
 def test_bozza_dell_agente_scritta_dopo_l_analisi(tmp_path: Path) -> None:

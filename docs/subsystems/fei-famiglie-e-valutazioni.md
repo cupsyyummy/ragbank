@@ -9,6 +9,7 @@ sources:
   - code: fei_agent/revisore.py
   - code: fei_agent/schemi.py
   - code: fei_agent/formati.py
+  - code: fei_agent/agenti.py
   - code: fei_agent/bozza_word.py
   - code: tests/fixtures/fei/contratti.py
   - code: tests/test_fei_fase2.py
@@ -49,6 +50,13 @@ Riportano evidenze con citazione, non pareri.
 
 > ⚠️ Non confonderlo con "trasferimento fuori UE/SEE" (vecchia definizione, abbandonata il 15/12): "sì" se il testo dice che
 > il fornitore conserva, tratta o accede ai dati fuori dai locali della banca; "no" solo se lo afferma esplicitamente.
+
+## Chiamate raggruppate
+Un caso fa circa 12 chiamate: una per famiglia (al massimo 10 campi, `campi_per_chiamata`) più una per ciascuna delle cinque
+valutazioni (`_unita_di_estrazione` in `fei_agent/orchestratore.py`, `estrai_gruppo` in `fei_agent/agenti.py`).
+
+> ⚠️ Le valutazioni hanno `chiamata_separata=True` e non vanno mai messe nello stesso prompt di altri campi: perderebbero
+> l'indipendenza. Un campo mancante nella risposta di gruppo torna "non trovato" senza secondo tentativo.
 
 ## Formati del modulo
 `fei_agent/formati.py` porta in codice date (AAAA-MM-GG), giorni e importi nel formato del modulo; il revisore segnala

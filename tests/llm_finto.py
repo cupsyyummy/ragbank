@@ -39,12 +39,19 @@ class LlmRegole:
             n = len(json.loads(re.search(r"QUERY GIÀ USATE: (.*)", contenuto).group(1)))  # type: ignore[union-attr]
             testo = json.dumps({"query": f"{descrizione} (tentativo {n + 1})"}, ensure_ascii=False)
             return RispostaLLM(testo, token_ingresso=len(contenuto) // 4, token_uscita=len(testo) // 4)
-        campo = re.search(r"CAMPO: (\w+)", contenuto).group(1)  # type: ignore[union-attr]
         frasi = [(d, f) for d, t in RE_PASSAGGIO.findall(contenuto) for f in _frasi(t)]
-        metodo = getattr(self, f"_{campo.lower()}", None)
-        risposta = metodo(frasi) if metodo else self._etichettato(campo.lower(), frasi)
-        testo = json.dumps(risposta, ensure_ascii=False)
+        if "COMPITO: GRUPPO" in contenuto:  # più campi in una chiamata: la stessa regola per ciascun campo
+            nomi = re.findall(r"^CAMPO: (\w+)$", contenuto.split("PASSAGGI:")[0], re.M)
+            campi = {n: self._regola(n, frasi) for n in nomi}
+            testo = json.dumps({"campi": campi}, ensure_ascii=False)
+            return RispostaLLM(testo, token_ingresso=len(contenuto) // 4, token_uscita=len(testo) // 4)
+        campo = re.search(r"CAMPO: (\w+)", contenuto).group(1)  # type: ignore[union-attr]
+        testo = json.dumps(self._regola(campo, frasi), ensure_ascii=False)
         return RispostaLLM(testo, token_ingresso=len(contenuto) // 4, token_uscita=len(testo) // 4)
+
+    def _regola(self, campo: str, frasi: list[tuple[str, str]]) -> dict[str, object]:
+        metodo = getattr(self, f"_{campo.lower()}", None)
+        return metodo(frasi) if metodo else self._etichettato(campo.lower(), frasi)
 
     @staticmethod
     def _assente() -> dict[str, object]:
