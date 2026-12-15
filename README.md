@@ -34,6 +34,18 @@ pip install -r requirements-dev.txt
 
 Per il modello di embedding reale serve anche `sentence-transformers` (già in `requirements.txt`); scarica PyTorch e il modello alla prima esecuzione.
 
+## Agente FEI: pagina locale
+
+Con il venv attivo, dalla cartella del repo (serve `GOOGLE_API_KEY`):
+
+```powershell
+$env:HF_HUB_OFFLINE = "1"
+$env:GOOGLE_API_KEY = "la-tua-chiave"
+python -m fei_agent.web
+```
+
+Poi apri http://127.0.0.1:8765. Dettagli in `docs/fei_agent.md`.
+
 ## Test
 
 ```powershell
