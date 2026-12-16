@@ -50,6 +50,9 @@ class DefinizioneCampo:
     non_nei_contratti: bool = False
     # Accettato solo se i documenti lo dichiarano esplicitamente (stato "fatto"): mai dedotto
     solo_dichiarato: bool = False
+    # Espressioni (regex) di cui almeno una deve comparire in una citazione: senza, il valore non è documentato
+    # per quel campo (es. la valutazione ICT non si accetta se la citazione non parla di ICT)
+    termini_pertinenti: tuple[str, ...] = ()
     dato_personale: bool = False  # non si scrive nei riepiloghi di dettaglio
     chiamata_separata: bool = False  # estratto con una chiamata propria (le cinque valutazioni indipendenti)
     opzioni: tuple[str, ...] = ()  # opzioni ammesse dal modulo (campi a scelta fissa): il revisore le controlla
@@ -106,13 +109,15 @@ DEFINIZIONI_CLOUD: tuple[DefinizioneCampo, ...] = (
         "\"sì\" o \"no\", seguito da un breve dettaglio solo nelle note",
         "\"sì\" se il testo dice che il fornitore o un subfornitore conserva, tratta o accede ai dati fuori dai locali "
         "della banca (data center del fornitore, cloud, hosting, accesso remoto). \"no\" solo se il testo afferma "
-        "esplicitamente che i dati restano nei locali della banca. Se il testo tace, è non_trovato, MAI \"no\".",
+        "esplicitamente che i dati restano nei locali della banca. Se il testo tace, è non_trovato, MAI \"no\". "
+        "Non dedurre \"sì\" dal solo fatto che il servizio è in cloud: serve una frase sui dati.",
         (
             "categorie di dati trattati: dati personali, dati sensibili, dati riservati, confidential data, dati dei clienti, dati dei dipendenti, informazioni bancarie e finanziarie, credenziali",
             "dati conservati e trattati dal fornitore fuori dai locali della banca: data center del fornitore, hosting, cloud, trasferimento dei dati, accesso remoto ai dati da parte del fornitore o dei subfornitori",
             "i dati restano presso i locali del committente, installazione on premise, dati non trasferiti all'esterno",
         ),
         Confronto.SINO,
+        solo_dichiarato=True,  # anche "sì": una deduzione (es. da "in ambito cloud") non basta (prova del 16/12)
     ),
 )
 
@@ -500,7 +505,8 @@ DEFINIZIONI_VALUTAZIONI: tuple[DefinizioneCampo, ...] = (
        "Evidenza che il servizio sia un servizio ICT (tecnologie dell'informazione e della comunicazione).",
        _SINO_BREVE, "Se nei documenti non c'è evidenza che il servizio sia ICT, è non_trovato." + _SOLO_EVIDENZE,
        ("servizio ICT tecnologie dell'informazione e della comunicazione servizi informatici applicativi infrastruttura digitale",),
-       Confronto.SINO, _TIPI_VALUTAZIONI),
+       Confronto.SINO, _TIPI_VALUTAZIONI,
+       termini_pertinenti=(r"\bICT\b", r"informatic", r"informazione e della comunicazione", r"information and communication")),
     _d(CampoValutazione.CLOUD, "valutazioni",
        "Evidenza che il servizio sia un servizio cloud.",
        _SINO_BREVE, "Se nei documenti non c'è evidenza che il servizio sia erogato in cloud, è non_trovato." + _SOLO_EVIDENZE,

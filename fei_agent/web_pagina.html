@@ -173,6 +173,11 @@ async function caricaChat() {
     for (const s of t.segnalazioni) m.append(el('div', { class: 'att' }, 'Attenzione: ' + (AVVISI[s] || s)));
     box.append(m);
   }
+  const ultimo = turni[turni.length - 1];
+  if (ultimo && ultimo.ruolo === 'analista') {  // l'ultima domanda non ha avuto risposta (di solito: il modello non ha risposto)
+    box.append(el('div', { class: 'att' }, 'Questa domanda non ha ricevuto risposta: il modello potrebbe non aver risposto (quota o rete). '),
+      el('button', { onclick: () => inviaChat(ultimo.testo) }, 'Riprova'));
+  }
   box.scrollTop = box.scrollHeight;
   } catch (e) { errore(e); }
 }
@@ -180,12 +185,14 @@ $('n-crea').onclick = async () => {
   try { const c = await postJson('/api/casi', { etichetta: $('n-cliente').value, analista: $('n-analista').value }); $('n-cliente').value = ''; await elenco(); apri(c.case_id); }
   catch (e) { errore(e); }
 };
-$('c-invia').onclick = async () => {
-  const d = $('c-domanda').value; if (!d.trim()) return;
+async function inviaChat(d) {
+  if (!d.trim()) return;
   $('c-invia').disabled = true;
-  try { await postJson(`/api/casi/${corrente}/chat`, { domanda: d }); $('c-domanda').value = ''; } catch (e) { errore(e); }
-  $('c-invia').disabled = false; caricaChat();
-};
+  try { await postJson(`/api/casi/${corrente}/chat`, { domanda: d }); if ($('c-domanda').value === d) $('c-domanda').value = ''; }
+  catch (e) { const m = el('div', { class: 'errore' }, e.message); $('msgs').append(m); }
+  $('c-invia').disabled = false; await caricaChat();
+}
+$('c-invia').onclick = () => inviaChat($('c-domanda').value);
 elenco();
 </script>
 </body>

@@ -182,6 +182,8 @@ def recupera_con_agentico(
     for indice, definizione in enumerate(definizioni):
         if definizione.non_nei_contratti:  # non sta nei contratti: nessuna ricerca aggiuntiva
             continue
+        if any(s.startswith("errore_llm") for s in risultati[indice].segnalazioni):  # servizio giù: altre chiamate sarebbero sprecate
+            continue
         usate: list[str] = list(definizione.query)  # anche le query classiche: niente ricerche ripetute
         for _ in range(cfg.max_ricerche_per_campo):
             if risultati[indice].stato is not Stato.NON_TROVATO or costi.ricerche_agentiche >= cfg.max_ricerche_agentiche:

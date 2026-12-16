@@ -73,7 +73,7 @@ def estrai_campo(
             risposta = llm.genera_json(ISTRUZIONI, contenuto)
         except Exception as errore:  # rete, quota, timeout: il campo resta "non trovato", il caso continua
             problemi.append(f"errore_llm_{type(errore).__name__}")
-            continue
+            break  # `ModelloConPause` ha già ritentato: ritentare qui moltiplicherebbe le chiamate (e la quota)
         costi.aggiungi(definizione.campo.value, risposta.token_ingresso, risposta.token_uscita)
         try:
             return RispostaAgente(RispostaCampoLLM.model_validate(_json(risposta.testo)), tuple(problemi))
@@ -146,7 +146,7 @@ def estrai_gruppo(
             risposta = llm.genera_json(ISTRUZIONI_GRUPPO, contenuto)
         except Exception as errore:  # rete, quota, timeout: i campi restano "non trovato", il caso continua
             problemi.append(f"errore_llm_{type(errore).__name__}")
-            continue
+            break  # già ritentato da `ModelloConPause`: niente moltiplicazione delle chiamate
         costi.aggiungi(nome_gruppo, risposta.token_ingresso, risposta.token_uscita)
         try:
             campi = _json(risposta.testo)["campi"]  # type: ignore[index]

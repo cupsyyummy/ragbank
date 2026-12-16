@@ -317,16 +317,25 @@ def crea_server(app: Applicazione, indirizzo: str, porta: int, max_byte: int) ->
 def main() -> None:
     """Avvia la pagina locale. Il modello di embedding e Gemini si caricano solo quando servono."""
 
+    condivisi: dict[str, Any] = {}  # un solo modello di embedding e un solo ModelloConPause: la pausa vale tra tutte le richieste
+    blocco = threading.Lock()
+
     def embedder() -> Embedder:
         from core.config import ConfigEmbedding
         from core.embedding import EmbedderSentenceTransformers
 
-        return EmbedderSentenceTransformers(ConfigEmbedding())
+        with blocco:
+            if "embedder" not in condivisi:
+                condivisi["embedder"] = EmbedderSentenceTransformers(ConfigEmbedding())
+            return condivisi["embedder"]
 
     def llm() -> ModelloLinguistico:
-        from fei_agent.llm import ModelloGemini
+        from fei_agent.llm import ModelloConPause, ModelloGemini
 
-        return ModelloGemini()
+        with blocco:
+            if "llm" not in condivisi:
+                condivisi["llm"] = ModelloConPause(ModelloGemini())
+            return condivisi["llm"]
 
     cfg = CONFIG_FEI
     app = Applicazione(RegistroCasi(cfg.radice_casi), embedder, llm, cfg)

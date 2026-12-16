@@ -156,3 +156,13 @@ def test_caso_salvato_senza_i_campi_di_affidabilita_si_carica(tmp_path: Path) ->
     vecchio = RegistroCasi(tmp_path / "casi").carica("FEI-0001")
     assert vecchio.voci[0].richiede_revisione and vecchio.voci[0].confidenza == ""  # prudenza: tutto da rivedere
     Guida(RegistroCasi(tmp_path / "casi"), vecchio).esporta_word("vecchio.docx")
+
+
+def test_intestazione_conta_i_campi_decisi_dall_analista(tmp_path: Path) -> None:
+    guida = guida_analizzata(tmp_path, 7)
+    guida.correggi("SENSITIVE_DATA_TRANSFER", "sì")
+    guida.lascia_non_trovato("SERVICE_COUNTRIES")
+    guida.conferma("CLOUD_SERVICE_MODELS")
+    percorso = guida.esporta_word("prova.docx")
+    testo = "\n".join(p.text for p in docx.Document(str(percorso)).paragraphs)
+    assert "Decisi dall'analista: 3 (scritti a mano: 1, da compilare a mano: 1)" in testo

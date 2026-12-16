@@ -24,11 +24,11 @@ class Caso:
     atteso: dict[str, dict[str, object]] = field(default_factory=dict)
 
 
+SEDE_COMUNE = "Via Immaginaria 10, Milano"  # sede del Committente nel testo comune del contratto
 RIEMPITIVO = (
     "Il presente contratto ha durata di trentasei mesi dalla data di sottoscrizione e si rinnova tacitamente per periodi di dodici mesi.",
     "Il corrispettivo è fatturato trimestralmente e pagato entro sessanta giorni dal ricevimento della fattura.",
     "Le parti si impegnano a mantenere riservate le informazioni scambiate per tutta la durata del contratto e per cinque anni dopo la cessazione.",
-    "Ciascuna parte può recedere dal contratto con preavviso scritto di centottanta giorni, salvo i casi di inadempimento grave.",
     "Il Fornitore risponde dei danni diretti causati da dolo o colpa grave, nei limiti del corrispettivo annuo.",
     "Per ogni controversia è competente in via esclusiva il Foro di Milano.",
 )
@@ -39,16 +39,20 @@ def _articolo(numero: int, titolo: str, testo: tuple[str, ...]) -> tuple[str, ..
 
 
 def _contratto(cliente: str, servizi: tuple[str, ...]) -> tuple[str, ...]:
-    """Contratto principale: premesse, riempitivo e un articolo sul servizio."""
+    """Contratto principale: premesse, riempitivo e un articolo sul servizio.
+
+    Il preavviso di recesso non è nel testo comune: lo dicono gli allegati, o `_dati_accordo` nei casi 7 e 9
+    (prova del 16/12: il contratto non contraddice l'allegato e il gold è completo).
+    """
     return (
         "CONTRATTO DI APPALTO DI SERVIZI",
-        f"Tra {cliente}, con sede legale in Via Immaginaria 10, Milano (di seguito il Committente) e Fornitore Esempio S.r.l. (di seguito il Fornitore).",
+        f"Tra {cliente}, con sede legale in {SEDE_COMUNE} (di seguito il Committente) e Fornitore Esempio S.r.l. (di seguito il Fornitore).",
         *_articolo(1, "Oggetto", ("Il Fornitore eroga al Committente servizi applicativi in ambito cloud, come descritti nel presente articolo.",)),
         *_articolo(2, "Descrizione del servizio", servizi),
-        *_articolo(3, "Durata e recesso", RIEMPITIVO[:1] + RIEMPITIVO[3:4]),
+        *_articolo(3, "Durata e recesso", RIEMPITIVO[:1]),
         *_articolo(4, "Corrispettivi", RIEMPITIVO[1:2]),
-        *_articolo(5, "Riservatezza e responsabilità", (RIEMPITIVO[2], RIEMPITIVO[4])),
-        *_articolo(6, "Foro competente", RIEMPITIVO[5:]),
+        *_articolo(5, "Riservatezza e responsabilità", (RIEMPITIVO[2], RIEMPITIVO[3])),
+        *_articolo(6, "Foro competente", RIEMPITIVO[4:]),
     )
 
 
@@ -71,6 +75,14 @@ def casi() -> tuple[Caso, ...]:
         caso = _con_clausole(_con_parti_e_date(_con_altre_famiglie(caso)))
         atteso = dict(caso.atteso)
         atteso["valutazione_cloud"] = {"stato": "fatto", "valore": "sì"}  # ogni contratto sintetico descrive un servizio cloud
+        if caso.numero in (7, 9):  # senza allegati, ma il testo del contratto dichiara parti, preavviso e sede
+            cliente = {7: "Cliente Eta S.p.A.", 9: "Cliente Iota S.p.A."}[caso.numero]
+            for campo, valore in {
+                "istituzione_notificante": cliente, "entita_firmatarie": cliente, "fornitore_denominazione": "Fornitore Esempio S.r.l.",
+                "preavviso_uscita_istituzione_giorni": "180", "preavviso_uscita_fornitore_giorni": "180",
+                "indirizzo": SEDE_COMUNE,  # la sede del Committente basta (Stefano, 16/12)
+            }.items():
+                atteso[campo] = {"stato": "fatto", "valore": valore}
         for d in DEFINIZIONI_TUTTE:  # tutto il resto, se non dichiarato, è non trovato
             atteso.setdefault(d.campo.value, {"stato": "non_trovato"})
         risultato.append(Caso(caso.numero, caso.etichetta, caso.documenti, atteso))
@@ -86,7 +98,7 @@ def _caso_saas() -> Caso:
             "Il servizio è erogato come Software as a Service (SaaS) su cloud pubblico, in abbonamento mensile.",
             "Il servizio è prestato dall'Italia.",
             "Qualificazione come servizio ICT: sì.",
-        ))),
+        ) + _dati_accordo("Cliente Iota S.p.A."))),
         (a, "pdf", _nomina("Cliente Iota S.p.A.", (
             "I dati sono conservati e trattati nel data center situato in Italia.",
         ))),
@@ -192,7 +204,7 @@ def _casi_cloud() -> tuple[Caso, ...]:
         Caso(7, "Cliente Eta", (
             (n, "pdf", _contratto("Cliente Eta S.p.A.", (
                 "Il servizio è erogato in modalità Software as a Service (SaaS).",
-            ))),
+            ) + _dati_accordo("Cliente Eta S.p.A."))),
         ), {
             "SERVICE_COUNTRIES": assente, "DATA_LOCATIONS": assente,
             "CLOUD_SERVICE_MODELS": fatto("SaaS"), "CLOUD_DEPLOYMENT_MODELS": assente,
@@ -427,6 +439,17 @@ def _con_parti_e_date(caso: Caso) -> Caso:
     return Caso(caso.numero, caso.etichetta, (*caso.documenti, ("Allegato Parti Date e Qualificazione.{}", formato, allegato)), atteso)
 
 
+def _dati_accordo(cliente: str) -> tuple[str, ...]:
+    """Parti, preavvisi e sede dichiarati nel contratto stesso (casi 7 e 9, che non hanno allegati)."""
+    return (
+        *_frasi_etichettate({
+            "istituzione_notificante": cliente, "entita_firmatarie": cliente, "fornitore_denominazione": "Fornitore Esempio S.r.l.",
+            "preavviso_uscita_istituzione_giorni": "180", "preavviso_uscita_fornitore_giorni": "180",
+        }, ETICHETTE_ALTRE),
+        *_frasi_etichettate({"indirizzo": SEDE_COMUNE}, ETICHETTE_CONTATTI),  # la sede del Committente basta
+    )
+
+
 def _frasi_etichettate(valori: dict[str, str], etichette: dict[str, str]) -> tuple[str, ...]:
     return tuple(f"{etichette[campo]}: {valore}." for campo, valore in valori.items())
 
@@ -440,7 +463,10 @@ def _con_altre_famiglie(caso: Caso) -> Caso:
     formato = "pdf" if n % 2 else "docx"
     scheda = ("SCHEDA DI VALUTAZIONE DELL'ESTERNALIZZAZIONE", *_frasi_etichettate(CRITICITA[n], ETICHETTE_CRITICITA))
     governance = ("ALLEGATO - OVERSIGHT GOVERNANCE", *_frasi_etichettate(CONTATTI[n], ETICHETTE_CONTATTI))
-    documenti = [*caso.documenti,
+    # la sede del Committente è la stessa in tutto il caso: il contratto dice quella dell'allegato (nessuna contraddizione)
+    sede = CONTATTI[n]["indirizzo"]
+    principali = [(nome, fmt, tuple(r.replace(SEDE_COMUNE, sede) for r in righe)) for nome, fmt, righe in caso.documenti]
+    documenti = [*principali,
                  ("Scheda valutazione outsourcing.{}", formato, scheda),
                  ("Allegato Oversight Governance.{}", "docx" if n % 2 else "pdf", governance)]
     atteso = dict(caso.atteso)

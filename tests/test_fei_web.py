@@ -267,7 +267,7 @@ def test_analisi_con_errori_del_modello_non_chiude_la_fase(tmp_path: Path, contr
     case_id = chiama(app, "POST", "/api/casi", {"etichetta": "C"})[1]["case_id"]
     chiama(app, "POST", f"/api/casi/{case_id}/documenti", corpo=contratti[1][0].read_bytes(), extra={"x-nome-file": "c.pdf"})
     _, caso = chiama(app, "POST", f"/api/casi/{case_id}/analizza", {})
-    assert caso["fase"] == "documenti" and "quota giornaliera" in caso["errore_analisi"] and not caso["voci"]
+    assert caso["fase"] == "documenti" and "nessun campo" in caso["errore_analisi"] and not caso["voci"]
 
 
 def _parti_estraibili() -> list[str]:
@@ -312,3 +312,42 @@ def test_analisi_di_una_sola_famiglia_e_rianalisi_dei_campi_aperti(tmp_path: Pat
     chiama(app, "POST", f"/api/casi/{case_id}/rianalizza", {})
     _, fine = chiama(app, "GET", f"/api/casi/{case_id}")
     assert "rianalizzare" in fine["errore_analisi"] and fine["riepilogo"]["da_decidere"] == 0
+
+
+def test_analisi_parziale_tiene_i_campi_riusciti_e_la_rianalisi_completa_gli_altri(tmp_path: Path, contratti: dict[int, list[Path]]) -> None:
+    class LlmFaltaUnGruppo(LlmChatFinto):
+        """Gemini non risponde per il gruppo delle clausole, finché `guasto` è acceso."""
+
+        guasto = True
+
+        def genera_json(self, istruzioni: str, contenuto: str) -> RispostaLLM:
+            if self.guasto and "CAMPO: legge_applicabile" in contenuto:
+                raise RuntimeError("503")
+            return super().genera_json(istruzioni, contenuto)
+
+    llm = LlmFaltaUnGruppo()
+    app, registro, _ = nuova_app(tmp_path, llm)
+    case_id = caso_analizzato(app, contratti[1][0])  # l'analisi riesce comunque
+    _, caso = chiama(app, "GET", f"/api/casi/{case_id}")
+    falliti = [v for v in caso["voci"] if "non_analizzato" in v["segnalazioni"] and any(s.startswith("errore_llm") for s in v["segnalazioni"])]
+    assert falliti and caso["fase"] == "revisione"
+    assert any(v["stato"] == "fatto" for v in caso["voci"])  # i campi riusciti restano
+    assert all(not v["confermato"] and v["stato"] == "non_trovato" for v in falliti)
+    assert chiama(app, "POST", f"/api/casi/{case_id}/campi/{falliti[0]['campo']}/conferma", {})[0] == 400  # mai un "non trovato" finto
+    llm.guasto = False
+    chiama(app, "POST", f"/api/casi/{case_id}/rianalizza", {})
+    _, dopo = chiama(app, "GET", f"/api/casi/{case_id}")
+    assert not dopo["errore_analisi"]
+    assert not any("non_analizzato" in v["segnalazioni"] and v["campo"] in {f["campo"] for f in falliti} for v in dopo["voci"])
+
+
+def test_chat_riprova_non_duplica_la_domanda_senza_risposta(tmp_path: Path, contratti: dict[int, list[Path]]) -> None:
+    app, registro, llm = nuova_app(tmp_path)
+    case_id = caso_analizzato(app, contratti[1][0])
+    guasto = LlmChatFinto("")
+    chat = ChatCaso(registro, registro.carica(case_id), guasto)
+    with pytest.raises(ErroreGuida):
+        chat.rispondi("quanti campi mancano?")
+    assert [t.ruolo for t in chat.turni()] == ["analista"]  # la pagina mostra "Riprova"
+    stato, turni = chiama(app, "POST", f"/api/casi/{case_id}/chat", {"domanda": "quanti campi mancano?"})
+    assert stato == 200 and [t["ruolo"] for t in turni] == ["analista", "agente"]  # niente doppione

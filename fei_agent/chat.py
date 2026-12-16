@@ -73,6 +73,8 @@ class ChatCaso:
         if len(pulita) > self._cfg.chat_max_caratteri_domanda:
             raise ErroreGuida("La domanda è troppo lunga.")
         turni = self.turni()
+        if turni and turni[-1].ruolo == RUOLO_ANALISTA and turni[-1].testo == pulita:
+            turni.pop()  # "Riprova": la stessa domanda rimasta senza risposta non si duplica
         recenti = _ultimi(turni, self._cfg.chat_turni_nel_prompt)
         turni.append(Turno(RUOLO_ANALISTA, pulita))
         self._salva(turni)

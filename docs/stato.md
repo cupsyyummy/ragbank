@@ -270,3 +270,5 @@ Dettagli e proposte in `docs/piano.md`, sezione 5.
 - Chat per caso e pagina web locale (`fei_agent/chat.py`, `web.py`, `web_pagina.html`; test in `tests/test_fei_web.py`): vedi `docs/fei_agent.md`. Revisore a contesto pulito eseguito, problemi corretti. Non provata con Gemini reale (solo modello finto): la qualità delle risposte della chat va vista da Stefano in locale.
 
 - 15/12 (sera): ritentativo dei soli campi mancanti nei gruppi, analisi/rianalisi per famiglie, riepilogo di revisione (vedi `docs/fei_agent.md`). Revisore a contesto pulito eseguito, problemi corretti.
+
+- 16/12: correzioni dopo le prove sul caso 7 (pause e nuovi tentativi con Gemini, campi riusciti tenuti, `SENSITIVE_DATA_TRANSFER` solo dichiarato, pertinenza per ICT, gold 7 e 9, Word, riprova nella chat): vedi `docs/fei_agent.md`. Revisore a contesto pulito: vedi sotto/nel log.

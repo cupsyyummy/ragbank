@@ -326,7 +326,10 @@ def test_bozza_mostra_il_testo_del_modulo_accanto_al_nome_interno() -> None:
     from fei_agent.campi import ETICHETTE_MODULO
 
     assert _campo("SERVICE_COUNTRIES") == "Country/countries where the service is to be performed\n(SERVICE_COUNTRIES)"
-    assert _campo("int_data_ultimo_audit") == "int_data_ultimo_audit"  # senza testo ufficiale resta il nome interno
+    fuori = _campo("int_data_ultimo_audit")  # non è nel modulo ufficiale: descrizione in italiano + nome interno
+    assert fuori.endswith("\n(int_data_ultimo_audit)") and len(fuori) > len("int_data_ultimo_audit") + 10
+    assert _campo("valutazione_ict").endswith("\n(valutazione_ict)")
+    assert _campo("campo_inesistente") == "campo_inesistente"
     assert set(ETICHETTE_MODULO) <= {d.campo.value for d in DEFINIZIONI_TUTTE}  # nessuna etichetta per un campo inesistente
 
 

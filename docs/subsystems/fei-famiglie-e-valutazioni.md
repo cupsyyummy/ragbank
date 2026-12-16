@@ -15,6 +15,7 @@ sources:
   - code: tests/test_fei_fase2.py
   - code: fei_agent/chat.py
   - code: fei_agent/web.py
+  - code: fei_agent/llm.py
   - code: fei_agent/guida.py
 verified_at: 49a4d72
 ---
@@ -87,3 +88,7 @@ senza evidenza). Il modello finto prova la catena, non la qualità di Gemini.
 > ⚠️ La chiamata al modello della chat non deve stare sotto il lock globale dell'app: bloccherebbe anche il controllo dello stato di un'analisi. Si usa un lock per caso.
 
 > ⚠️ `Guida.rianalizza` sostituisce solo le voci non ancora decise (`confermato` falso): se la condizione cambia, si perdono le decisioni dell'analista. I campi di famiglie non scelte in `analizza` restano "non analizzato" (non confermabili a vuoto); i campi `non_nei_contratti` hanno sempre il risultato standard.
+
+> ⚠️ Con Gemini gratuito servono pause e nuovi tentativi (`ModelloConPause`): non chiamare mai `ModelloGemini` da solo in un'interfaccia o in uno script, e non rimettere `chiamate_parallele` a 3 col piano gratuito (limite di circa 5 richieste al minuto). Un errore del servizio (`errore_llm_*`) non è un "non trovato": il campo diventa "non analizzato".
+
+> ⚠️ `SENSITIVE_DATA_TRANSFER` e le valutazioni accettano solo dichiarazioni esplicite; `valutazione_ict` richiede in più una citazione pertinente (`termini_pertinenti`). Non allargare queste regole per "far tornare" il gold.

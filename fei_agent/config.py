@@ -22,7 +22,7 @@ class ConfigFEI:
     # Modello linguistico
     modello_llm: str = field(default_factory=lambda: os.environ.get("FEI_MODELLO_GEMINI", "gemini-3.5-flash"))
     temperatura: float = 0.0
-    tentativi_llm: int = 2  # secondo tentativo se il JSON non è valido
+    tentativi_llm: int = 2  # secondo tentativo se il JSON non è valido (gli errori del servizio non si ritentano qui)
     ritenti_campi_mancanti: int = 1  # chiamate in più, solo per i campi che mancano o non sono validi in una risposta di gruppo
     campi_per_chiamata: int = 10  # massimo di campi di una famiglia estratti con una sola chiamata al modello
     prezzo_ingresso_milione: float = 0.0  # da impostare col listino approvato; 0 = solo token
@@ -32,7 +32,13 @@ class ConfigFEI:
     max_ricerche_agentiche: int = 10
     max_ricerche_per_campo: int = 2
     # campi estratti in contemporanea (1 = in sequenza); env FEI_CHIAMATE_PARALLELE
-    chiamate_parallele: int = field(default_factory=lambda: int(os.environ.get("FEI_CHIAMATE_PARALLELE", "3")))
+    chiamate_parallele: int = field(default_factory=lambda: int(os.environ.get("FEI_CHIAMATE_PARALLELE", "1")))
+    # Affidabilità delle chiamate (piano gratuito: circa 5 richieste al minuto, 503/504 frequenti)
+    pausa_minima_chiamate_s: float = field(default_factory=lambda: float(os.environ.get("FEI_PAUSA_CHIAMATE_S", "13")))
+    tentativi_errori_servizio: int = 4  # in tutto, per gli errori 429/500/503/504
+    attesa_iniziale_errori_s: float = 10.0  # raddoppia a ogni tentativo; se il servizio indica l'attesa, si usa quella
+    attesa_massima_errori_s: float = 90.0
+    codici_errore_ritentabili: tuple[int, ...] = (429, 500, 503, 504)
     # soglia tau della ricerca "form" solo per l'agente FEI (taratura sui contratti sintetici: va
     # ricontrollata sui contratti veri); None = usa quella di core/config.py
     tau_form: float | None = 0.81
@@ -54,8 +60,6 @@ class ConfigFEI:
     web_timeout_socket_s: float = 60.0
     web_attesa_ms: int = 3000  # ogni quanto la pagina riguarda lo stato di un'analisi in corso
     analista_max_caratteri: int = 100
-    # se più di questa quota dei campi estratti ha errori del modello (quota Gemini finita, rete), l'analisi non vale
-    quota_errori_llm_massima: float = 0.5
     ordine_confidenza: tuple[str, ...] = ("bassa", "media", "alta")
     confidenza_tetto_dedotto: str = "media"  # un valore dedotto o segnalato non supera questo livello
     confidenza_predefinita: str = "media"  # se il modello non la indica

@@ -28,3 +28,7 @@ Append-only. Newest entries at the bottom.
 ## [2026-12-15] feat | chat per caso e pagina web locale
 
 - Aggiunti `fei_agent/chat.py`, `fei_agent/web.py`, pagina HTML, nome dell'analista nel caso. Solo libreria standard. Revisore a contesto pulito eseguito, problemi corretti.
+
+## [2026-12-16] fix | correzioni dopo le prove sul caso 7
+
+- `ModelloConPause`, analisi parziale con campi non analizzati, `SENSITIVE_DATA_TRANSFER` solo dichiarato, `termini_pertinenti` per `valutazione_ict`, gold 7 e 9, descrizioni nel Word, riprova nella chat.

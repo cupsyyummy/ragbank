@@ -25,7 +25,7 @@ from fei_agent.campi import (
     DEFINIZIONI_CLAUSOLE, DEFINIZIONI_CLOUD, DEFINIZIONI_CONTATTI, DEFINIZIONI_CONTRATTO, DEFINIZIONI_CRITICITA,
     DEFINIZIONI_INTERNE, DEFINIZIONI_PARTI, DEFINIZIONI_TUTTE, DEFINIZIONI_VALUTAZIONI, DefinizioneCampo, definizione,
 )
-from fei_agent.llm import ModelloGemini
+from fei_agent.llm import ModelloConPause, ModelloGemini
 from fei_agent.orchestratore import RichiestaCaso, analizza_caso
 from fei_agent.schemi import EsitoCaso, RisultatoCampo
 from fei_agent.valutazione import valuta
@@ -86,7 +86,7 @@ def main() -> None:
     if mancanti:
         raise SystemExit(f"nel gold mancano {mancanti} valori attesi per le famiglie richieste")
     embedder = EmbedderSentenceTransformers(ConfigEmbedding())
-    llm = ModelloGemini()
+    llm = ModelloConPause(ModelloGemini())
     esiti: dict[str, EsitoCaso] = {}
     gold_per_id: dict[str, dict[str, dict[str, object]]] = {}
     nomi_per_id: dict[str, str] = {}  # solo per il file di dettaglio locale

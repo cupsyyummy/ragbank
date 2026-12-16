@@ -301,3 +301,23 @@ def test_tau_fei_non_tocca_il_rag() -> None:
     assert config_ricerca_fei(replace(CONFIG_FEI, tau_form=0.81))[Modalita.FORM].tau == 0.81
     assert config_ricerca_fei(replace(CONFIG_FEI, tau_form=None))[Modalita.FORM].tau == tau_rag
     assert CONFIG[Modalita.FORM].tau == tau_rag
+
+
+def test_agentico_non_insiste_se_il_servizio_e_giu(tmp_path: Path) -> None:
+    """Con errori del servizio la fase agentica non spreca altre chiamate (prova del 16/12, quota del piano gratuito)."""
+    class LlmGiu:
+        nome_modello = "giu"
+
+        def __init__(self) -> None:
+            self.chiamate = 0
+
+        def genera_json(self, istruzioni: str, contenuto: str):  # type: ignore[no-untyped-def]
+            self.chiamate += 1
+            raise RuntimeError("429")
+
+    file = genera(tmp_path)[1]
+    richiesta = RichiestaCaso(1, "Cliente", tuple(file))
+    classico, agentico = LlmGiu(), LlmGiu()
+    analizza_caso(richiesta, EmbedderFinto(), classico, config_ricerca=CONFIG_PROVA)
+    esito = analizza_caso(richiesta, EmbedderFinto(), agentico, config_ricerca=CONFIG_PROVA, agentico=True)
+    assert agentico.chiamate == classico.chiamate and esito.costi.ricerche_agentiche == 0

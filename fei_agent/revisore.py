@@ -123,7 +123,7 @@ def _rivedi_campo(
         return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=note, segnalazioni=tuple(segnalazioni))
 
     if risposta.stato is Stato.CONFLITTO:
-        alternative = _alternative_verificate(risposta, pulito, etichetta, cfg)
+        alternative = _alternative_verificate(risposta, pulito, etichetta, cfg, definizione(campo).termini_pertinenti)
         if len(alternative) == 1:  # l'altra non regge: resta il valore citato, segnalato
             segnalazioni.append("conflitto_ridotto_a_una_alternativa")
             unica = alternative[0]
@@ -151,6 +151,12 @@ def _rivedi_campo(
         return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=None, segnalazioni=tuple(segnalazioni))
     if scartate:
         segnalazioni.append("citazioni_non_verificate_scartate")
+    if definita.termini_pertinenti:  # la citazione deve parlare dell'argomento del campo
+        pertinenti = [c for c in citazioni if any(re.search(t, c.estratto, re.IGNORECASE) for t in definita.termini_pertinenti)]
+        if not pertinenti:
+            segnalazioni.append("citazione_non_pertinente")
+            return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=None, segnalazioni=tuple(segnalazioni))
+        citazioni = pertinenti
     valore, stato = _nel_formato_del_modulo(definita, valore, risposta.stato, segnalazioni, cfg)
     return RisultatoCampo(campo, stato, valore, tuple(citazioni), (), note, tuple(segnalazioni))
 
@@ -214,15 +220,18 @@ def _citazioni_verificate(
 
 
 def _alternative_verificate(
-    risposta: RispostaCampoLLM, chunk: Sequence[ChunkPulito], etichetta: EtichettaPosizione, cfg: ConfigFEI
+    risposta: RispostaCampoLLM, chunk: Sequence[ChunkPulito], etichetta: EtichettaPosizione, cfg: ConfigFEI,
+    termini_pertinenti: Sequence[str] = (),
 ) -> list[Alternativa]:
-    """Alternative con citazione verificata e valori diversi tra loro."""
+    """Alternative con citazione verificata (e pertinente, se il campo lo richiede) e valori diversi tra loro."""
     risultato: list[Alternativa] = []
     visti: set[str] = set()
     for alternativa in risposta.alternative:
         valore = alternativa.valore.strip()
         chiave = normalizza(valore)
         citazioni, _ = _citazioni_verificate(alternativa.citazioni, chunk, etichetta, cfg)
+        if termini_pertinenti:
+            citazioni = [c for c in citazioni if any(re.search(t, c.estratto, re.IGNORECASE) for t in termini_pertinenti)]
         if valore and citazioni and chiave not in cfg.valori_assenza_vietati and chiave not in visti:
             visti.add(chiave)
             risultato.append(Alternativa(valore, tuple(citazioni)))

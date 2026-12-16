@@ -214,9 +214,10 @@ class Guida:
             raise ErroreGuida("Aggiungi almeno un documento prima di analizzare il caso.")
         scelte = self._scelte(definizioni, famiglie)
         esito = self._esegui(scelte, embedder, llm, agentico, opzioni)
-        per_nome = {r.campo.value: _voce(r) for r in esito.campi}
+        per_nome = {r.campo.value: _voce_o_non_analizzato(r) for r in esito.campi}
         self.caso.voci = [
-            per_nome.get(d.campo.value) or (_voce(risultato_non_nei_contratti(d.campo)) if d.non_nei_contratti else _non_analizzato(d))
+            per_nome.get(d.campo.value)
+            or (_voce(risultato_non_nei_contratti(d.campo)) if d.non_nei_contratti else _non_analizzato(d.campo.value))
             for d in definizioni
         ]
         self.caso.token = {"ingresso": esito.costi.token_ingresso, "uscita": esito.costi.token_uscita}
@@ -240,7 +241,7 @@ class Guida:
         if not scelte:
             raise ErroreGuida("Non ci sono campi da rianalizzare: quelli già decisi non si toccano.")
         esito = self._esegui(scelte, embedder, llm, agentico, opzioni)
-        nuove = {r.campo.value: _voce(r) for r in esito.campi}
+        nuove = {r.campo.value: _voce(r) for r in esito.campi if not _fallito(r)}  # i falliti restano com'erano: si riprova
         self.caso.voci = [nuove.get(v.campo) if v.campo in nuove and not v.confermato else v for v in self.caso.voci]
         self.caso.token = {
             "ingresso": self.caso.token.get("ingresso", 0) + esito.costi.token_ingresso,
@@ -258,16 +259,15 @@ class Guida:
         return [d for d in definizioni if d.famiglia in famiglie]
 
     def _esegui(self, scelte: list[DefinizioneCampo], embedder: Embedder, llm: ModelloLinguistico, agentico: bool, opzioni: dict[str, Any]) -> EsitoCaso:
-        """Analisi dei campi scelti. Se il modello non risponde per quasi tutti, l'analisi non vale e il caso non cambia."""
+        """Analisi dei campi scelti. I campi riusciti si tengono; fallisce solo se il modello non ne ha dato nessuno."""
         numero = int(RE_NOME_CASO.fullmatch(self.caso.case_id).group(1))  # type: ignore[union-attr]
         richiesta = RichiestaCaso(numero, self.caso.etichetta, tuple(Path(p) for p in self.caso.documenti))
         esito = analizza_caso(richiesta, embedder, llm, self._cfg, agentico=agentico, definizioni=scelte, **opzioni)
         estratti = [r for r in esito.campi if not (definizione_per_nome(r.campo.value) or _NESSUNA).non_nei_contratti]
-        con_errore = [r for r in estratti if any(s.startswith("errore_llm") for s in r.segnalazioni)]
-        if estratti and len(con_errore) / len(estratti) > self._cfg.quota_errori_llm_massima:
+        if estratti and all(_fallito(r) for r in estratti):
             raise ErroreGuida(
-                "Il modello non ha risposto per la maggior parte dei campi (probabile quota giornaliera di Gemini finita "
-                "o problema di rete). Il caso resta com'è: riprova più tardi."
+                "Il modello non ha risposto per nessun campo (probabile quota di Gemini finita, limite di richieste "
+                "al minuto o problema di rete). Il caso resta com'è: riprova più tardi."
             )
         return esito
 
@@ -417,12 +417,23 @@ class Guida:
         raise ErroreGuida("Campo sconosciuto.")
 
 
-def _non_analizzato(d: DefinizioneCampo) -> VoceCampo:
-    """Campo non ancora analizzato (famiglia non scelta): resta da decidere, mai "no"."""
+def _fallito(r: RisultatoCampo) -> bool:
+    """Il modello non ha risposto per questo campo (errore del servizio): non è un "non trovato" vero."""
+    return r.stato is Stato.NON_TROVATO and any(s.startswith("errore_llm") for s in r.segnalazioni)
+
+
+def _non_analizzato(campo: str, segnalazioni: Sequence[str] = (), motivo: str = "campo non ancora analizzato") -> VoceCampo:
+    """Campo non analizzato (famiglia non scelta o modello senza risposta): resta da decidere, mai "no"."""
     return VoceCampo(
-        campo=d.campo.value, stato=Stato.NON_TROVATO.value, valore=None, segnalazioni=["non_analizzato"],
-        fonte=Fonte.MANCANTE.value, richiede_revisione=True, motivi_revisione=["campo non ancora analizzato"],
+        campo=campo, stato=Stato.NON_TROVATO.value, valore=None, segnalazioni=["non_analizzato", *segnalazioni],
+        fonte=Fonte.MANCANTE.value, richiede_revisione=True, motivi_revisione=[motivo],
     )
+
+
+def _voce_o_non_analizzato(r: RisultatoCampo) -> VoceCampo:
+    if _fallito(r):
+        return _non_analizzato(r.campo.value, r.segnalazioni, "il modello non ha risposto: usa Rianalizza")
+    return _voce(r)
 
 
 def _voce(r: RisultatoCampo) -> VoceCampo:
