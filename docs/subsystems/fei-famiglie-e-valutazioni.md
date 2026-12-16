@@ -17,7 +17,7 @@ sources:
   - code: fei_agent/web.py
   - code: fei_agent/llm.py
   - code: fei_agent/guida.py
-verified_at: 49a4d72
+verified_at: 188f906
 ---
 
 # Agente FEI: famiglie di campi e cinque valutazioni
