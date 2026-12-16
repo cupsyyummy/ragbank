@@ -86,6 +86,11 @@ function mostra(caso) {
   p.append(el('h1', {}, `${caso.case_id} · ${caso.etichetta}` + (caso.analista ? ` · Analista: ${caso.analista}` : '')));
   p.append(el('div', { class: 'bozza' }, `${caso.stato_documento}: da revisionare da una persona. Non è un'approvazione né un parere di conformità.`));
   if (caso.errore_analisi) p.append(el('div', { class: 'errore' }, caso.errore_analisi));
+  const dg = caso.diagnostica || {};
+  if (caso.analisi_in_corso || caso.errore_analisi) {
+    const errori = Object.entries(dg.errori || {}).map(([c, n]) => `${c}: ${n}`).join(', ') || 'nessuno';
+    p.append(el('div', { class: 'nome' }, `Chiamate a Gemini: ${dg.chiamate || 0} (riuscite ${dg.riuscite || 0}); errori: ${errori}.` + (dg.ultimo_errore ? ` Ultimo errore: ${dg.ultimo_errore}` : '')));
+  }
   if (caso.fase === 'documenti') return mostraDocumenti(p, caso);
   const da = caso.voci.filter(v => !v.confermato).length;
   p.append(el('div', {}, `Documenti: ${caso.documenti}. Campi da decidere: ${da} su ${caso.voci.length}. Token: ${caso.token.ingresso || 0} in ingresso, ${caso.token.uscita || 0} in uscita.`));

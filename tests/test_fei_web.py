@@ -351,3 +351,13 @@ def test_chat_riprova_non_duplica_la_domanda_senza_risposta(tmp_path: Path, cont
     assert [t.ruolo for t in chat.turni()] == ["analista"]  # la pagina mostra "Riprova"
     stato, turni = chiama(app, "POST", f"/api/casi/{case_id}/chat", {"domanda": "quanti campi mancano?"})
     assert stato == 200 and [t["ruolo"] for t in turni] == ["analista", "agente"]  # niente doppione
+
+
+def test_vista_mostra_la_diagnostica_se_disponibile(tmp_path: Path) -> None:
+    registro = RegistroCasi(tmp_path / "casi")
+    app = Applicazione(registro, EmbedderFinto, LlmChatFinto, CONFIG_FEI, statistiche=lambda: {"chiamate": 3, "riuscite": 1, "errori": {"503": 2}})
+    case_id = chiama(app, "POST", "/api/casi", {"etichetta": "C"})[1]["case_id"]
+    assert chiama(app, "GET", f"/api/casi/{case_id}")[1]["diagnostica"]["errori"] == {"503": 2}
+    senza, _, _ = nuova_app(tmp_path / "altro")
+    altro = chiama(senza, "POST", "/api/casi", {"etichetta": "C"})[1]
+    assert altro["diagnostica"] == {}

@@ -58,12 +58,14 @@ class Applicazione:
         cfg: ConfigFEI = CONFIG_FEI,
         opzioni_analisi: dict[str, Any] | None = None,
         sincrona: bool = False,
+        statistiche: Callable[[], dict[str, Any]] | None = None,
     ) -> None:
         self._registro = registro
         self._crea_embedder = crea_embedder
         self._crea_llm = crea_llm
         self._cfg = cfg
         self._opzioni = opzioni_analisi or {}
+        self._statistiche = statistiche
         self._sincrona = sincrona  # nei test l'analisi gira nella stessa richiesta
         self._lock = threading.RLock()
         self._in_analisi: set[str] = set()
@@ -232,6 +234,7 @@ class Applicazione:
             "token": caso.token,
             "riepilogo": guida.riepilogo(),
             "famiglie": guida.famiglie(),
+            "diagnostica": self._statistiche() if self._statistiche else {},
             "attesa_ms": self._cfg.web_attesa_ms,
             "analisi_in_corso": case_id in self._in_analisi,
             "errore_analisi": self._errori.get(case_id, ""),
@@ -338,7 +341,11 @@ def main() -> None:
             return condivisi["llm"]
 
     cfg = CONFIG_FEI
-    app = Applicazione(RegistroCasi(cfg.radice_casi), embedder, llm, cfg)
+    def statistiche() -> dict[str, Any]:
+        modello = condivisi.get("llm")
+        return modello.statistiche() if modello is not None else {}
+
+    app = Applicazione(RegistroCasi(cfg.radice_casi), embedder, llm, cfg, statistiche=statistiche)
     server = crea_server(app, cfg.web_indirizzo, cfg.web_porta, cfg.web_max_byte_documento)
     print(f"Apri http://{cfg.web_indirizzo}:{cfg.web_porta} (Ctrl+C per fermare)")
     try:

@@ -97,11 +97,31 @@ class ModelloConPause:
         self._orologio = orologio
         self._lock = threading.Lock()  # una chiamata alla volta può prenotare il proprio turno
         self._prossima_ammessa = 0.0
+        self._stat_lock = threading.Lock()
+        self._chiamate = 0
+        self._riuscite = 0
+        self._errori: dict[str, int] = {}
+        self._ultimo_errore = ""
 
     @property
     def nome_modello(self) -> str:
         """Nome del modello avvolto."""
         return self._modello.nome_modello
+
+    def statistiche(self) -> dict[str, object]:
+        """Chiamate fatte, riuscite ed errori per codice: la pagina le mostra mentre l'analisi è in corso."""
+        with self._stat_lock:
+            return {"chiamate": self._chiamate, "riuscite": self._riuscite, "errori": dict(self._errori), "ultimo_errore": self._ultimo_errore}
+
+    def _registra(self, errore: Exception | None) -> None:
+        with self._stat_lock:
+            self._chiamate += 1
+            if errore is None:
+                self._riuscite += 1
+                return
+            codice = str(getattr(errore, "code", None) or getattr(errore, "status_code", None) or type(errore).__name__)
+            self._errori[codice] = self._errori.get(codice, 0) + 1
+            self._ultimo_errore = f"{codice}: {' '.join(str(errore).split())[:160]}"  # corto: niente testi dei contratti
 
     def genera_json(self, istruzioni: str, contenuto: str) -> RispostaLLM:
         """Una chiamata, con pausa minima e nuovi tentativi sugli errori ritentabili."""
@@ -109,8 +129,11 @@ class ModelloConPause:
         for tentativo in range(1, max(1, self._cfg.tentativi_errori_servizio) + 1):
             self._aspetta_il_proprio_turno()
             try:
-                return self._modello.genera_json(istruzioni, contenuto)
+                risposta = self._modello.genera_json(istruzioni, contenuto)
+                self._registra(None)
+                return risposta
             except Exception as errore:
+                self._registra(errore)
                 if tentativo >= self._cfg.tentativi_errori_servizio or not self._ritentabile(errore):
                     raise
                 self._dormi(min(self._indicata_dal_servizio(errore) or attesa, self._cfg.attesa_massima_errori_s))
@@ -128,6 +151,8 @@ class ModelloConPause:
 
     def _ritentabile(self, errore: Exception) -> bool:
         codice = getattr(errore, "code", None) or getattr(errore, "status_code", None)
+        if codice == 429 and re.search(r"per ?day|daily", str(errore), re.IGNORECASE):
+            return False  # quota GIORNALIERA finita: aspettare qualche secondo non serve, si riprova domani
         return isinstance(codice, int) and codice in self._cfg.codici_errore_ritentabili
 
     @staticmethod

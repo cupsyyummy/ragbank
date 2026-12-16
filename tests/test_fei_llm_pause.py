@@ -118,3 +118,18 @@ def test_pausa_condivisa_tra_richieste_con_la_stessa_istanza() -> None:
     for _ in range(3):  # chat, analisi e rianalisi usano lo stesso avvolgitore: le pause si sommano
         condiviso.genera_json("i", "c")
     assert tempo.soste == [12.0, 12.0]
+
+
+def test_quota_giornaliera_finita_non_si_ritenta() -> None:
+    modello = ModelloDaCopione(ErroreServizio(429, "Quota exceeded for metric ... PerDay"), OK)
+    with pytest.raises(ErroreServizio):
+        avvolgi(modello, Tempo()).genera_json("i", "c")
+    assert modello.chiamate == 1  # un 429 al minuto invece si ritenta (test sopra)
+
+
+def test_statistiche_per_la_pagina() -> None:
+    avvolto = avvolgi(ModelloDaCopione(ErroreServizio(503, "overloaded " + "x" * 400), OK), Tempo())
+    avvolto.genera_json("i", "c")
+    s = avvolto.statistiche()
+    assert s["chiamate"] == 2 and s["riuscite"] == 1 and s["errori"] == {"503": 1}
+    assert str(s["ultimo_errore"]).startswith("503: overloaded") and len(str(s["ultimo_errore"])) < 200
