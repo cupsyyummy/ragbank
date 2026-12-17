@@ -9,8 +9,9 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 
 from core.schemi import ChunkTrovato
-from fei_agent.campi import Confronto, definizione
+from fei_agent.campi import Confronto, DefinizioneCampo, definizione
 from fei_agent.config import CONFIG_FEI, ConfigFEI
+from fei_agent.formati import data_iso, giorni, numero
 from fei_agent.schemi import (
     Alternativa,
     Campo,
@@ -122,7 +123,7 @@ def _rivedi_campo(
         return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=note, segnalazioni=tuple(segnalazioni))
 
     if risposta.stato is Stato.CONFLITTO:
-        alternative = _alternative_verificate(risposta, pulito, etichetta, cfg)
+        alternative = _alternative_verificate(risposta, pulito, etichetta, cfg, definizione(campo).termini_pertinenti)
         if len(alternative) == 1:  # l'altra non regge: resta il valore citato, segnalato
             segnalazioni.append("conflitto_ridotto_a_una_alternativa")
             unica = alternative[0]
@@ -136,8 +137,8 @@ def _rivedi_campo(
         segnalazioni.append("assenza_scritta_come_valore")
         return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=note, segnalazioni=tuple(segnalazioni))
     definita = definizione(campo)
-    if definita.famiglia == "regulatory_criticality" and definita.confronto is Confronto.SINO and risposta.stato is not Stato.FATTO:
-        # sì/no di criticità: mai dedotti, né "sì" né "no"; serve una dichiarazione esplicita nei documenti
+    if definita.solo_dichiarato and risposta.stato is not Stato.FATTO:
+        # criticità e applicabilità normativa: mai dedotte, né "sì" né "no"; serve una dichiarazione esplicita nei documenti
         segnalazioni.append("sino_senza_affermazione_esplicita")
         return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=note, segnalazioni=tuple(segnalazioni))
     if definita.confronto is Confronto.SINO and normalizza(valore).startswith("no") and risposta.stato is not Stato.FATTO:
@@ -150,7 +151,52 @@ def _rivedi_campo(
         return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=None, segnalazioni=tuple(segnalazioni))
     if scartate:
         segnalazioni.append("citazioni_non_verificate_scartate")
-    return RisultatoCampo(campo, risposta.stato, valore, tuple(citazioni), (), note, tuple(segnalazioni))
+    if definita.termini_pertinenti:  # la citazione deve parlare dell'argomento del campo
+        pertinenti = [c for c in citazioni if any(re.search(t, c.estratto, re.IGNORECASE) for t in definita.termini_pertinenti)]
+        if not pertinenti:
+            segnalazioni.append("citazione_non_pertinente")
+            return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=None, segnalazioni=tuple(segnalazioni))
+        citazioni = pertinenti
+    valore, stato = _nel_formato_del_modulo(definita, valore, risposta.stato, segnalazioni, cfg)
+    return RisultatoCampo(campo, stato, valore, tuple(citazioni), (), note, tuple(segnalazioni))
+
+
+def _nel_formato_del_modulo(
+    definita: DefinizioneCampo, valore: str, stato: Stato, segnalazioni: list[str], cfg: ConfigFEI
+) -> tuple[str, Stato]:
+    """Porta il valore nel formato del modulo BCE (date AAAA-MM-GG, giorni, importi) o lo segnala.
+
+    La conversione di un preavviso in mesi o settimane in giorni è una deduzione: stato "inferenza".
+    """
+    tipo = definita.confronto
+    if tipo is Confronto.DATA:
+        iso = data_iso(valore)
+        if iso is None:
+            segnalazioni.append("formato_non_conforme_al_modulo")
+            return valore, stato
+        return iso, stato
+    if tipo is Confronto.GIORNI:
+        trovato = giorni(valore, cfg)
+        if trovato is None:
+            segnalazioni.append("formato_non_conforme_al_modulo")
+            return valore, stato
+        numero_giorni, convertito = trovato
+        if convertito:
+            segnalazioni.append("convertito_in_giorni")
+            return numero_giorni, Stato.INFERENZA
+        return numero_giorni, stato
+    if tipo is Confronto.NUMERO:
+        cifre = numero(valore)
+        if cifre is None:
+            segnalazioni.append("formato_non_conforme_al_modulo")
+            return valore, stato
+        return cifre, stato
+    if definita.opzioni:
+        ammesse = {normalizza(o) for o in definita.opzioni}
+        usate = [normalizza(o).strip(" .") for o in valore.split(";") if o.strip()]
+        if not usate or any(o not in ammesse for o in usate):
+            segnalazioni.append("opzione_fuori_modulo")
+    return valore, stato
 
 
 def _citazioni_verificate(
@@ -174,15 +220,18 @@ def _citazioni_verificate(
 
 
 def _alternative_verificate(
-    risposta: RispostaCampoLLM, chunk: Sequence[ChunkPulito], etichetta: EtichettaPosizione, cfg: ConfigFEI
+    risposta: RispostaCampoLLM, chunk: Sequence[ChunkPulito], etichetta: EtichettaPosizione, cfg: ConfigFEI,
+    termini_pertinenti: Sequence[str] = (),
 ) -> list[Alternativa]:
-    """Alternative con citazione verificata e valori diversi tra loro."""
+    """Alternative con citazione verificata (e pertinente, se il campo lo richiede) e valori diversi tra loro."""
     risultato: list[Alternativa] = []
     visti: set[str] = set()
     for alternativa in risposta.alternative:
         valore = alternativa.valore.strip()
         chiave = normalizza(valore)
         citazioni, _ = _citazioni_verificate(alternativa.citazioni, chunk, etichetta, cfg)
+        if termini_pertinenti:
+            citazioni = [c for c in citazioni if any(re.search(t, c.estratto, re.IGNORECASE) for t in termini_pertinenti)]
         if valore and citazioni and chiave not in cfg.valori_assenza_vietati and chiave not in visti:
             visti.add(chiave)
             risultato.append(Alternativa(valore, tuple(citazioni)))
@@ -191,6 +240,14 @@ def _alternative_verificate(
 
 def _ha_conformita(testo: str, cfg: ConfigFEI) -> bool:
     return any(re.search(termine, testo, re.IGNORECASE) for termine in cfg.termini_conformita)
+
+
+def risultato_non_nei_contratti(campo: Campo) -> RisultatoCampo:
+    """Campo che non sta nei contratti: "non trovato" da compilare a mano, senza ricerca né modello."""
+    return RisultatoCampo(
+        campo, Stato.NON_TROVATO, None, segnalazioni=("non_presente_nei_contratti",),
+        richiede_revisione=True, motivi_revisione=("non presente nei contratti: da compilare a mano",),
+    )
 
 
 def rivedi_campo(

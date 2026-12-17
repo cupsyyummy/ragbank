@@ -22,9 +22,10 @@ from pathlib import Path
 from core.config import ConfigEmbedding
 from core.embedding import EmbedderSentenceTransformers
 from fei_agent.campi import (
-    DEFINIZIONI_CLOUD, DEFINIZIONI_CONTATTI, DEFINIZIONI_CRITICITA, DEFINIZIONI_TUTTE, DefinizioneCampo, definizione,
+    DEFINIZIONI_CLAUSOLE, DEFINIZIONI_CLOUD, DEFINIZIONI_CONTATTI, DEFINIZIONI_CONTRATTO, DEFINIZIONI_CRITICITA,
+    DEFINIZIONI_INTERNE, DEFINIZIONI_PARTI, DEFINIZIONI_TUTTE, DEFINIZIONI_VALUTAZIONI, DefinizioneCampo, definizione,
 )
-from fei_agent.llm import ModelloGemini
+from fei_agent.llm import ModelloConPause, ModelloGemini
 from fei_agent.orchestratore import RichiestaCaso, analizza_caso
 from fei_agent.schemi import EsitoCaso, RisultatoCampo
 from fei_agent.valutazione import valuta
@@ -34,6 +35,11 @@ FAMIGLIE = {
     "cloud": DEFINIZIONI_CLOUD,
     "criticita": DEFINIZIONI_CRITICITA,
     "contatti": DEFINIZIONI_CONTATTI,
+    "parti": DEFINIZIONI_PARTI,
+    "contratto": DEFINIZIONI_CONTRATTO,
+    "clausole": DEFINIZIONI_CLAUSOLE,
+    "interne": DEFINIZIONI_INTERNE,
+    "valutazioni": DEFINIZIONI_VALUTAZIONI,
     "tutte": DEFINIZIONI_TUTTE,
 }
 
@@ -54,7 +60,7 @@ def _solo(esito: EsitoCaso, campi: frozenset[str]) -> EsitoCaso:
 def _riga_dettaglio(r: RisultatoCampo) -> dict[str, str]:
     """Riga del file di dettaglio locale. I dati di contatto (personali) non si scrivono: solo lo stato."""
     definita = definizione(r.campo)
-    valore = "<omesso: dato personale>" if definita.famiglia == "contacts" and r.valore else r.valore_form
+    valore = "<omesso: dato personale>" if definita.dato_personale and r.valore else r.valore_form
     return {"stato": r.stato.value, "valore": valore}
 
 
@@ -80,7 +86,7 @@ def main() -> None:
     if mancanti:
         raise SystemExit(f"nel gold mancano {mancanti} valori attesi per le famiglie richieste")
     embedder = EmbedderSentenceTransformers(ConfigEmbedding())
-    llm = ModelloGemini()
+    llm = ModelloConPause(ModelloGemini())
     esiti: dict[str, EsitoCaso] = {}
     gold_per_id: dict[str, dict[str, dict[str, object]]] = {}
     nomi_per_id: dict[str, str] = {}  # solo per il file di dettaglio locale

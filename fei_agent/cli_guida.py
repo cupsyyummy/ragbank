@@ -58,12 +58,12 @@ def analizza_e_rivedi(guida: Guida, agentico: bool) -> None:
     """Analizza i documenti (se serve) e fa la revisione. Un errore non perde il caso: si riprende."""
     from core.config import ConfigEmbedding
     from core.embedding import EmbedderSentenceTransformers
-    from fei_agent.llm import ModelloGemini
+    from fei_agent.llm import ModelloConPause, ModelloGemini
 
     if guida.caso.fase == Fase.DOCUMENTI.value:
         print(f"Caso {guida.caso.case_id}: analizzo i documenti...")
         try:
-            esito = guida.analizza(EmbedderSentenceTransformers(ConfigEmbedding()), ModelloGemini(), agentico)
+            esito = guida.analizza(EmbedderSentenceTransformers(ConfigEmbedding()), ModelloConPause(ModelloGemini()), agentico)
         except ErroreGuida:
             raise
         except Exception as errore:  # niente traceback: potrebbe contenere percorsi o testi

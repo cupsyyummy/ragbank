@@ -42,7 +42,7 @@ def test_tutti_i_valori_attesi_ritrovati(esiti: tuple[dict[str, EsitoCaso], Path
     risultati, cartella = esiti
     gold = json.loads((cartella / "gold.json").read_text(encoding="utf-8"))
     riepilogo = valuta(risultati, gold)
-    assert riepilogo.campi == 40 and riepilogo.corretti == 40, riepilogo.testo()
+    assert riepilogo.campi == 45 and riepilogo.corretti == 45, riepilogo.testo()
     assert riepilogo.errori_gravi == 0
 
 
@@ -259,7 +259,7 @@ def esiti_tutte(tmp_path_factory: pytest.TempPathFactory) -> tuple[dict[str, Esi
 def test_tutte_le_famiglie_ritrovate(esiti_tutte: tuple[dict[str, EsitoCaso], dict]) -> None:
     risultati, gold = esiti_tutte
     riepilogo = valuta(risultati, gold)
-    assert riepilogo.campi == 8 * 19 and riepilogo.corretti == riepilogo.campi, riepilogo.testo()
+    assert riepilogo.campi == 9 * 84 and riepilogo.corretti == riepilogo.campi, riepilogo.testo()
     assert riepilogo.errori_gravi == 0
 
 
@@ -301,3 +301,23 @@ def test_tau_fei_non_tocca_il_rag() -> None:
     assert config_ricerca_fei(replace(CONFIG_FEI, tau_form=0.81))[Modalita.FORM].tau == 0.81
     assert config_ricerca_fei(replace(CONFIG_FEI, tau_form=None))[Modalita.FORM].tau == tau_rag
     assert CONFIG[Modalita.FORM].tau == tau_rag
+
+
+def test_agentico_non_insiste_se_il_servizio_e_giu(tmp_path: Path) -> None:
+    """Con errori del servizio la fase agentica non spreca altre chiamate (prova del 16/12, quota del piano gratuito)."""
+    class LlmGiu:
+        nome_modello = "giu"
+
+        def __init__(self) -> None:
+            self.chiamate = 0
+
+        def genera_json(self, istruzioni: str, contenuto: str):  # type: ignore[no-untyped-def]
+            self.chiamate += 1
+            raise RuntimeError("429")
+
+    file = genera(tmp_path)[1]
+    richiesta = RichiestaCaso(1, "Cliente", tuple(file))
+    classico, agentico = LlmGiu(), LlmGiu()
+    analizza_caso(richiesta, EmbedderFinto(), classico, config_ricerca=CONFIG_PROVA)
+    esito = analizza_caso(richiesta, EmbedderFinto(), agentico, config_ricerca=CONFIG_PROVA, agentico=True)
+    assert agentico.chiamate == classico.chiamate and esito.costi.ricerche_agentiche == 0

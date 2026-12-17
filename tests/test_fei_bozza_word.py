@@ -33,7 +33,12 @@ def guida_analizzata(tmp_path: Path, numero: int) -> Guida:
 
 def righe(percorso: Path) -> list[list[str]]:
     d = docx.Document(str(percorso))
-    return [[c.text for c in riga.cells] for t in d.tables for riga in t.rows[1:]]
+    return [[_nome(riga.cells[0].text), *[c.text for c in riga.cells[1:]]] for t in d.tables for riga in t.rows[1:]]
+
+
+def _nome(cella: str) -> str:
+    """Nome interno del campo: la prima colonna mostra il testo del modulo con il nome tra parentesi."""
+    return cella.rsplit("\n(", 1)[1].rstrip(")") if "\n(" in cella else cella
 
 
 def test_bozza_dell_agente_scritta_dopo_l_analisi(tmp_path: Path) -> None:
@@ -43,7 +48,7 @@ def test_bozza_dell_agente_scritta_dopo_l_analisi(tmp_path: Path) -> None:
     testo = "\n".join(p.text for p in d.paragraphs)
     assert "BOZZA DA REVISIONARE" in testo and "FEI-0001 - Cliente Prova" in testo
     assert "Non è un'approvazione" in testo
-    assert [len(t.rows) for t in d.tables] == [1 + 5, 1 + 9, 1 + 5]  # cloud, criticità, contatti
+    assert [len(t.rows) for t in d.tables] == [1 + 5, 1 + 9, 1 + 5, 1 + 14, 1 + 11, 1 + 18, 1 + 17, 1 + 5]  # cloud, criticità, contatti, parti, contratto, clausole, interne, valutazioni
     campi = {r[0]: r for r in righe(percorso)}
     paesi = campi["SERVICE_COUNTRIES"]
     assert "Italia" in paesi[1] and ".docx, par. " in paesi[2] and "\"" in paesi[2]
@@ -151,3 +156,13 @@ def test_caso_salvato_senza_i_campi_di_affidabilita_si_carica(tmp_path: Path) ->
     vecchio = RegistroCasi(tmp_path / "casi").carica("FEI-0001")
     assert vecchio.voci[0].richiede_revisione and vecchio.voci[0].confidenza == ""  # prudenza: tutto da rivedere
     Guida(RegistroCasi(tmp_path / "casi"), vecchio).esporta_word("vecchio.docx")
+
+
+def test_intestazione_conta_i_campi_decisi_dall_analista(tmp_path: Path) -> None:
+    guida = guida_analizzata(tmp_path, 7)
+    guida.correggi("SENSITIVE_DATA_TRANSFER", "sì")
+    guida.lascia_non_trovato("SERVICE_COUNTRIES")
+    guida.conferma("CLOUD_SERVICE_MODELS")
+    percorso = guida.esporta_word("prova.docx")
+    testo = "\n".join(p.text for p in docx.Document(str(percorso)).paragraphs)
+    assert "Decisi dall'analista: 3 (scritti a mano: 1, da compilare a mano: 1)" in testo

@@ -17,14 +17,14 @@ from core.ricerca import cerca
 from core.schemi import ChunkTrovato, GruppoQuery, RichiestaRicerca
 from core.storage import ArchivioLocale
 from core.famiglie import CatalogoFamiglie
-from fei_agent.agenti import estrai_campo
+from fei_agent.agenti import RispostaAgente, estrai_campo, estrai_gruppo
 from fei_agent.agentico import cerca_aggiuntiva, proponi_query
 from fei_agent.campi import DEFINIZIONI_CLOUD, DefinizioneCampo, catalogo
 from fei_agent.caricamento import DocumentoCaricato, carica_caso, pratica_da_documenti
 from fei_agent.config import CONFIG_FEI, ConfigFEI
 from fei_agent.llm import ModelloLinguistico
-from fei_agent.revisore import EtichettaPosizione, rivedi_campo, valuta_affidabilita
-from fei_agent.schemi import Costi, EsitoCaso, RisultatoCampo, Stato
+from fei_agent.revisore import EtichettaPosizione, rivedi_campo, risultato_non_nei_contratti, valuta_affidabilita
+from fei_agent.schemi import Costi, EsitoCaso, RispostaCampoLLM, RisultatoCampo, Stato
 
 
 @dataclass(frozen=True)
@@ -80,7 +80,7 @@ def analizza_caso(
             RichiestaRicerca(
                 index_id=richiesta.case_id,
                 modalita=Modalita.FORM,
-                gruppi=[GruppoQuery(nome=d.campo.value, query=list(d.query)) for d in definizioni],
+                gruppi=[GruppoQuery(nome=d.campo.value, query=list(d.query)) for d in definizioni if not d.non_nei_contratti],
             ),
             archivio,
             embedder,
@@ -95,21 +95,43 @@ def analizza_caso(
         }
         visti = {campo: {c.chunk_id for c in propri} for campo, propri in propri_per_campo.items()}
 
-        def elabora(definizione: DefinizioneCampo) -> tuple[RisultatoCampo, Costi]:
-            propri = propri_per_campo[definizione.campo.value]
-            costi_campo = Costi()  # un contatore per campo: nessuna scrittura condivisa tra thread
-            agente = estrai_campo(definizione, propri, etichette, llm, costi_campo, cfg)
-            rivisto = rivedi_campo(definizione.campo, agente.risposta, propri, etichetta, agente.segnalazioni, cfg)
-            return rivisto, costi_campo
+        unita = _unita_di_estrazione(definizioni, cfg)
 
-        # Le chiamate al modello sono indipendenti tra campi: partono insieme (tetto in config).
-        # `map` restituisce i risultati nell'ordine dei campi, quindi l'esito resta deterministico.
+        def elabora(unita_campi: list[DefinizioneCampo]) -> tuple[list[RisultatoCampo], Costi]:
+            """Una chiamata per unità: un gruppo di campi della stessa famiglia, o una valutazione da sola."""
+            costi_unita = Costi()  # un contatore per unità: nessuna scrittura condivisa tra thread
+            if len(unita_campi) == 1:  # campo singolo (valutazioni indipendenti): prompt solo suo
+                d = unita_campi[0]
+                propri = propri_per_campo[d.campo.value]
+                agente = estrai_campo(d, propri, etichette, llm, costi_unita, cfg)
+                return [rivedi_campo(d.campo, agente.risposta, propri, etichetta, agente.segnalazioni, cfg)], costi_unita
+            con_passaggi = [d for d in unita_campi if propri_per_campo[d.campo.value]]
+            unione: dict[str, ChunkTrovato] = {}  # i passaggi di tutti i campi del gruppo, una volta sola
+            for d in con_passaggi:
+                for c in propri_per_campo[d.campo.value]:
+                    unione.setdefault(c.chunk_id, c)
+            passaggi = list(unione.values())
+            for d in con_passaggi:  # l'agentico non rilegge ciò che il modello ha già visto
+                visti[d.campo.value] = set(unione)
+            risposte = estrai_gruppo(con_passaggi, passaggi, etichette, llm, costi_unita, f"gruppo:{unita_campi[0].famiglia}", cfg)
+            risultati_unita: list[RisultatoCampo] = []
+            for d in unita_campi:
+                agente = risposte.get(d.campo.value) or RispostaAgente(RispostaCampoLLM(stato=Stato.NON_TROVATO), ("nessun_passaggio",))
+                risultati_unita.append(rivedi_campo(d.campo, agente.risposta, passaggi, etichetta, agente.segnalazioni, cfg))
+            return risultati_unita, costi_unita
+
+        # Le chiamate al modello sono indipendenti tra unità: partono insieme (tetto in config).
+        # `map` restituisce i risultati nell'ordine delle unità, quindi l'esito resta deterministico.
         with ThreadPoolExecutor(max_workers=max(1, cfg.chiamate_parallele)) as pool:
-            elaborati = list(pool.map(elabora, definizioni))
-        risultati: list[RisultatoCampo] = []
-        for rivisto, costi_campo in elaborati:
-            risultati.append(rivisto)
-            costi.unisci(costi_campo)
+            elaborati = list(pool.map(elabora, unita))
+        per_campo_risultato: dict[str, RisultatoCampo] = {}
+        for risultati_unita, costi_unita in elaborati:
+            costi.unisci(costi_unita)
+            per_campo_risultato.update({r.campo.value: r for r in risultati_unita})
+        risultati: list[RisultatoCampo] = [
+            risultato_non_nei_contratti(d.campo) if d.non_nei_contratti else per_campo_risultato[d.campo.value]
+            for d in definizioni
+        ]
         classico = EsitoCaso(richiesta.case_id, richiesta.etichetta, tuple(risultati), replace(costi, per_campo=dict(costi.per_campo)), avvisi)
         if not agentico:
             return classico
@@ -120,6 +142,23 @@ def analizza_caso(
     return EsitoCaso(
         richiesta.case_id, richiesta.etichetta, tuple(risultati), costi, avvisi, esito_classico=classico
     )
+
+
+def _unita_di_estrazione(definizioni: Sequence[DefinizioneCampo], cfg: ConfigFEI) -> list[list[DefinizioneCampo]]:
+    """Unità di chiamata: i campi di una famiglia insieme (a gruppi di `campi_per_chiamata`), le valutazioni da sole."""
+    unita: list[list[DefinizioneCampo]] = []
+    per_famiglia: dict[str, list[DefinizioneCampo]] = {}
+    for d in definizioni:
+        if d.non_nei_contratti:
+            continue
+        if d.chiamata_separata:
+            unita.append([d])
+        else:
+            per_famiglia.setdefault(d.famiglia, []).append(d)
+    for campi in per_famiglia.values():
+        passo = max(1, cfg.campi_per_chiamata)
+        unita.extend(campi[i : i + passo] for i in range(0, len(campi), passo))
+    return unita
 
 
 def recupera_con_agentico(
@@ -141,6 +180,10 @@ def recupera_con_agentico(
     """Ricerche aggiuntive per i campi "non trovato", entro i tetti; estrazione solo sui chunk nuovi."""
     risultati = list(risultati)
     for indice, definizione in enumerate(definizioni):
+        if definizione.non_nei_contratti:  # non sta nei contratti: nessuna ricerca aggiuntiva
+            continue
+        if any(s.startswith("errore_llm") for s in risultati[indice].segnalazioni):  # servizio giù: altre chiamate sarebbero sprecate
+            continue
         usate: list[str] = list(definizione.query)  # anche le query classiche: niente ricerche ripetute
         for _ in range(cfg.max_ricerche_per_campo):
             if risultati[indice].stato is not Stato.NON_TROVATO or costi.ricerche_agentiche >= cfg.max_ricerche_agentiche:

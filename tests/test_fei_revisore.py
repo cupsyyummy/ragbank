@@ -142,10 +142,31 @@ def test_json_in_blocco_di_codice_letto_e_token_contati() -> None:
     assert (costi.token_ingresso, costi.token_uscita, costi.chiamate) == (100, 20, 1)
 
 
-def test_no_sul_trasferimento_richiede_affermazione_esplicita() -> None:
+def test_no_in_un_campo_sino_richiede_affermazione_esplicita() -> None:
+    from fei_agent.schemi import CampoClausola
+
     r = rivedi(RispostaCampoLLM(stato=Stato.INFERENZA, valore="no", citazioni=[cit("erogato come SaaS")]),
-               CampoCloud.SENSITIVE_DATA_TRANSFER)
+               CampoClausola.SLA_DEFINITI)
     assert r.stato is Stato.NON_TROVATO and "no_senza_affermazione_esplicita" in r.segnalazioni
+
+
+def test_trasferimento_dati_mai_dedotto_ne_si_ne_no() -> None:
+    """Prova del 16/12: "sì" dedotto da "in ambito cloud" era sbagliato; serve una dichiarazione esplicita."""
+    for valore in ("sì", "no"):
+        r = rivedi(RispostaCampoLLM(stato=Stato.INFERENZA, valore=valore, citazioni=[cit("erogato come SaaS")]),
+                   CampoCloud.SENSITIVE_DATA_TRANSFER)
+        assert r.stato is Stato.NON_TROVATO and "sino_senza_affermazione_esplicita" in r.segnalazioni
+    esplicito = rivedi(RispostaCampoLLM(stato=Stato.FATTO, valore="sì", citazioni=[cit("erogato come SaaS")]),
+                       CampoCloud.SENSITIVE_DATA_TRANSFER)
+    assert esplicito.stato is Stato.FATTO
+
+
+def test_valutazione_ict_richiede_citazione_pertinente() -> None:
+    """Prova del 16/12: "fatto, alta" con una citazione che non parla di ICT non vale."""
+    from fei_agent.schemi import CampoValutazione
+
+    lontana = rivedi(RispostaCampoLLM(stato=Stato.FATTO, valore="sì", citazioni=[cit("erogato come SaaS")]), CampoValutazione.ICT)
+    assert lontana.stato is Stato.NON_TROVATO and "citazione_non_pertinente" in lontana.segnalazioni
 
 
 def test_estratto_breve_scartato_con_soglia_in_config() -> None:
@@ -173,7 +194,29 @@ def test_si_no_di_criticita_solo_se_dichiarati() -> None:
     r = rivedi(RispostaCampoLLM(stato=Stato.INFERENZA, valore="sì", citazioni=[cit("erogato come SaaS")]),
                CampoCriticita.FUNZIONE_CRITICA_IMPORTANTE)
     assert r.stato is Stato.NON_TROVATO and "sino_senza_affermazione_esplicita" in r.segnalazioni
-    # il cloud non cambia: un "sì" dedotto sul trasferimento resta ammesso
-    cloud = rivedi(RispostaCampoLLM(stato=Stato.INFERENZA, valore="sì", citazioni=[cit("erogato come SaaS")]),
-                   CampoCloud.SENSITIVE_DATA_TRANSFER)
-    assert cloud.stato is Stato.INFERENZA
+
+
+def test_errore_del_servizio_una_sola_chiamata_e_segnalato() -> None:
+    """Un errore del servizio non si ritenta qui (lo fa ModelloConPause) e non è un "non trovato" vero."""
+    class LlmGiu:
+        nome_modello = "giu"
+        chiamate = 0
+
+        def genera_json(self, istruzioni: str, contenuto: str):  # type: ignore[no-untyped-def]
+            self.chiamate += 1
+            raise RuntimeError("503")
+
+    llm = LlmGiu()
+    agente = estrai_campo(definizione(CampoCloud.DATA_LOCATIONS), chunk(), {}, llm, Costi())
+    assert llm.chiamate == 1 and agente.segnalazioni == ("errore_llm_RuntimeError",)
+
+
+def test_alternative_senza_citazione_pertinente_scartate_per_ict() -> None:
+    from fei_agent.schemi import AlternativaLLM, CampoValutazione
+
+    risposta = RispostaCampoLLM(stato=Stato.CONFLITTO, alternative=[
+        AlternativaLLM(valore="sì", citazioni=[cit("erogato come SaaS")]),
+        AlternativaLLM(valore="no", citazioni=[cit("erogato come SaaS")]),
+    ])
+    r = rivedi_campo(CampoValutazione.ICT, risposta, chunk(), etichetta)
+    assert not r.alternative  # nessuna alternativa regge senza una citazione che parli di ICT

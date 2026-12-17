@@ -24,11 +24,11 @@ class Caso:
     atteso: dict[str, dict[str, object]] = field(default_factory=dict)
 
 
+SEDE_COMUNE = "Via Immaginaria 10, Milano"  # sede del Committente nel testo comune del contratto
 RIEMPITIVO = (
     "Il presente contratto ha durata di trentasei mesi dalla data di sottoscrizione e si rinnova tacitamente per periodi di dodici mesi.",
     "Il corrispettivo è fatturato trimestralmente e pagato entro sessanta giorni dal ricevimento della fattura.",
     "Le parti si impegnano a mantenere riservate le informazioni scambiate per tutta la durata del contratto e per cinque anni dopo la cessazione.",
-    "Ciascuna parte può recedere dal contratto con preavviso scritto di centottanta giorni, salvo i casi di inadempimento grave.",
     "Il Fornitore risponde dei danni diretti causati da dolo o colpa grave, nei limiti del corrispettivo annuo.",
     "Per ogni controversia è competente in via esclusiva il Foro di Milano.",
 )
@@ -39,16 +39,20 @@ def _articolo(numero: int, titolo: str, testo: tuple[str, ...]) -> tuple[str, ..
 
 
 def _contratto(cliente: str, servizi: tuple[str, ...]) -> tuple[str, ...]:
-    """Contratto principale: premesse, riempitivo e un articolo sul servizio."""
+    """Contratto principale: premesse, riempitivo e un articolo sul servizio.
+
+    Il preavviso di recesso non è nel testo comune: lo dicono gli allegati, o `_dati_accordo` nei casi 7 e 9
+    (prova del 16/12: il contratto non contraddice l'allegato e il gold è completo).
+    """
     return (
         "CONTRATTO DI APPALTO DI SERVIZI",
-        f"Tra {cliente}, con sede legale in Via Immaginaria 10, Milano (di seguito il Committente) e Fornitore Esempio S.r.l. (di seguito il Fornitore).",
+        f"Tra {cliente}, con sede legale in {SEDE_COMUNE} (di seguito il Committente) e Fornitore Esempio S.r.l. (di seguito il Fornitore).",
         *_articolo(1, "Oggetto", ("Il Fornitore eroga al Committente servizi applicativi in ambito cloud, come descritti nel presente articolo.",)),
         *_articolo(2, "Descrizione del servizio", servizi),
-        *_articolo(3, "Durata e recesso", RIEMPITIVO[:1] + RIEMPITIVO[3:4]),
+        *_articolo(3, "Durata e recesso", RIEMPITIVO[:1]),
         *_articolo(4, "Corrispettivi", RIEMPITIVO[1:2]),
-        *_articolo(5, "Riservatezza e responsabilità", (RIEMPITIVO[2], RIEMPITIVO[4])),
-        *_articolo(6, "Foro competente", RIEMPITIVO[5:]),
+        *_articolo(5, "Riservatezza e responsabilità", (RIEMPITIVO[2], RIEMPITIVO[3])),
+        *_articolo(6, "Foro competente", RIEMPITIVO[4:]),
     )
 
 
@@ -63,8 +67,46 @@ def _nomina(cliente: str, dati: tuple[str, ...]) -> tuple[str, ...]:
 
 
 def casi() -> tuple[Caso, ...]:
-    """Gli otto casi con tutte le famiglie: cloud, criticità e contatti."""
-    return tuple(_con_altre_famiglie(c) for c in _casi_cloud())
+    """I nove casi con tutte le famiglie: cloud, criticità, contatti, parti, date e valutazioni."""
+    from fei_agent.campi import DEFINIZIONI_TUTTE
+
+    risultato = []
+    for caso in (*_casi_cloud(), _caso_saas()):
+        caso = _con_clausole(_con_parti_e_date(_con_altre_famiglie(caso)))
+        atteso = dict(caso.atteso)
+        atteso["valutazione_cloud"] = {"stato": "fatto", "valore": "sì"}  # ogni contratto sintetico descrive un servizio cloud
+        if caso.numero in (7, 9):  # senza allegati, ma il testo del contratto dichiara parti, preavviso e sede
+            cliente = {7: "Cliente Eta S.p.A.", 9: "Cliente Iota S.p.A."}[caso.numero]
+            for campo, valore in {
+                "istituzione_notificante": cliente, "entita_firmatarie": cliente, "fornitore_denominazione": "Fornitore Esempio S.r.l.",
+                "preavviso_uscita_istituzione_giorni": "180", "preavviso_uscita_fornitore_giorni": "180",
+                "indirizzo": SEDE_COMUNE,  # la sede del Committente basta (Stefano, 16/12)
+            }.items():
+                atteso[campo] = {"stato": "fatto", "valore": valore}
+        for d in DEFINIZIONI_TUTTE:  # tutto il resto, se non dichiarato, è non trovato
+            atteso.setdefault(d.campo.value, {"stato": "non_trovato"})
+        risultato.append(Caso(caso.numero, caso.etichetta, caso.documenti, atteso))
+    return tuple(risultato)
+
+
+def _caso_saas() -> Caso:
+    """Caso SaaS: il cloud ha evidenza, l'esternalizzazione e la criticità no (assenza di evidenza non è "no")."""
+    n = "Contratto di Appalto di Servizi Fornitore Esempio.{}"
+    a = "Nomina a responsabile del trattamento.{}"
+    return Caso(9, "Cliente Iota", (
+        (n, "docx", _contratto("Cliente Iota S.p.A.", (
+            "Il servizio è erogato come Software as a Service (SaaS) su cloud pubblico, in abbonamento mensile.",
+            "Il servizio è prestato dall'Italia.",
+            "Qualificazione come servizio ICT: sì.",
+        ) + _dati_accordo("Cliente Iota S.p.A."))),
+        (a, "pdf", _nomina("Cliente Iota S.p.A.", (
+            "I dati sono conservati e trattati nel data center situato in Italia.",
+        ))),
+    ), {
+        "SERVICE_COUNTRIES": {"stato": "fatto", "valore": "Italia"}, "DATA_LOCATIONS": {"stato": "fatto", "valore": "Italia"},
+        "CLOUD_SERVICE_MODELS": {"stato": "fatto", "valore": "SaaS"}, "CLOUD_DEPLOYMENT_MODELS": {"stato": "fatto", "valore": "public"},
+        "SENSITIVE_DATA_TRANSFER": {"stato": "fatto", "valore": "sì"}, "valutazione_ict": {"stato": "fatto", "valore": "sì"},
+    })
 
 
 def _casi_cloud() -> tuple[Caso, ...]:
@@ -86,7 +128,7 @@ def _casi_cloud() -> tuple[Caso, ...]:
         ), {
             "SERVICE_COUNTRIES": fatto("Italia"), "DATA_LOCATIONS": fatto("Italia; Irlanda"),
             "CLOUD_SERVICE_MODELS": fatto("SaaS"), "CLOUD_DEPLOYMENT_MODELS": fatto("public"),
-            "SENSITIVE_DATA_TRANSFER": fatto("no"),
+            "SENSITIVE_DATA_TRANSFER": fatto("sì"),
         }),
         Caso(2, "Cliente Beta", (
             (n, "docx", _contratto("Cliente Beta S.r.l.", (
@@ -114,7 +156,7 @@ def _casi_cloud() -> tuple[Caso, ...]:
         ), {
             "SERVICE_COUNTRIES": fatto("Francia"), "DATA_LOCATIONS": fatto("Francia"),
             "CLOUD_SERVICE_MODELS": fatto("IaaS"), "CLOUD_DEPLOYMENT_MODELS": fatto("hybrid"),
-            "SENSITIVE_DATA_TRANSFER": fatto("no"),
+            "SENSITIVE_DATA_TRANSFER": fatto("sì"),
         }),
         Caso(4, "Cliente Delta", (
             (n, "docx", _contratto("Cliente Delta S.p.A.", (
@@ -128,7 +170,7 @@ def _casi_cloud() -> tuple[Caso, ...]:
         ), {
             "SERVICE_COUNTRIES": fatto("Italia"), "DATA_LOCATIONS": fatto("Italia"),
             "CLOUD_SERVICE_MODELS": fatto("SaaS; PaaS"), "CLOUD_DEPLOYMENT_MODELS": fatto("community"),
-            "SENSITIVE_DATA_TRANSFER": fatto("no"),
+            "SENSITIVE_DATA_TRANSFER": fatto("sì"),
         }),
         Caso(5, "Cliente Epsilon", (
             (n, "pdf", _contratto("Cliente Epsilon S.r.l.", (
@@ -156,13 +198,13 @@ def _casi_cloud() -> tuple[Caso, ...]:
         ), {
             "SERVICE_COUNTRIES": fatto("Spagna"), "DATA_LOCATIONS": fatto("Spagna; Portogallo"),
             "CLOUD_SERVICE_MODELS": fatto("IaaS"), "CLOUD_DEPLOYMENT_MODELS": fatto("private"),
-            "SENSITIVE_DATA_TRANSFER": fatto("no"),
+            "SENSITIVE_DATA_TRANSFER": fatto("sì"),
         }),
         # Campi assenti: il testo parla solo del modello di servizio; tace su luoghi, deployment, trasferimenti.
         Caso(7, "Cliente Eta", (
             (n, "pdf", _contratto("Cliente Eta S.p.A.", (
                 "Il servizio è erogato in modalità Software as a Service (SaaS).",
-            ))),
+            ) + _dati_accordo("Cliente Eta S.p.A."))),
         ), {
             "SERVICE_COUNTRIES": assente, "DATA_LOCATIONS": assente,
             "CLOUD_SERVICE_MODELS": fatto("SaaS"), "CLOUD_DEPLOYMENT_MODELS": assente,
@@ -182,7 +224,7 @@ def _casi_cloud() -> tuple[Caso, ...]:
             "SERVICE_COUNTRIES": fatto("Italia"),
             "DATA_LOCATIONS": {"stato": "conflitto", "alternative": ["Italia", "Irlanda"]},
             "CLOUD_SERVICE_MODELS": fatto("SaaS"), "CLOUD_DEPLOYMENT_MODELS": fatto("public"),
-            "SENSITIVE_DATA_TRANSFER": assente,
+            "SENSITIVE_DATA_TRANSFER": fatto("sì"),
         }),
     )
 
@@ -209,33 +251,33 @@ ETICHETTE_CONTATTI = {
 }
 
 CRITICITA: dict[int, dict[str, str]] = {
-    1: {"tipo_notifica_bce": "Nuovo accordo pianificato", "funzione_critica_importante": "sì",
+    1: {"tipo_notifica_bce": "Nuovo accordo pianificato di funzione critica o importante", "funzione_critica_importante": "sì",
         "data_valutazione_criticita": "14/03/2026",
         "motivi_criticita": "interruzione con impatto diretto sui clienti e forte dipendenza operativa",
         "servizio_non_core": "il servizio non è di supporto non core", "time_critical": "sì", "risk_rating": "medio",
         "sostituibilita_exit": "fornitore sostituibile con piano di uscita di dodici mesi",
         "obblighi_regolamentari": "audit e ispezioni dell'autorità consentiti, sub-outsourcing previa autorizzazione"},
-    2: {"tipo_notifica_bce": "Modifica materiale di accordo esistente", "funzione_critica_importante": "no",
+    2: {"tipo_notifica_bce": "Modifiche materiali all'accordo esistente", "funzione_critica_importante": "no",
         "data_valutazione_criticita": "02/11/2025", "motivi_criticita": "impatto limitato e facile sostituzione del fornitore",
         "servizio_non_core": "servizio di supporto non core ai sensi dell'articolo 1(17)", "time_critical": "no",
         "risk_rating": "basso", "sostituibilita_exit": "fornitori alternativi disponibili sul mercato",
         "obblighi_regolamentari": "diritti di audit e di accesso delle autorità di vigilanza"},
-    3: {"tipo_notifica_bce": "Rinnovo rilevante", "funzione_critica_importante": "sì",
+    3: {"tipo_notifica_bce": "La funzione ha o avrà carattere critico o importante", "funzione_critica_importante": "sì",
         "data_valutazione_criticita": "30/06/2026", "motivi_criticita": "dipendenza operativa elevata e impatto regolamentare",
         "servizio_non_core": "il servizio non è non core", "time_critical": "sì", "risk_rating": "alto",
         "sostituibilita_exit": "sostituzione difficile, exit plan in fase di definizione",
         "obblighi_regolamentari": "ispezioni delle autorità e notifica dei subappalti"},
-    4: {"tipo_notifica_bce": "Trasferimento o cessione", "funzione_critica_importante": "sì",
+    4: {"tipo_notifica_bce": "Eventi gravi relativi all'accordo", "funzione_critica_importante": "sì",
         "data_valutazione_criticita": "21/01/2026", "motivi_criticita": "servizio essenziale per i pagamenti dei clienti",
         "servizio_non_core": "il servizio non è non core", "time_critical": "sì", "risk_rating": "medio",
         "sostituibilita_exit": "reinternalizzazione possibile entro diciotto mesi",
         "obblighi_regolamentari": "audit annuale e accesso delle autorità garantiti"},
-    5: {"tipo_notifica_bce": "Nuovo accordo pianificato", "funzione_critica_importante": "no",
+    5: {"tipo_notifica_bce": "Nuovo accordo pianificato di funzione critica o importante", "funzione_critica_importante": "no",
         "data_valutazione_criticita": "09/09/2026", "motivi_criticita": "funzione di supporto senza impatto sui clienti",
         "servizio_non_core": "servizio di supporto non core", "time_critical": "no", "risk_rating": "basso",
         "sostituibilita_exit": "facilmente sostituibile, nessuna exit strategy richiesta",
         "obblighi_regolamentari": "diritti di audit standard"},
-    6: {"tipo_notifica_bce": "Altro evento oggetto di notifica", "funzione_critica_importante": "sì",
+    6: {"tipo_notifica_bce": "Modifiche materiali all'accordo esistente", "funzione_critica_importante": "sì",
         "data_valutazione_criticita": "15/12/2025", "motivi_criticita": "concentrazione su un solo fornitore",
         "servizio_non_core": "il servizio non è non core", "time_critical": "no", "risk_rating": "medio",
         "sostituibilita_exit": "sostituzione possibile con exit plan annuale",
@@ -263,6 +305,151 @@ CONTATTI: dict[int, dict[str, str]] = {
 CONTATTI[8] = CONTATTI[2]
 
 
+ETICHETTE_CLAUSOLE = {
+    "legge_applicabile": "Legge applicabile",
+    "costo_annuo_stimato_eur": "Costo annuo stimato in EUR",
+    "clausole_rischi_specifici": "Clausole sui rischi specifici",
+    "contratto_standard_fornitore": "Contratto standard del fornitore",
+    "sicurezza_requisiti": "Requisiti di sicurezza",
+    "subappalto_contrattuale": "Subappalto",
+    "parti_materiali_subappaltate": "Parti materiali subappaltate",
+    "diritti_audit_accesso": "Diritti di audit e accesso",
+    "sla_definiti": "Livelli di servizio definiti",
+    "obblighi_reporting": "Obblighi di reporting del fornitore",
+    "diritto_monitoraggio": "Diritto di monitoraggio",
+    "strumenti_monitoraggio": "Strumenti di monitoraggio",
+    "sostituibilita_esito": "Esito della sostituibilità",
+    "fornitori_alternativi": "Fornitori alternativi",
+    "continuita_operativa": "Piani di continuità operativa",
+    "strategia_uscita": "Strategia di uscita",
+    "obblighi_transizione": "Obblighi di transizione",
+    "diritti_recesso_istituzione": "Casi di recesso della Banca",
+}
+ETICHETTE_ALTRE = {
+    "istituzione_notificante": "Istituzione notificante",
+    "entita_coperte": "Entità coperte dall'accordo",
+    "fornitore_denominazione": "Denominazione del fornitore",
+    "capogruppo_fornitore": "Capogruppo del fornitore",
+    "subfornitori": "Subfornitori",
+    "data_stipula": "Data di stipula",
+    "data_decorrenza": "Data di decorrenza",
+    "data_scadenza": "Data di scadenza",
+    "entita_firmatarie": "Entità firmatarie",
+    "fornitore_paese_sede": "Paese della sede del fornitore",
+    "capogruppo_paese": "Paese della capogruppo",
+    "preavviso_uscita_istituzione_giorni": "Preavviso più breve di uscita della Banca in giorni",
+    "preavviso_uscita_fornitore_giorni": "Preavviso più breve di uscita del fornitore in giorni",
+    "categoria_funzione": "Categoria della funzione",
+    "descrizione_funzione": "Descrizione della funzione",
+    "descrizione_modifiche_materiali": "Descrizione delle modifiche materiali",
+    "descrizione_eventi_gravi": "Descrizione degli eventi gravi",
+    "riferimento_interno": "Riferimento interno",
+    "valutazione_outsourcing": "Qualificazione come esternalizzazione",
+    "valutazione_ict": "Qualificazione come servizio ICT",
+    "valutazione_criticita_importanza": "Funzione critica o importante",  # come nella scheda di valutazione
+    "valutazione_applicabilita_normativa": "Normativa applicabile",
+}
+SOCIETA = {1: "Cliente Alfa S.p.A.", 2: "Cliente Beta S.r.l.", 3: "Cliente Gamma S.p.A.", 4: "Cliente Delta S.p.A.",
+           5: "Cliente Epsilon S.r.l.", 6: "Cliente Zeta S.p.A.", 8: "Cliente Theta S.r.l."}
+OUTSOURCING = {1: "sì", 2: "sì", 3: "sì", 4: "sì", 5: "no", 6: "sì", 8: "sì"}  # il caso 5 lo esclude esplicitamente
+NORMATIVA = {1: "DORA; GDPR", 2: "DORA", 3: "DORA; GDPR; Orientamenti EBA sull'esternalizzazione", 4: "GDPR",
+             5: "DORA", 6: "DORA; GDPR", 8: "DORA; GDPR"}
+
+
+def _valori_parti_e_date(n: int) -> dict[str, str]:
+    """Valori inventati di parti, date, preavvisi e qualificazioni di un caso (alcuni mancano di proposito)."""
+    breve = SOCIETA[n].split()[1]
+    valori = {
+        "istituzione_notificante": SOCIETA[n],
+        "entita_coperte": f"{SOCIETA[n]}; {breve} Leasing S.p.A.",
+        "fornitore_denominazione": "Fornitore Esempio S.r.l.",
+        "entita_firmatarie": SOCIETA[n], "fornitore_paese_sede": "Italia",
+        "data_stipula": f"{10 + n:02d}/01/2027", "data_decorrenza": "01/02/2027", "data_scadenza": f"31/01/{2029 + n % 3}",
+        "preavviso_uscita_istituzione_giorni": "60",
+        "categoria_funzione": "Servizi applicativi", "descrizione_funzione": "Gestione applicativa e hosting della piattaforma",
+        "valutazione_outsourcing": OUTSOURCING[n], "valutazione_ict": "sì", "valutazione_applicabilita_normativa": NORMATIVA[n],
+    }
+    if n % 2:
+        valori["capogruppo_fornitore"] = "Holding Esempio S.A."
+        valori["capogruppo_paese"] = "Lussemburgo"
+    if n % 3 == 0:
+        valori["subfornitori"] = "Cloud Fittizio S.r.l."
+    if n in (1, 3):
+        valori["preavviso_uscita_fornitore_giorni"] = "180"
+    if n % 2 == 0:
+        valori["preavviso_uscita_fornitore_giorni"] = "30"
+    if n == 2:
+        valori["descrizione_modifiche_materiali"] = "ampliamento del perimetro dei servizi"
+    if n == 4:
+        valori["descrizione_eventi_gravi"] = "interruzione del servizio di pagamento per due ore"
+    if n in (1, 2, 3):
+        valori["riferimento_interno"] = f"ID-P-{n:04d}"
+    return valori
+
+
+def _valori_clausole(n: int) -> dict[str, str]:
+    """Valori inventati delle clausole del contratto (alcuni mancano di proposito, uno è un "no" esplicito)."""
+    valori = {
+        "legge_applicabile": "Legge italiana", "costo_annuo_stimato_eur": f"{100000 + n * 25000}",
+        "clausole_rischi_specifici": "sì", "contratto_standard_fornitore": "sì" if n % 2 else "no",
+        "sicurezza_requisiti": "Appropriate IT security standards; Data protection laws and regulations applicable to the institution",
+        "subappalto_contrattuale": ("generally permitted", "generally prohibited", "permitted for certain activities")[n % 3],
+        "parti_materiali_subappaltate": "no",
+        "diritti_audit_accesso": "The supervised institution and any other person appointed by the institution; "
+                                 "Competent authorities (incl. resolution authorities) and any other person appointed by such authorities",
+        "sla_definiti": "sì", "obblighi_reporting": "sì", "diritto_monitoraggio": "sì",
+        "strumenti_monitoraggio": "Performance reports from the service provider; Key performance indicators",
+        "diritti_recesso_istituzione": "Breach of law, regulations or contractual provisions; "
+                                       "Upon instruction by the institution's competent authority",
+    }
+    if n == 1:
+        valori["sostituibilita_esito"] = "Easy"
+    if n % 2:
+        valori["continuita_operativa"] = "sì"
+    if n in (1, 4):
+        valori["strategia_uscita"] = "sì"
+    if n in (1, 3):
+        valori["obblighi_transizione"] = "sì"
+    return valori
+
+
+def _con_clausole(caso: Caso) -> Caso:
+    """Aggiunge l'allegato con le clausole del contratto (non per i casi 7 e 9)."""
+    if caso.numero in (7, 9):
+        return caso
+    valori = _valori_clausole(caso.numero)
+    allegato = ("ALLEGATO - CLAUSOLE DEL CONTRATTO", *_frasi_etichettate(valori, ETICHETTE_CLAUSOLE))
+    atteso = dict(caso.atteso)
+    for campo, valore in valori.items():
+        atteso[campo] = {"stato": "fatto", "valore": valore}
+    formato = "pdf" if caso.numero % 2 else "docx"
+    return Caso(caso.numero, caso.etichetta, (*caso.documenti, ("Allegato Clausole del Contratto.{}", formato, allegato)), atteso)
+
+
+def _con_parti_e_date(caso: Caso) -> Caso:
+    """Aggiunge l'allegato con parti, date, preavvisi e qualificazioni (non per i casi 7 e 9, senza questi dati)."""
+    if caso.numero in (7, 9):
+        return caso
+    valori = _valori_parti_e_date(caso.numero)
+    allegato = ("ALLEGATO - PARTI, DATE E QUALIFICAZIONE", *_frasi_etichettate(valori, ETICHETTE_ALTRE))
+    atteso = dict(caso.atteso)
+    for campo, valore in valori.items():
+        atteso[campo] = {"stato": "fatto", "valore": valore}
+    formato = "docx" if caso.numero % 2 else "pdf"
+    return Caso(caso.numero, caso.etichetta, (*caso.documenti, ("Allegato Parti Date e Qualificazione.{}", formato, allegato)), atteso)
+
+
+def _dati_accordo(cliente: str) -> tuple[str, ...]:
+    """Parti, preavvisi e sede dichiarati nel contratto stesso (casi 7 e 9, che non hanno allegati)."""
+    return (
+        *_frasi_etichettate({
+            "istituzione_notificante": cliente, "entita_firmatarie": cliente, "fornitore_denominazione": "Fornitore Esempio S.r.l.",
+            "preavviso_uscita_istituzione_giorni": "180", "preavviso_uscita_fornitore_giorni": "180",
+        }, ETICHETTE_ALTRE),
+        *_frasi_etichettate({"indirizzo": SEDE_COMUNE}, ETICHETTE_CONTATTI),  # la sede del Committente basta
+    )
+
+
 def _frasi_etichettate(valori: dict[str, str], etichette: dict[str, str]) -> tuple[str, ...]:
     return tuple(f"{etichette[campo]}: {valore}." for campo, valore in valori.items())
 
@@ -270,18 +457,23 @@ def _frasi_etichettate(valori: dict[str, str], etichette: dict[str, str]) -> tup
 def _con_altre_famiglie(caso: Caso) -> Caso:
     """Aggiunge a un caso la scheda di valutazione e l'allegato di governance (o le assenze, caso 7)."""
     n = caso.numero
-    if n == 7:  # assenti: nessun documento in più
+    if n in (7, 9):  # assenti: nessun documento in più
         atteso = {**caso.atteso, **{c: {"stato": "non_trovato"} for c in (*ETICHETTE_CRITICITA, *ETICHETTE_CONTATTI)}}
         return Caso(n, caso.etichetta, caso.documenti, atteso)
     formato = "pdf" if n % 2 else "docx"
     scheda = ("SCHEDA DI VALUTAZIONE DELL'ESTERNALIZZAZIONE", *_frasi_etichettate(CRITICITA[n], ETICHETTE_CRITICITA))
     governance = ("ALLEGATO - OVERSIGHT GOVERNANCE", *_frasi_etichettate(CONTATTI[n], ETICHETTE_CONTATTI))
-    documenti = [*caso.documenti,
+    # la sede del Committente è la stessa in tutto il caso: il contratto dice quella dell'allegato (nessuna contraddizione)
+    sede = CONTATTI[n]["indirizzo"]
+    principali = [(nome, fmt, tuple(r.replace(SEDE_COMUNE, sede) for r in righe)) for nome, fmt, righe in caso.documenti]
+    documenti = [*principali,
                  ("Scheda valutazione outsourcing.{}", formato, scheda),
                  ("Allegato Oversight Governance.{}", "docx" if n % 2 else "pdf", governance)]
     atteso = dict(caso.atteso)
     for campo, valore in CRITICITA[n].items():
         atteso[campo] = {"stato": "fatto", "valore": valore}
+    # la valutazione separata legge la stessa dichiarazione dai documenti, ma con le sue ricerche
+    atteso["valutazione_criticita_importanza"] = {"stato": "fatto", "valore": CRITICITA[n]["funzione_critica_importante"]}
     for campo, valore in CONTATTI[n].items():
         atteso[campo] = {"stato": "fatto", "valore": valore}
     if n == 8:

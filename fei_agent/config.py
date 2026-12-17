@@ -22,7 +22,9 @@ class ConfigFEI:
     # Modello linguistico
     modello_llm: str = field(default_factory=lambda: os.environ.get("FEI_MODELLO_GEMINI", "gemini-3.5-flash"))
     temperatura: float = 0.0
-    tentativi_llm: int = 2  # secondo tentativo se il JSON non è valido
+    tentativi_llm: int = 2  # secondo tentativo se il JSON non è valido (gli errori del servizio non si ritentano qui)
+    ritenti_campi_mancanti: int = 1  # chiamate in più, solo per i campi che mancano o non sono validi in una risposta di gruppo
+    campi_per_chiamata: int = 10  # massimo di campi di una famiglia estratti con una sola chiamata al modello
     prezzo_ingresso_milione: float = 0.0  # da impostare col listino approvato; 0 = solo token
     prezzo_uscita_milione: float = 0.0
     # Retrieval classico: una sola ricerca. Agentico (opzionale): al massimo `max_ricerche_agentiche`
@@ -30,7 +32,13 @@ class ConfigFEI:
     max_ricerche_agentiche: int = 10
     max_ricerche_per_campo: int = 2
     # campi estratti in contemporanea (1 = in sequenza); env FEI_CHIAMATE_PARALLELE
-    chiamate_parallele: int = field(default_factory=lambda: int(os.environ.get("FEI_CHIAMATE_PARALLELE", "3")))
+    chiamate_parallele: int = field(default_factory=lambda: int(os.environ.get("FEI_CHIAMATE_PARALLELE", "1")))
+    # Affidabilità delle chiamate (piano gratuito: circa 5 richieste al minuto, 503/504 frequenti)
+    pausa_minima_chiamate_s: float = field(default_factory=lambda: float(os.environ.get("FEI_PAUSA_CHIAMATE_S", "13")))
+    tentativi_errori_servizio: int = 4  # in tutto, per gli errori 429/500/503/504
+    attesa_iniziale_errori_s: float = 10.0  # raddoppia a ogni tentativo; se il servizio indica l'attesa, si usa quella
+    attesa_massima_errori_s: float = 90.0
+    codici_errore_ritentabili: tuple[int, ...] = (429, 500, 503, 504)
     # soglia tau della ricerca "form" solo per l'agente FEI (taratura sui contratti sintetici: va
     # ricontrollata sui contratti veri); None = usa quella di core/config.py
     tau_form: float | None = 0.81
@@ -40,13 +48,30 @@ class ConfigFEI:
     estensioni_documento: tuple[str, ...] = (".pdf", ".docx")
     radice_casi: Path = Path("data/fei_casi")  # ignorata da git: nomi di clienti e percorsi
     risposte_si_no: tuple[str, ...] = ("sì", "si", "no")  # risposte accettate per SENSITIVE_DATA_TRANSFER
+    # Chat per caso (memoria piccola): ultimi turni nel prompt, tutti salvati fino al massimo
+    chat_turni_nel_prompt: int = 8
+    chat_turni_salvati: int = 200
+    chat_max_caratteri_domanda: int = 2000
+    # Pagina web locale: solo questo computer
+    web_indirizzo: str = "127.0.0.1"
+    web_porta: int = 8765
+    web_max_byte_documento: int = 50 * 1024 * 1024
+    web_max_byte_json: int = 1024 * 1024
+    web_timeout_socket_s: float = 60.0
+    web_attesa_ms: int = 3000  # ogni quanto la pagina riguarda lo stato di un'analisi in corso
+    analista_max_caratteri: int = 100
     ordine_confidenza: tuple[str, ...] = ("bassa", "media", "alta")
     confidenza_tetto_dedotto: str = "media"  # un valore dedotto o segnalato non supera questo livello
     confidenza_predefinita: str = "media"  # se il modello non la indica
     segnalazioni_da_rivedere: tuple[str, ...] = (
         "citazioni_non_verificate_scartate", "risposta_llm_non_valida", "recuperato_con_agentico",
         "linguaggio_di_conformita_nel_valore", "linguaggio_di_conformita_nelle_note", "conflitto_ridotto_a_una_alternativa",
+        "formato_non_conforme_al_modulo", "opzione_fuori_modulo", "convertito_in_giorni",
     )
+    # unità dei preavvisi (radice della parola -> giorni); il mese vale 30 giorni
+    giorni_per_unita: dict[str, int] = field(default_factory=lambda: {
+        "giorn": 1, "day": 1, "settiman": 7, "week": 7, "mes": 30, "month": 30, "ann": 365, "year": 365,
+    })
     soglia_testo: float = 0.6  # somiglianza minima (Jaccard sulle parole) per considerare uguali due descrizioni
     risposte_si_no_positive: tuple[str, ...] = ("sì", "si", "yes", "true")
     k_griglia: tuple[int, ...] = (2, 3, 4)
@@ -62,6 +87,8 @@ class ConfigFEI:
         r"\bin linea con (la )?normativa", r"\brispett\w+ (la |il )?(normativa|DORA|GDPR)",
         r"\bparere legale", r"\bnulla osta\b", r"\bautorizzat\w*", r"\bidone\w*",
     )
+    # in più, solo per le risposte della chat (parole di valutazione che non deve usare)
+    termini_conformita_chat: tuple[str, ...] = (r"\badeguat\w*", r"\ba norma\b", r"\blegittim\w*", r"\bcompatibil\w*", r"\bregolare\b")
     valori_assenza_vietati: tuple[str, ...] = (
         "non applicabile", "n/a", "na", "nd", "n.d.", "nessuno", "-", "—", "non specificato",
         "non indicato", "sconosciuto", "unknown",
@@ -87,6 +114,7 @@ SINONIMI_MODELLI: dict[str, str] = {
     "iaas": "iaas", "infrastructure as a service": "iaas",
     "public": "public", "pubblico": "public", "private": "private", "privato": "private",
     "hybrid": "hybrid", "ibrido": "hybrid", "community": "community", "comunità": "community",
+    "other": "other", "altro": "other", "not applicable": "not applicable",
 }
 MESI: dict[str, int] = {
     "gennaio": 1, "febbraio": 2, "marzo": 3, "aprile": 4, "maggio": 5, "giugno": 6, "luglio": 7,

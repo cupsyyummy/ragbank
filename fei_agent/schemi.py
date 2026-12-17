@@ -42,7 +42,101 @@ class CampoContatti(StrEnum):
     INDIRIZZO = "indirizzo"
 
 
-Campo = CampoCloud | CampoCriticita | CampoContatti
+class CampoParti(StrEnum):
+    """Campi della famiglia corporate_parties (nomi di aziende); gli ultimi sei non sono nei contratti."""
+
+    ISTITUZIONE_NOTIFICANTE = "istituzione_notificante"
+    ENTITA_FIRMATARIE = "entita_firmatarie"
+    ENTITA_COPERTE = "entita_coperte"
+    FORNITORE_DENOMINAZIONE = "fornitore_denominazione"
+    FORNITORE_PAESE_SEDE = "fornitore_paese_sede"
+    CAPOGRUPPO_FORNITORE = "capogruppo_fornitore"
+    CAPOGRUPPO_PAESE = "capogruppo_paese"
+    SUBFORNITORI = "subfornitori"
+    # Non sono nei contratti (Stefano, 15/12): "non trovato" senza chiamare il modello
+    ENTITA_FIRMATARIA_NON_ELENCATA = "entita_firmataria_non_elencata"
+    ORGANO_DECISIONALE = "organo_decisionale"
+    FORNITORE_LEI = "fornitore_lei"
+    FORNITORE_REGISTRAZIONE = "fornitore_registrazione"
+    FORNITORE_AUTORITA = "fornitore_autorita"
+    RELAZIONE_GRUPPO = "relazione_gruppo"
+
+
+class CampoContratto(StrEnum):
+    """Campi della famiglia contract_date_notice: date, preavvisi in giorni e riferimento interno."""
+
+    DATA_STIPULA = "data_stipula"
+    DATA_DECORRENZA = "data_decorrenza"
+    DATA_SCADENZA = "data_scadenza"
+    PREAVVISO_USCITA_ISTITUZIONE_GIORNI = "preavviso_uscita_istituzione_giorni"  # il più breve, in giorni
+    PREAVVISO_USCITA_FORNITORE_GIORNI = "preavviso_uscita_fornitore_giorni"  # il più breve, in giorni
+    CATEGORIA_FUNZIONE = "categoria_funzione"
+    DESCRIZIONE_FUNZIONE = "descrizione_funzione"
+    DESCRIZIONE_MODIFICHE_MATERIALI = "descrizione_modifiche_materiali"
+    DESCRIZIONE_EVENTI_GRAVI = "descrizione_eventi_gravi"
+    RIFERIMENTO_INTERNO = "riferimento_interno"  # codice identificativo di una persona (dato personale)
+    DATA_PROSSIMO_RINNOVO = "data_prossimo_rinnovo"  # non è nei contratti
+
+
+class CampoClausola(StrEnum):
+    """Seconda metà del modulo BCE: clausole del contratto (quasi tutte rispondibili dal contratto)."""
+
+    LEGGE_APPLICABILE = "legge_applicabile"
+    COSTO_ANNUO_STIMATO_EUR = "costo_annuo_stimato_eur"
+    CLAUSOLE_RISCHI_SPECIFICI = "clausole_rischi_specifici"
+    CONTRATTO_STANDARD_FORNITORE = "contratto_standard_fornitore"
+    SICUREZZA_REQUISITI = "sicurezza_requisiti"
+    SUBAPPALTO_CONTRATTUALE = "subappalto_contrattuale"
+    PARTI_MATERIALI_SUBAPPALTATE = "parti_materiali_subappaltate"
+    DIRITTI_AUDIT_ACCESSO = "diritti_audit_accesso"
+    SLA_DEFINITI = "sla_definiti"
+    OBBLIGHI_REPORTING = "obblighi_reporting"
+    DIRITTO_MONITORAGGIO = "diritto_monitoraggio"
+    STRUMENTI_MONITORAGGIO = "strumenti_monitoraggio"
+    SOSTITUIBILITA_ESITO = "sostituibilita_esito"
+    FORNITORI_ALTERNATIVI = "fornitori_alternativi"
+    CONTINUITA_OPERATIVA = "continuita_operativa"
+    STRATEGIA_USCITA = "strategia_uscita"
+    OBBLIGHI_TRANSIZIONE = "obblighi_transizione"
+    DIRITTI_RECESSO_ISTITUZIONE = "diritti_recesso_istituzione"
+
+
+class CampoInterno(StrEnum):
+    """Valutazioni interne della banca e date di audit/monitoraggio: NON sono nei contratti, sempre "non trovato"."""
+
+    VIGILANZA_CONDIZIONI = "int_condizioni_vigilanza_soddisfatte"
+    TERMINI_CONTRATTO = "int_termini_contratto_rivisti"
+    RISCHI_VALUTATI = "int_rischi_valutati_e_comunicati"
+    IMPATTO_RISCHIO_OPERATIVO = "int_impatto_rischio_operativo"
+    ESITO_RISCHIO_NELLA_DECISIONE = "int_esito_rischio_nella_decisione"
+    SCENARI_RISCHIO = "int_scenari_di_rischio"
+    COSTI_BENEFICI = "int_costi_e_benefici"
+    RISCHI_SUBAPPALTO = "int_rischi_subappalto"
+    ASPETTATIVE_DATI_SISTEMI = "int_aspettative_dati_sistemi_luogo"
+    VALUTAZIONE_RISCHIO_AGGIORNATA = "int_valutazione_rischio_aggiornata"
+    CONFLITTI_INTERESSE = "int_conflitti_di_interesse"
+    SELEZIONE_FORNITORE = "int_selezione_fornitore"
+    DUE_DILIGENCE = "int_due_diligence"
+    MISURE_PROTEZIONE_DATI = "int_misure_protezione_dati_fornitore"
+    DATA_ULTIMO_AUDIT = "int_data_ultimo_audit"
+    DATA_PROSSIMO_AUDIT = "int_data_prossimo_audit"
+    DATA_ULTIMO_REPORT_MONITORAGGIO = "int_data_ultimo_report_monitoraggio"
+
+
+class CampoValutazione(StrEnum):
+    """Le cinque valutazioni separate: ognuna ha le sue ricerche e non usa la risposta di un'altra."""
+
+    OUTSOURCING = "valutazione_outsourcing"
+    ICT = "valutazione_ict"
+    CLOUD = "valutazione_cloud"
+    CRITICITA_IMPORTANZA = "valutazione_criticita_importanza"
+    APPLICABILITA_NORMATIVA = "valutazione_applicabilita_normativa"
+
+
+Campo = (
+    CampoCloud | CampoCriticita | CampoContatti | CampoParti | CampoContratto | CampoClausola | CampoInterno
+    | CampoValutazione
+)
 
 
 class Stato(StrEnum):

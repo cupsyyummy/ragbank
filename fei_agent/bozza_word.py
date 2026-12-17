@@ -15,7 +15,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
-from fei_agent.campi import definizione_per_nome
+from fei_agent.campi import definizione_per_nome, etichetta_modulo
 from fei_agent.guida import CasoGuidato, Fonte, VoceCampo
 from fei_agent.schemi import NON_TROVATO, Stato
 
@@ -23,6 +23,11 @@ TITOLI_FAMIGLIA = {
     "cloud_data_location": "Cloud e localizzazione dei dati",
     "regulatory_criticality": "Criticità e aspetti regolamentari",
     "contacts": "Contatti",
+    "corporate_parties": "Parti coinvolte",
+    "contract_date_notice": "Contratto, date e preavvisi",
+    "contract_clauses": "Clausole del contratto",
+    "valutazioni_interne": "Valutazioni interne della banca e date di audit (non nei contratti: da compilare a mano)",
+    "valutazioni": "Cinque valutazioni separate (evidenze nei documenti, non pareri)",
 }
 COLONNE = ("Campo", "Valore", "Dove è stato trovato", "Sicurezza", "Revisione")
 LARGHEZZE_CM = (4.6, 5.0, 8.4, 2.0, 5.0)
@@ -80,7 +85,14 @@ def _riepilogo(voci: list[VoceCampo]) -> str:
     da_rivedere = sum(v.richiede_revisione for v in voci)
     non_trovati = sum(v.stato == Stato.NON_TROVATO.value for v in voci)
     conflitti = sum(v.stato == Stato.CONFLITTO.value for v in voci)
-    return f"Campi: {len(voci)}. Da rivedere: {da_rivedere} (non trovati: {non_trovati}, in conflitto: {conflitti})."
+    decisi = [v for v in voci if v.confermato]
+    scritti = sum(v.fonte == Fonte.UTENTE.value for v in decisi)
+    a_mano = sum(v.fonte == Fonte.MANCANTE.value for v in decisi)
+    return (
+        f"Campi: {len(voci)}. Da rivedere: {da_rivedere} (non trovati: {non_trovati}, in conflitto: {conflitti}). "
+        f"Decisi dall'analista: {len(decisi)} (scritti a mano: {scritti}, da compilare a mano: {a_mano}). "
+        "\"Da rivedere\" conta anche i campi già decisi che restano senza fonte nei documenti."
+    )
 
 
 def _tabella(documento: "docx.document.Document", voci: list[VoceCampo]) -> None:
@@ -96,7 +108,7 @@ def _tabella(documento: "docx.document.Document", voci: list[VoceCampo]) -> None
         _sfondo(cella, GRIGIO)
     for voce in voci:
         celle = tabella.add_row().cells
-        valori = (voce.campo, _valore(voce), _fonte(voce), voce.confidenza or "-", _revisione(voce))
+        valori = (_campo(voce.campo), _valore(voce), _fonte(voce), voce.confidenza or "-", _revisione(voce))
         for cella, testo, larghezza in zip(celle, valori, LARGHEZZE_CM, strict=True):
             cella.text = _pulito(testo)
             cella.width = Cm(larghezza)
@@ -107,6 +119,25 @@ def _tabella(documento: "docx.document.Document", voci: list[VoceCampo]) -> None
         if voce.richiede_revisione:
             for cella in celle:
                 _sfondo(cella, GIALLO)
+
+
+def _campo(nome: str) -> str:
+    """Testo del modulo BCE con il nome interno tra parentesi.
+
+    Se il campo non è nel modulo ufficiale (valutazioni, campi interni, date di firma) si mostra la descrizione
+    in italiano al posto del testo del modulo.
+    """
+    testo = etichetta_modulo(nome)
+    if testo == nome:
+        definita = definizione_per_nome(nome)
+        testo = _prima_frase(definita.descrizione) if definita else nome
+    return nome if testo == nome else f"{testo}\n({nome})"
+
+
+def _prima_frase(descrizione: str, massimo: int = 140) -> str:
+    """Prima frase della descrizione, accorciata: serve come titolo del campo."""
+    frase = re.split(r"(?<=[.:;])\s", " ".join(descrizione.split()), maxsplit=1)[0].rstrip(".")
+    return frase if len(frase) <= massimo else frase[: massimo - 1].rstrip() + "…"
 
 
 def _valore(voce: VoceCampo) -> str:
