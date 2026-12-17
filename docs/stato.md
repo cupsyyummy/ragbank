@@ -272,3 +272,5 @@ Dettagli e proposte in `docs/piano.md`, sezione 5.
 - 15/12 (sera): ritentativo dei soli campi mancanti nei gruppi, analisi/rianalisi per famiglie, riepilogo di revisione (vedi `docs/fei_agent.md`). Revisore a contesto pulito eseguito, problemi corretti.
 
 - 16/12: correzioni dopo le prove sul caso 7 (pause e nuovi tentativi con Gemini, campi riusciti tenuti, `SENSITIVE_DATA_TRANSFER` solo dichiarato, pertinenza per ICT, gold 7 e 9, Word, riprova nella chat): vedi `docs/fei_agent.md`. Revisore a contesto pulito: vedi sotto/nel log.
+
+- 17/12 (thread A, campi mancanti): **Baseline 0** su `origin/main` 77e736c, 9 casi sintetici, `eval/baseline_fei.py` (test in `tests/test_fei_baseline.py`), `EmbedderFinto` + `CONFIG_PROVA` + modello finto, `DEFINIZIONI_TUTTE`: 12 chiamate per caso, 108 totali; caratteri/4 di istruzioni+contenuto: caso 1 26011, 2 25296, 3 25699, 4 25056, 5 24927, 6 24519, 7 15216, 8 24723, 9 16959, totale 208406 (dettaglio per chiamata in `docs/fei/baseline_0.json`). È una proxy relativa (prima/dopo), non token reali di Gemini né ricerca con Granite.
