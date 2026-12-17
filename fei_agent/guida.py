@@ -1,0 +1,451 @@
+"""Guida alla creazione di un caso FEI: logica a fasi, senza interfaccia (terminale, chat o web).
+
+Fasi: documenti -> revisione campo per campo -> bozza. Il caso ha un nome unico assegnato da noi
+(FEI-0001, FEI-0002... più l'etichetta del cliente). L'utente conferma, corregge o lascia "non
+trovato" ogni campo; scegliere tra fonti in conflitto tocca a lui. Il risultato è sempre una BOZZA:
+nessuna approvazione, nessun giudizio di conformità. Ogni caso vive in una cartella sua.
+"""
+
+import json
+import os
+import re
+import unicodedata
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass, field
+from enum import StrEnum
+from pathlib import Path
+from typing import Any
+
+from core.embedding import Embedder
+from fei_agent.campi import DEFINIZIONI_TUTTE, Confronto, DefinizioneCampo, definizione_per_nome
+from fei_agent.config import CONFIG_FEI, ConfigFEI
+from fei_agent.llm import ModelloLinguistico
+from fei_agent.orchestratore import RichiestaCaso, analizza_caso
+from fei_agent.revisore import risultato_non_nei_contratti
+from fei_agent.schemi import NON_TROVATO, EsitoCaso, RisultatoCampo, Stato
+
+_NESSUNA = type("NessunaDefinizione", (), {"non_nei_contratti": False})()
+STATO_DOCUMENTO = "BOZZA"  # mai approvato: nemmeno un file modificato a mano lo cambia
+
+RE_NOME_CASO = re.compile(r"FEI-(\d{4})", re.ASCII)
+
+
+class ErroreGuida(ValueError):
+    """Operazione non permessa nella fase corrente o valore non valido. Il messaggio è per l'utente."""
+
+
+class Fase(StrEnum):
+    """Fase del caso."""
+
+    DOCUMENTI = "documenti"
+    REVISIONE = "revisione"
+    BOZZA = "bozza"
+
+
+class Fonte(StrEnum):
+    """Da dove viene il valore di un campo."""
+
+    ESTRATTO = "estratto"  # trovato nei documenti
+    UTENTE = "utente"  # scritto o scelto dall'utente
+    MANCANTE = "mancante"  # l'utente lo lascia "non trovato": lo compila a mano fuori da qui
+
+
+@dataclass
+class VoceCampo:
+    """Stato di un campo durante la guida."""
+
+    campo: str
+    stato: str  # fatto, inferenza, non_trovato, conflitto
+    valore: str | None
+    citazioni: list[dict[str, str]] = field(default_factory=list)
+    alternative: list[dict[str, Any]] = field(default_factory=list)
+    segnalazioni: list[str] = field(default_factory=list)
+    fonte: str = Fonte.ESTRATTO.value
+    confermato: bool = False
+    confidenza: str = ""  # alta/media/bassa secondo l'agente
+    richiede_revisione: bool = True
+    motivi_revisione: list[str] = field(default_factory=list)
+
+
+@dataclass
+class CasoGuidato:
+    """Caso FEI in lavorazione."""
+
+    case_id: str
+    etichetta: str
+    analista: str = ""  # chi lavora il caso: si mostra accanto al Case ID per non confondere i casi
+    fase: str = Fase.DOCUMENTI.value
+    documenti: list[str] = field(default_factory=list)  # percorsi locali
+    voci: list[VoceCampo] = field(default_factory=list)
+    token: dict[str, int] = field(default_factory=dict)
+    stato_documento: str = STATO_DOCUMENTO
+
+
+class RegistroCasi:
+    """Cartelle dei casi: una per Case ID, niente stato condiviso. Il progressivo viene dalle cartelle."""
+
+    def __init__(self, radice: Path) -> None:
+        self._radice = radice
+
+    def nuovo(self, etichetta: str, analista: str = "") -> CasoGuidato:
+        """Crea il caso col prossimo progressivo. L'etichetta (nome del cliente) non può essere vuota."""
+        pulita = " ".join(etichetta.split())
+        if not pulita:
+            raise ErroreGuida("Serve il nome del cliente come etichetta del caso.")
+        if len(" ".join(analista.split())) > CONFIG_FEI.analista_max_caratteri:
+            raise ErroreGuida("Il nome dell'analista è troppo lungo.")
+        self._radice.mkdir(parents=True, exist_ok=True)
+        numeri = [int(m.group(1)) for p in self._radice.glob("FEI-*") if (m := RE_NOME_CASO.fullmatch(p.name))]
+        numero = max(numeri, default=0) + 1
+        while True:  # una cartella già presa (altro processo) non si sovrascrive mai
+            caso = CasoGuidato(f"FEI-{numero:04d}", pulita, " ".join(analista.split()))
+            try:
+                (self._radice / caso.case_id).mkdir(exist_ok=False)
+            except FileExistsError:
+                numero += 1
+                continue
+            break
+        self.salva(caso)
+        return caso
+
+    def cartella(self, case_id: str) -> Path:
+        """Cartella del caso. Il nome deve essere FEI-NNNN: non può uscire dalla radice."""
+        if not RE_NOME_CASO.fullmatch(case_id):
+            raise ErroreGuida("Identificativo del caso non valido.")
+        return self._radice / case_id
+
+    def salva(self, caso: CasoGuidato) -> None:
+        """Scrive il caso in modo atomico: un'interruzione non lascia un file a metà."""
+        cartella = self.cartella(caso.case_id)
+        cartella.mkdir(parents=True, exist_ok=True)
+        provvisorio = cartella / "caso.json.tmp"
+        provvisorio.write_text(json.dumps(asdict(caso), ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(provvisorio, cartella / "caso.json")
+
+    def carica(self, case_id: str) -> CasoGuidato:
+        """Rilegge un caso salvato. Un file rovinato dà un errore chiaro, senza tracce con percorsi."""
+        percorso = self.cartella(case_id) / "caso.json"
+        if not percorso.is_file():
+            raise ErroreGuida(f"Il caso {case_id} non esiste.")
+        try:
+            dati = json.loads(percorso.read_text(encoding="utf-8"))
+            dati["voci"] = [VoceCampo(**v) for v in dati["voci"]]
+            dati["stato_documento"] = STATO_DOCUMENTO
+            return CasoGuidato(**dati)
+        except (ValueError, KeyError, TypeError):
+            raise ErroreGuida(f"Il caso {case_id} non è leggibile.") from None
+
+    def elenco(self) -> list[tuple[str, str, str]]:
+        """(case_id, etichetta, fase) di tutti i casi; quelli illeggibili compaiono come tali."""
+        risultato: list[tuple[str, str, str]] = []
+        for percorso in sorted(self._radice.glob("FEI-*")):
+            if not RE_NOME_CASO.fullmatch(percorso.name):
+                continue
+            try:
+                caso = self.carica(percorso.name)
+                risultato.append((caso.case_id, caso.etichetta, caso.fase))
+            except ErroreGuida:
+                risultato.append((percorso.name, "?", "illeggibile"))
+        return risultato
+
+
+class Guida:
+    """Operazioni dell'utente su un caso. Ogni operazione salva il caso."""
+
+    def __init__(self, registro: RegistroCasi, caso: CasoGuidato, cfg: ConfigFEI = CONFIG_FEI) -> None:
+        self._registro = registro
+        self.caso = caso
+        self._cfg = cfg
+
+    # ---- fase documenti
+
+    def aggiungi_documenti(self, percorsi: list[Path]) -> list[str]:
+        """Aggiunge i file leggibili; restituisce i messaggi sui file rifiutati (con numero, non il nome)."""
+        self._serve_fase(Fase.DOCUMENTI)
+        problemi: list[str] = []
+        for numero, percorso in enumerate(percorsi, start=1):
+            if percorso.suffix.lower() not in self._cfg.estensioni_documento:
+                problemi.append(f"File n. {numero} ignorato: sono accettati solo PDF e Word (.docx).")
+            elif not percorso.is_file():
+                problemi.append(f"File n. {numero} ignorato: non esiste.")
+            elif str(percorso.resolve()) not in self.caso.documenti:
+                self.caso.documenti.append(str(percorso.resolve()))
+        self._registro.salva(self.caso)
+        return problemi
+
+    def aggiungi_documento_da_byte(self, nome: str, contenuto: bytes) -> None:
+        """Salva un documento caricato nella cartella del caso e lo aggiunge. Il nome è ripulito, mai sovrascritto."""
+        self._serve_fase(Fase.DOCUMENTI)
+        pulito = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(nome).name) or "documento"
+        if Path(pulito).suffix.lower() not in self._cfg.estensioni_documento:
+            raise ErroreGuida("Sono accettati solo PDF e Word (.docx).")
+        if not contenuto:
+            raise ErroreGuida("Il file è vuoto.")
+        if len(contenuto) > self._cfg.web_max_byte_documento:
+            raise ErroreGuida("Il file è troppo grande.")
+        cartella = self.cartella_caso() / "documenti"
+        cartella.mkdir(parents=True, exist_ok=True)
+        percorso, numero = cartella / pulito, 1
+        while percorso.exists():
+            numero += 1
+            percorso = cartella / f"{Path(pulito).stem}_{numero}{Path(pulito).suffix}"
+        percorso.write_bytes(contenuto)
+        problemi = self.aggiungi_documenti([percorso])
+        if problemi:
+            percorso.unlink(missing_ok=True)
+            raise ErroreGuida(problemi[0])
+
+    def analizza(
+        self,
+        embedder: Embedder,
+        llm: ModelloLinguistico,
+        agentico: bool = False,
+        definizioni: Sequence[DefinizioneCampo] = DEFINIZIONI_TUTTE,
+        famiglie: Sequence[str] | None = None,
+        **opzioni: Any,
+    ) -> EsitoCaso:
+        """Legge i documenti, cerca e compila le voci. Passa alla revisione.
+
+        Con `famiglie` analizza (e paga) solo quelle; gli altri campi restano "non trovato / non analizzato"
+        e si possono analizzare dopo con `rianalizza`.
+        """
+        self._serve_fase(Fase.DOCUMENTI)
+        if not self.caso.documenti:
+            raise ErroreGuida("Aggiungi almeno un documento prima di analizzare il caso.")
+        scelte = self._scelte(definizioni, famiglie)
+        esito = self._esegui(scelte, embedder, llm, agentico, opzioni)
+        per_nome = {r.campo.value: _voce_o_non_analizzato(r) for r in esito.campi}
+        self.caso.voci = [
+            per_nome.get(d.campo.value)
+            or (_voce(risultato_non_nei_contratti(d.campo)) if d.non_nei_contratti else _non_analizzato(d.campo.value))
+            for d in definizioni
+        ]
+        self.caso.token = {"ingresso": esito.costi.token_ingresso, "uscita": esito.costi.token_uscita}
+        self.caso.fase = Fase.REVISIONE.value
+        self._registro.salva(self.caso)
+        self.esporta_word("bozza_agente.docx")  # il risultato dell'agente, prima delle tue decisioni
+        return esito
+
+    def rianalizza(
+        self,
+        embedder: Embedder,
+        llm: ModelloLinguistico,
+        agentico: bool = False,
+        famiglie: Sequence[str] | None = None,
+        **opzioni: Any,
+    ) -> EsitoCaso:
+        """Rilancia l'analisi solo sui campi NON ancora decisi (di certe famiglie). I campi decisi non si toccano mai."""
+        self._serve_fase(Fase.REVISIONE)
+        aperti = {v.campo for v in self.caso.voci if not v.confermato}
+        scelte = [d for d in self._scelte(DEFINIZIONI_TUTTE, famiglie) if d.campo.value in aperti and not d.non_nei_contratti]
+        if not scelte:
+            raise ErroreGuida("Non ci sono campi da rianalizzare: quelli già decisi non si toccano.")
+        esito = self._esegui(scelte, embedder, llm, agentico, opzioni)
+        nuove = {r.campo.value: _voce(r) for r in esito.campi if not _fallito(r)}  # i falliti restano com'erano: si riprova
+        self.caso.voci = [nuove.get(v.campo) if v.campo in nuove and not v.confermato else v for v in self.caso.voci]
+        self.caso.token = {
+            "ingresso": self.caso.token.get("ingresso", 0) + esito.costi.token_ingresso,
+            "uscita": self.caso.token.get("uscita", 0) + esito.costi.token_uscita,
+        }
+        self._registro.salva(self.caso)
+        return esito
+
+    def _scelte(self, definizioni: Sequence[DefinizioneCampo], famiglie: Sequence[str] | None) -> list[DefinizioneCampo]:
+        if famiglie is None:
+            return list(definizioni)
+        sconosciute = set(famiglie) - {d.famiglia for d in DEFINIZIONI_TUTTE}
+        if sconosciute or not famiglie:
+            raise ErroreGuida("Famiglia di campi non valida.")
+        return [d for d in definizioni if d.famiglia in famiglie]
+
+    def _esegui(self, scelte: list[DefinizioneCampo], embedder: Embedder, llm: ModelloLinguistico, agentico: bool, opzioni: dict[str, Any]) -> EsitoCaso:
+        """Analisi dei campi scelti. I campi riusciti si tengono; fallisce solo se il modello non ne ha dato nessuno."""
+        numero = int(RE_NOME_CASO.fullmatch(self.caso.case_id).group(1))  # type: ignore[union-attr]
+        richiesta = RichiestaCaso(numero, self.caso.etichetta, tuple(Path(p) for p in self.caso.documenti))
+        esito = analizza_caso(richiesta, embedder, llm, self._cfg, agentico=agentico, definizioni=scelte, **opzioni)
+        estratti = [r for r in esito.campi if not (definizione_per_nome(r.campo.value) or _NESSUNA).non_nei_contratti]
+        if estratti and all(_fallito(r) for r in estratti):
+            raise ErroreGuida(
+                "Il modello non ha risposto per nessun campo (probabile quota di Gemini finita, limite di richieste "
+                "al minuto o problema di rete). Il caso resta com'è: riprova più tardi."
+            )
+        return esito
+
+    def famiglie(self) -> list[dict[str, Any]]:
+        """Famiglie di campi estratti dai contratti: quanti campi e quanti ancora da decidere (per scegliere cosa analizzare)."""
+        aperti = {v.campo for v in self.caso.voci if not v.confermato}
+        risultato: dict[str, dict[str, Any]] = {}
+        for d in DEFINIZIONI_TUTTE:
+            if d.non_nei_contratti:
+                continue  # niente da analizzare: non contano
+            voce = risultato.setdefault(d.famiglia, {"nome": d.famiglia, "campi": 0, "da_decidere": 0})
+            voce["campi"] += 1
+            voce["da_decidere"] += d.campo.value in aperti
+        return list(risultato.values())
+
+    def riepilogo(self) -> dict[str, int]:
+        """Conteggi per l'analista: quanti campi sono decisi, da dove vengono, quanti restano da compilare a mano."""
+        voci = self.caso.voci
+        decisi = [v for v in voci if v.confermato]
+        return {
+            "totale": len(voci),
+            "decisi": len(decisi),
+            "da_decidere": len(voci) - len(decisi),
+            "dai_documenti": sum(1 for v in decisi if v.fonte == Fonte.ESTRATTO.value),
+            "scritti_dall_analista": sum(1 for v in decisi if v.fonte == Fonte.UTENTE.value),
+            "da_compilare_a_mano": sum(1 for v in decisi if v.fonte == Fonte.MANCANTE.value),
+            "dedotti": sum(1 for v in decisi if v.stato == Stato.INFERENZA.value),
+            "con_segnalazioni": sum(1 for v in voci if v.segnalazioni),
+        }
+
+    # ---- fase revisione
+
+    def prossimo(self) -> VoceCampo | None:
+        """Il primo campo non ancora deciso dall'utente."""
+        return next((v for v in self.caso.voci if not v.confermato), None)
+
+    def conferma(self, campo: str) -> None:
+        """L'utente accetta il valore proposto. Un conflitto non si conferma: si sceglie un valore."""
+        voce = self._voce(campo)
+        if voce.stato == Stato.CONFLITTO.value:
+            raise ErroreGuida("Le fonti sono in conflitto: scegli un valore o scrivine uno.")
+        if "non_analizzato" in voce.segnalazioni:
+            raise ErroreGuida("Questo campo non è stato analizzato: rianalizzalo, scrivi un valore o lascialo non trovato.")
+        voce.confermato = True
+        if voce.stato == Stato.NON_TROVATO.value:
+            voce.fonte = Fonte.MANCANTE.value
+        self._registro.salva(self.caso)
+
+    def scegli_alternativa(self, campo: str, numero: int) -> None:
+        """Sceglie una delle fonti in conflitto (numerazione da 1)."""
+        voce = self._voce(campo)
+        if not 1 <= numero <= len(voce.alternative):
+            raise ErroreGuida("Alternativa non valida.")
+        scelta = voce.alternative[numero - 1]
+        voce.valore, voce.citazioni, voce.alternative = scelta["valore"], list(scelta["citazioni"]), []
+        voce.stato, voce.fonte, voce.confermato = Stato.FATTO.value, Fonte.UTENTE.value, True
+        voce.segnalazioni.append("conflitto_risolto_dall_utente")
+        voce.confidenza, voce.richiede_revisione = self._cfg.confidenza_predefinita, True
+        voce.motivi_revisione = ["scelto dall'utente tra fonti in conflitto"]
+        self._registro.salva(self.caso)
+
+    def correggi(self, campo: str, valore: str) -> None:
+        """L'utente scrive il valore. SENSITIVE_DATA_TRANSFER accetta solo sì o no."""
+        voce = self._voce(campo)
+        pulito = " ".join(unicodedata.normalize("NFC", valore).split())
+        if not pulito or pulito.casefold() in (*self._cfg.valori_assenza_vietati, NON_TROVATO):
+            raise ErroreGuida("Valore vuoto o di assenza: per lasciarlo da compilare a mano usa 'lascia non trovato'.")
+        definita = definizione_per_nome(campo)
+        if definita is not None and definita.confronto is Confronto.SINO:
+            if pulito.casefold() not in self._cfg.risposte_si_no:
+                raise ErroreGuida("Per questo campo la risposta è sì oppure no.")
+            pulito = "no" if pulito.casefold() == "no" else "sì"
+        voce.valore, voce.citazioni, voce.alternative = pulito, [], []
+        voce.stato, voce.fonte, voce.confermato = Stato.FATTO.value, Fonte.UTENTE.value, True
+        voce.confidenza, voce.richiede_revisione = "", True  # nessuna fonte nei documenti: la sicurezza dell'agente non vale
+        voce.motivi_revisione = ["valore scritto dall'utente, senza fonte nei documenti"]
+        self._registro.salva(self.caso)
+
+    def lascia_non_trovato(self, campo: str) -> None:
+        """L'utente rinuncia al valore: resta "non trovato", da compilare a mano."""
+        voce = self._voce(campo)
+        voce.valore, voce.citazioni, voce.alternative = None, [], []
+        voce.stato, voce.fonte, voce.confermato = Stato.NON_TROVATO.value, Fonte.MANCANTE.value, True
+        voce.confidenza, voce.richiede_revisione = "", True
+        voce.motivi_revisione = ["non trovato: da compilare a mano"]
+        self._registro.salva(self.caso)
+
+    def cartella_caso(self) -> Path:
+        """Cartella del caso (dove sta la bozza)."""
+        return self._registro.cartella(self.caso.case_id)
+
+    def esporta_word(self, nome: str = "bozza.docx") -> Path:
+        """Scrive la bozza Word del caso nella sua cartella (utilizzabile in ogni fase dopo l'analisi)."""
+        from fei_agent.bozza_word import scrivi_bozza_word  # python-docx serve solo qui
+
+        percorso = self.cartella_caso() / nome
+        scrivi_bozza_word(self.caso, percorso)
+        return percorso
+
+    # ---- bozza
+
+    def chiudi_bozza(self) -> str:
+        """Quando ogni campo è deciso, passa alla bozza e la restituisce. Resta BOZZA, mai approvata."""
+        self._serve_fase(Fase.REVISIONE)
+        mancanti = [v.campo for v in self.caso.voci if not v.confermato]
+        if mancanti:
+            raise ErroreGuida(f"Mancano {len(mancanti)} campi da decidere.")
+        testo = self.testo_bozza()
+        (self.cartella_caso() / "bozza.md").write_text(testo, encoding="utf-8")  # prima il file, poi la fase
+        self.esporta_word("bozza.docx")
+        self.caso.fase = Fase.BOZZA.value
+        self._registro.salva(self.caso)
+        return testo
+
+    def testo_bozza(self) -> str:
+        """Bozza leggibile: valori, fonte, citazioni, campi da compilare a mano."""
+        righe = [
+            f"# Caso {self.caso.case_id} - {self.caso.etichetta}",
+            "**BOZZA: da revisionare da una persona. Non è un'approvazione né un parere di conformità.**",
+            "",
+        ]
+        r = self.riepilogo()
+        righe.append(
+            f"Riepilogo: {r['decisi']} campi decisi su {r['totale']} ({r['dai_documenti']} dai documenti, "
+            f"{r['scritti_dall_analista']} scritti dall'analista, {r['da_compilare_a_mano']} da compilare a mano)."
+        )
+        righe.append("")
+        for v in self.caso.voci:
+            valore = v.valore if v.valore else NON_TROVATO
+            origine = {"estratto": "dai documenti", "utente": "scelto o scritto dall'utente", "mancante": "da compilare a mano"}[v.fonte]
+            righe.append(f"- **{v.campo}**: {valore} ({v.stato}, {origine})")
+            righe.extend(f"  - {c['documento']}, {c['posizione']}: \"{c['estratto']}\"" for c in v.citazioni)
+            righe.extend(f"  - segnalazione: {s}" for s in v.segnalazioni)
+        return "\n".join(righe) + "\n"
+
+    # ---- interno
+
+    def _serve_fase(self, fase: Fase) -> None:
+        if self.caso.fase != fase.value:
+            raise ErroreGuida(f"Operazione non disponibile: il caso è nella fase '{self.caso.fase}'.")
+
+    def _voce(self, campo: str) -> VoceCampo:
+        self._serve_fase(Fase.REVISIONE)
+        for v in self.caso.voci:
+            if v.campo == campo:
+                return v
+        raise ErroreGuida("Campo sconosciuto.")
+
+
+def _fallito(r: RisultatoCampo) -> bool:
+    """Il modello non ha risposto per questo campo (errore del servizio): non è un "non trovato" vero."""
+    return r.stato is Stato.NON_TROVATO and any(s.startswith("errore_llm") for s in r.segnalazioni)
+
+
+def _non_analizzato(campo: str, segnalazioni: Sequence[str] = (), motivo: str = "campo non ancora analizzato") -> VoceCampo:
+    """Campo non analizzato (famiglia non scelta o modello senza risposta): resta da decidere, mai "no"."""
+    return VoceCampo(
+        campo=campo, stato=Stato.NON_TROVATO.value, valore=None, segnalazioni=["non_analizzato", *segnalazioni],
+        fonte=Fonte.MANCANTE.value, richiede_revisione=True, motivi_revisione=[motivo],
+    )
+
+
+def _voce_o_non_analizzato(r: RisultatoCampo) -> VoceCampo:
+    if _fallito(r):
+        return _non_analizzato(r.campo.value, r.segnalazioni, "il modello non ha risposto: usa Rianalizza")
+    return _voce(r)
+
+
+def _voce(r: RisultatoCampo) -> VoceCampo:
+    return VoceCampo(
+        campo=r.campo.value,
+        stato=r.stato.value,
+        valore=r.valore,
+        citazioni=[asdict(c) for c in r.citazioni],
+        alternative=[{"valore": a.valore, "citazioni": [asdict(c) for c in a.citazioni]} for a in r.alternative],
+        segnalazioni=list(r.segnalazioni),
+        fonte=Fonte.MANCANTE.value if r.stato is Stato.NON_TROVATO else Fonte.ESTRATTO.value,
+        confidenza=r.confidenza,
+        richiede_revisione=r.richiede_revisione,
+        motivi_revisione=list(r.motivi_revisione),
+    )

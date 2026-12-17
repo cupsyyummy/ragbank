@@ -3,6 +3,21 @@
 ## Fase corrente
 **Fase 5 (Ricerca): completata, in attesa di conferma.** La Fase 6 non è iniziata.
 
+## Agente FEI (thread separato, 14/12/2026)
+Prima versione cloud in `fei_agent/` (vedi `docs/fei_agent.md`): lettura PDF/Word, ricerca classica,
+un agente per campo, revisore deterministico, valutazione e script locale per contratti reali.
+Test: `tests/test_fei_*.py`. 14/12 pomeriggio: aggiunto il recupero agentico opzionale (`fei_agent/agentico.py`). Aggiunta la bozza Word con fonte, sicurezza e revisione per campo (`bozza_word.py`). Aggiunte le famiglie regulatory_criticality (9 campi) e contacts (5 campi S21). Aggiunti la guida alla creazione del caso (`guida.py`, `cli_guida.py`) e lo script di taratura di tau sui sintetici (`eval/taratura_fei.py`, da eseguire in locale con Granite). Il test `tests/test_valutazione.py::test_file_generati_aggiornati` falliva
+già prima di questa modifica (fixture generati diversi su Linux).
+15/12 (fase 2): 84 campi del modulo BCE ufficiale (prima e seconda metà): parti, date e preavvisi, clausole, valutazioni
+interne (sempre "non trovato"), cinque valutazioni separate; campi non nei contratti senza ricerca né modello; formati del modulo
+in codice (`formati.py`); campo 21 riscritto; chiamate raggruppate per famiglia (circa 12 per caso); testo ufficiale del modulo
+nella bozza Word. Wiki avviato in `docs/` (vedi `docs/index.md`). Revisore a contesto pulito eseguito due volte; problemi corretti.
+Da fare: codici ufficiali dei campi, chat per caso e bot Teams (fase 3 dell'agente).
+
+Revisione a contesto pulito fatta: corretti nomi di file/cartelle nell'output dello script reale, paesi
+sconosciuti nel confronto, "no" senza affermazione esplicita, errori del modello per campo, token di
+ragionamento, alternative duplicate, parametri in config. Correzioni non ri-riviste.
+
 ## Fatto
 ### Fase 0
 - Piano in `docs/piano.md`: struttura, moduli, interfacce, schemi e punti ambigui.
@@ -251,3 +266,9 @@ Dettagli e proposte in `docs/piano.md`, sezione 5.
   mancante. `versione_formato` passa da 2 a 3: i chunk salvati in formato 2 contengono `documentId`
   e ora risultano "non compatibili" (test dedicato). Revisione del sub-agente: un solo problema, il
   formato non alzato, già corretto.
+
+- Chat per caso e pagina web locale (`fei_agent/chat.py`, `web.py`, `web_pagina.html`; test in `tests/test_fei_web.py`): vedi `docs/fei_agent.md`. Revisore a contesto pulito eseguito, problemi corretti. Non provata con Gemini reale (solo modello finto): la qualità delle risposte della chat va vista da Stefano in locale.
+
+- 15/12 (sera): ritentativo dei soli campi mancanti nei gruppi, analisi/rianalisi per famiglie, riepilogo di revisione (vedi `docs/fei_agent.md`). Revisore a contesto pulito eseguito, problemi corretti.
+
+- 16/12: correzioni dopo le prove sul caso 7 (pause e nuovi tentativi con Gemini, campi riusciti tenuti, `SENSITIVE_DATA_TRANSFER` solo dichiarato, pertinenza per ICT, gold 7 e 9, Word, riprova nella chat): vedi `docs/fei_agent.md`. Revisore a contesto pulito: vedi sotto/nel log.

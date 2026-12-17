@@ -2,6 +2,8 @@
 data/real/
 # Indici salvati: contengono il testo delle pratiche
 data/indici/
+# Casi FEI in lavorazione: contengono nomi di clienti e percorsi dei contratti
+data/fei_casi/
 
 # Ambiente locale e cache dei test
 .venv/

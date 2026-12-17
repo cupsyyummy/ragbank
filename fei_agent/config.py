@@ -1,0 +1,124 @@
+"""Parametri dell'agente FEI. Nessun numero nel codice: tutto qui."""
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class ConfigFEI:
+    """Parametri del caricamento, del modello linguistico e della revisione."""
+
+    # Caricamento Word: i .docx non hanno pagine, si raggruppano i paragrafi in pagine virtuali
+    paragrafi_per_pagina: int = 25
+    margine_alto: float = 0.12  # le righe restano fuori dalle fasce di intestazione/piè di pagina
+    margine_basso: float = 0.88
+    sinistra_riga_word: float = 0.1
+    larghezza_riga_word: float = 0.8
+    altezza_riga_word_rapporto: float = 0.5  # altezza della riga sintetica rispetto al passo
+    timeout_llm_ms: int = 60_000
+    lunghezza_min_estratto: int = 8  # un estratto più corto non è una citazione utile
+    campi_riferimento_soglia: int = 30  # la soglia 25 vale per 5 campi x 6 contratti
+    # Modello linguistico
+    modello_llm: str = field(default_factory=lambda: os.environ.get("FEI_MODELLO_GEMINI", "gemini-3.5-flash"))
+    temperatura: float = 0.0
+    tentativi_llm: int = 2  # secondo tentativo se il JSON non è valido (gli errori del servizio non si ritentano qui)
+    ritenti_campi_mancanti: int = 1  # chiamate in più, solo per i campi che mancano o non sono validi in una risposta di gruppo
+    campi_per_chiamata: int = 10  # massimo di campi di una famiglia estratti con una sola chiamata al modello
+    prezzo_ingresso_milione: float = 0.0  # da impostare col listino approvato; 0 = solo token
+    prezzo_uscita_milione: float = 0.0
+    # Retrieval classico: una sola ricerca. Agentico (opzionale): al massimo `max_ricerche_agentiche`
+    # ricerche aggiuntive per caso, solo per i campi ancora "non trovato"
+    max_ricerche_agentiche: int = 10
+    max_ricerche_per_campo: int = 2
+    # campi estratti in contemporanea (1 = in sequenza); env FEI_CHIAMATE_PARALLELE
+    chiamate_parallele: int = field(default_factory=lambda: int(os.environ.get("FEI_CHIAMATE_PARALLELE", "1")))
+    # Affidabilità delle chiamate (piano gratuito: circa 5 richieste al minuto, 503/504 frequenti)
+    pausa_minima_chiamate_s: float = field(default_factory=lambda: float(os.environ.get("FEI_PAUSA_CHIAMATE_S", "13")))
+    tentativi_errori_servizio: int = 4  # in tutto, per gli errori 429/500/503/504
+    attesa_iniziale_errori_s: float = 10.0  # raddoppia a ogni tentativo; se il servizio indica l'attesa, si usa quella
+    attesa_massima_errori_s: float = 90.0
+    codici_errore_ritentabili: tuple[int, ...] = (429, 500, 503, 504)
+    # soglia tau della ricerca "form" solo per l'agente FEI (taratura sui contratti sintetici: va
+    # ricontrollata sui contratti veri); None = usa quella di core/config.py
+    tau_form: float | None = 0.81
+    max_caratteri_query: int = 300
+    max_parole_query: int = 25
+    # Guida e taratura
+    estensioni_documento: tuple[str, ...] = (".pdf", ".docx")
+    radice_casi: Path = Path("data/fei_casi")  # ignorata da git: nomi di clienti e percorsi
+    risposte_si_no: tuple[str, ...] = ("sì", "si", "no")  # risposte accettate per SENSITIVE_DATA_TRANSFER
+    # Chat per caso (memoria piccola): ultimi turni nel prompt, tutti salvati fino al massimo
+    chat_turni_nel_prompt: int = 8
+    chat_turni_salvati: int = 200
+    chat_max_caratteri_domanda: int = 2000
+    # Pagina web locale: solo questo computer
+    web_indirizzo: str = "127.0.0.1"
+    web_porta: int = 8765
+    web_max_byte_documento: int = 50 * 1024 * 1024
+    web_max_byte_json: int = 1024 * 1024
+    web_timeout_socket_s: float = 60.0
+    web_attesa_ms: int = 3000  # ogni quanto la pagina riguarda lo stato di un'analisi in corso
+    analista_max_caratteri: int = 100
+    ordine_confidenza: tuple[str, ...] = ("bassa", "media", "alta")
+    confidenza_tetto_dedotto: str = "media"  # un valore dedotto o segnalato non supera questo livello
+    confidenza_predefinita: str = "media"  # se il modello non la indica
+    segnalazioni_da_rivedere: tuple[str, ...] = (
+        "citazioni_non_verificate_scartate", "risposta_llm_non_valida", "recuperato_con_agentico",
+        "linguaggio_di_conformita_nel_valore", "linguaggio_di_conformita_nelle_note", "conflitto_ridotto_a_una_alternativa",
+        "formato_non_conforme_al_modulo", "opzione_fuori_modulo", "convertito_in_giorni",
+    )
+    # unità dei preavvisi (radice della parola -> giorni); il mese vale 30 giorni
+    giorni_per_unita: dict[str, int] = field(default_factory=lambda: {
+        "giorn": 1, "day": 1, "settiman": 7, "week": 7, "mes": 30, "month": 30, "ann": 365, "year": 365,
+    })
+    soglia_testo: float = 0.6  # somiglianza minima (Jaccard sulle parole) per considerare uguali due descrizioni
+    risposte_si_no_positive: tuple[str, ...] = ("sì", "si", "yes", "true")
+    k_griglia: tuple[int, ...] = (2, 3, 4)
+    tau_griglia: tuple[float, ...] = (-1.0, 0.80, 0.82, 0.84, 0.85, 0.86, 0.87, 0.88, 0.89, 0.90)
+    margine_tau: float = 0.01  # sotto il tau più alto che mantiene il recall pieno
+    caratteri_per_token: int = 4  # stima grossolana
+    token_istruzioni_estrazione: int = 400  # istruzioni e intestazione del prompt di ogni campo
+    # Valutazione: soglia sul gold set cloud (valori corretti su 30 = 5 campi x 6 contratti)
+    soglia_corretti: int = 25
+    # Revisore
+    termini_conformita: tuple[str, ...] = (
+        r"\bconform\w*", r"\bnon conform\w*", r"\bcomplian\w*", r"\bapprovat\w*", r"\bapprova\w*",
+        r"\bin linea con (la )?normativa", r"\brispett\w+ (la |il )?(normativa|DORA|GDPR)",
+        r"\bparere legale", r"\bnulla osta\b", r"\bautorizzat\w*", r"\bidone\w*",
+    )
+    # in più, solo per le risposte della chat (parole di valutazione che non deve usare)
+    termini_conformita_chat: tuple[str, ...] = (r"\badeguat\w*", r"\ba norma\b", r"\blegittim\w*", r"\bcompatibil\w*", r"\bregolare\b")
+    valori_assenza_vietati: tuple[str, ...] = (
+        "non applicabile", "n/a", "na", "nd", "n.d.", "nessuno", "-", "—", "non specificato",
+        "non indicato", "sconosciuto", "unknown",
+    )
+
+
+# Sinonimi per confrontare valori equivalenti nella valutazione (paesi, città, modelli cloud)
+SINONIMI_PAESI: dict[str, str] = {
+    "italia": "italia", "italy": "italia", "roma": "italia", "milano": "italia", "torino": "italia",
+    "spagna": "spagna", "spain": "spagna", "madrid": "spagna",
+    "francia": "francia", "france": "francia", "parigi": "francia",
+    "germania": "germania", "germany": "germania", "francoforte": "germania", "frankfurt": "germania",
+    "paesi bassi": "paesi bassi", "olanda": "paesi bassi", "netherlands": "paesi bassi", "amsterdam": "paesi bassi",
+    "irlanda": "irlanda", "ireland": "irlanda", "dublino": "irlanda", "dublin": "irlanda",
+    "portogallo": "portogallo", "portugal": "portogallo", "lisbona": "portogallo",
+    "india": "india", "stati uniti": "stati uniti", "usa": "stati uniti", "united states": "stati uniti",
+    "svizzera": "svizzera", "switzerland": "svizzera", "regno unito": "regno unito", "uk": "regno unito",
+    "united kingdom": "regno unito", "belgio": "belgio", "belgium": "belgio", "austria": "austria",
+    "polonia": "polonia", "poland": "polonia", "lussemburgo": "lussemburgo", "luxembourg": "lussemburgo",
+}
+SINONIMI_MODELLI: dict[str, str] = {
+    "saas": "saas", "software as a service": "saas", "paas": "paas", "platform as a service": "paas",
+    "iaas": "iaas", "infrastructure as a service": "iaas",
+    "public": "public", "pubblico": "public", "private": "private", "privato": "private",
+    "hybrid": "hybrid", "ibrido": "hybrid", "community": "community", "comunità": "community",
+    "other": "other", "altro": "other", "not applicable": "not applicable",
+}
+MESI: dict[str, int] = {
+    "gennaio": 1, "febbraio": 2, "marzo": 3, "aprile": 4, "maggio": 5, "giugno": 6, "luglio": 7,
+    "agosto": 8, "settembre": 9, "ottobre": 10, "novembre": 11, "dicembre": 12,
+}
+
+CONFIG_FEI = ConfigFEI()

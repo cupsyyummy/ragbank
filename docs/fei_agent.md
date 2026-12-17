@@ -1,0 +1,199 @@
+# Agente FEI
+
+Servizio separato (`fei_agent/`) che legge i contratti di un caso e prepara una BOZZA dei campi della notifica BCE
+(84 campi nel modulo ufficiale, di cui 60 estratti dal modello e 24 sempre "non trovato"). Usa `core/` solo per indice e ricerca (retrieval classico, una
+chiamata per caso). Il piano completo è nel Claude Doc "Piano FEI Analyst Agent Italy".
+
+## Famiglie implementate (`campi.py`)
+- **cloud_data_location** (5 campi): paesi, località dei dati, modello di servizio, deployment, sì/no sul trasferimento.
+- **regulatory_criticality** (9 campi, scheda in `docs/famiglie/`): descrizioni brevi, tranne
+  `funzione_critica_importante` e `time_critical` che sono sì/no. L'agente riporta SOLO ciò che i
+  documenti dichiarano: non valuta lui la criticità né il rischio. I due sì/no (funzione critica o importante, time critical) sono accettati solo se dichiarati
+  esplicitamente (stato "fatto"): mai dedotti, né "sì" né "no"; il silenzio è "non trovato".
+- **contacts** (5 campi S21): nome_cognome, ruolo, telefono, email, indirizzo. Gli S41 (solo l'elenco dei
+  documenti) si ignorano. Telefoni ed email possono essere più d'uno.
+- **corporate_parties** (14 campi): otto con estrazione, nomi di aziende e paesi (istituzione notificante, entità
+  firmatarie, entità coperte, fornitore, paese della sede, capogruppo, paese della capogruppo, subfornitori); sei NON
+  sono nei contratti (Stefano, 15/12): entità firmataria non elencata, organo decisionale, LEI, registrazione e
+  autorità del fornitore, relazione di gruppo.
+- **contract_date_notice** (11 campi): tre date (stipula, decorrenza, scadenza; il modulo BCE vuole AAAA-MM-GG), due
+  preavvisi di uscita in giorni (il più breve per la banca e per il fornitore, come il modulo: se il testo dice mesi, il
+  valore in giorni è "inferenza" da rivedere), categoria e descrizione della funzione, descrizioni di modifiche
+  materiali ed eventi gravi (solo se i documenti le riportano), riferimento interno (codice identificativo di una
+  persona: dato personale, mai nei riepiloghi di dettaglio). La data del prossimo rinnovo NON è nei documenti.
+- **contract_clauses** (18 campi, seconda metà del modulo BCE): legge applicabile, costo annuo in EUR, clausole sui rischi,
+  contratto standard, sicurezza, subappalto, audit, SLA, reporting, monitoraggio, sostituibilità (solo se dichiarata),
+  continuità operativa, strategia di uscita, transizione, casi di recesso. Le opzioni a scelta fissa del modulo
+  (`Confronto.OPZIONI`) vanno scritte come nel modulo. "no" solo se il contratto lo afferma.
+- **valutazioni_interne** (17 campi): esiti di rischio, due diligence, conflitti di interesse, misure di protezione dei
+  dati del fornitore, date di audit e di monitoraggio. Sono giudizi o date della banca: NON nei contratti, sempre
+  "non trovato". L'agente non risponde alle domande di conformità del modulo (nessun parere).
+- **Campi non nei contratti** (`DefinizioneCampo.non_nei_contratti`, 24 in tutto): sempre "non trovato", senza ricerca,
+  senza chiamata al modello, nemmeno con l'agentico; nella bozza risultano "non presente nei contratti: da compilare a
+  mano". Anche se un contratto riportasse il dato, il campo resta da compilare a mano finché Stefano non cambia l'indicazione.
+- **valutazioni** (5 campi): outsourcing, ICT, cloud, criticità/importanza, applicabilità normativa. Vedi sotto.
+- Totale 84 campi, di cui 60 con chiamata al modello. Con il piano gratuito di Gemini (20 richieste al giorno) un caso
+  intero non basta: serve un piano a pagamento o l'estrazione raggruppata per famiglia (da decidere).
+- La guida (`guida.py`) estrae di default tutte le famiglie (84 campi), `analizza_caso` solo il cloud
+  se non gli si passa `definizioni`. Il verdetto sulla soglia 25/30 si stampa solo per il cloud.
+- `--dettaglio-file` non scrive i dati di contatto (dati personali): solo lo stato.
+- Il modulo ufficiale (foto di Stefano, 15/12) è la fonte dei campi; i codici ufficiali (S12_...) mancano ancora.
+- **Formati del modulo** (`fei_agent/formati.py`, in codice, non nel modello): date AAAA-MM-GG; preavvisi in giorni
+  (mesi e settimane convertiti: stato "inferenza"); importi in sole cifre; opzioni a scelta fissa controllate contro
+  `DefinizioneCampo.opzioni`. Un valore fuori formato resta com'è ma è segnalato e da rivedere.
+- Ogni campo ha un tipo di confronto (`Confronto`) usato dalla valutazione: elenchi di paesi, modelli,
+  sì/no, date (anche "14 marzo 2026"), telefoni, email; le descrizioni si confrontano per somiglianza di
+  parole (`soglia_testo` in `ConfigFEI`). Il gold dei casi reali deve avere tutti i campi richiesti.
+
+## Flusso (`fei_agent/orchestratore.py`)
+1. `caricamento.py`: PDF con pdfplumber (righe e coordinate), Word con python-docx (paragrafi e
+   righe di tabella raggruppati in pagine virtuali da 25 paragrafi). Nessun OCR.
+2. Indice del caso in una cartella temporanea (un archivio per caso: nessuno stato tra casi).
+3. Una ricerca `form` con un gruppo per campo estratto, 60 in tutto (`campi.py`); i campi non nei contratti non hanno gruppo.
+4. Un agente per **famiglia** (`agenti.py`, `estrai_gruppo`): una chiamata Gemini per un gruppo di campi della stessa
+   famiglia (massimo `campi_per_chiamata` = 10; circa 12 chiamate per caso invece di 60), con i passaggi dei campi del
+   gruppo una volta sola. Le cinque valutazioni NON si raggruppano: una chiamata ciascuna, con i soli propri
+   passaggi. Due tentativi se il JSON non è valido; un campo mancante o non valido nella risposta torna "non trovato" da solo, senza
+   nuovo tentativo (possibile perdita di recall rispetto al campo singolo: da misurare sui casi reali);
+   senza passaggi non c'è chiamata.
+5. Revisore (`revisore.py`, solo codice): ogni valore richiede una citazione il cui estratto sia
+   ritrovato nei chunk recuperati (la posizione, "pag. N" o "par. N", la calcola il codice, non il
+   modello); "non trovato" non diventa mai "no"; valori come "n/a" o "non applicabile" diventano
+   "non trovato"; linguaggio di conformità tolto dalle note e segnalato; esito sempre BOZZA.
+6. Quattro stati: fatto, inferenza, non trovato, conflitto (due alternative citate).
+
+Case ID: `FEI-<progressivo>` assegnato da noi (`RichiestaCaso.numero`), il cliente è solo
+l'etichetta. Costi per caso: token in/out e chiamate (`Costi`); il listino va in `ConfigFEI`.
+
+## Le cinque valutazioni separate (`DEFINIZIONI_VALUTAZIONI`)
+Outsourcing, ICT, cloud, criticità/importanza e applicabilità normativa sono cinque campi indipendenti: ciascuno ha
+le sue query di ricerca, il suo agente, il suo prompt. Nessuno vede la risposta di un altro e nessuna è la risposta
+automatica di un'altra (test: `test_valutazioni_indipendenti_nel_prompt`). Riportano EVIDENZE nei documenti, non pareri:
+- outsourcing, ICT, cloud: "sì" con citazione (stato "fatto" se dichiarato, "inferenza" se dedotta, da rivedere,
+  sicurezza al massimo "media"); "no" solo se un documento lo afferma; il silenzio è "non trovato".
+- criticità/importanza e applicabilità normativa: SOLO se i documenti lo dichiarano esplicitamente (`solo_dichiarato`);
+  una deduzione diventa "non trovato". Applicabilità normativa = norme che i documenti stessi dichiarano applicabili
+  (elenco separato da punto e virgola: formato provvisorio, da confermare con Stefano).
+- Caso di prova SaaS (caso 9 sintetico): cloud sì (con citazione), ICT sì, outsourcing, criticità e normativa
+  "non trovato". Il gold dei casi 1-8 ha anche queste cinque valutazioni.
+- La valutazione "criticità/importanza" e il campo `funzione_critica_importante` leggono la stessa dichiarazione dai
+  documenti, ma con ricerche e agenti separati: possono quindi divergere, e la divergenza va rivista dall'analista.
+
+## Valutazione
+`valutazione.py` confronta con un `gold.json` (valori equivalenti contano: "Italy" = "Italia").
+Soglia (per il cloud): almeno 25 valori corretti su 30; sotto soglia si prova l'agentico (vedi sotto).
+Il riepilogo contiene solo conteggi, nomi di campo e token.
+
+Formato del gold: `{"<caso>": {"<CAMPO>": {"stato": "fatto", "valore": "Italia; Spagna"}}}`.
+Stati: `fatto`, `non_trovato`, `conflitto` (con `"alternative": ["Italia", "Irlanda"]`).
+I valori attesi dei contratti reali li scrive Stefano, restano sul suo computer fuori dal repo.
+
+## Dati di prova
+`tests/fixtures/fei/contratti.py` genera 9 casi sintetici (PDF e Word, anche misti nello stesso caso): sei
+normali, uno con campi assenti (caso 7), uno con fonti in conflitto (caso 8), uno SaaS (caso 9: cloud sì,
+esternalizzazione e criticità senza evidenza). I test usano un
+embedder finto e `tests/llm_finto.py` (regole a parole chiave): provano la catena, non la qualità
+di Gemini. Con tau = -1 perché l'embedder finto non è Granite.
+
+## Recupero agentico (`agentico.py`, opzionale)
+Si attiva con `analizza_caso(..., agentico=True)` o `--agentico` nello script. Dopo il classico, solo
+per i campi ancora "non trovato": il modello propone una query nuova (poche decine di token), si fa una
+ricerca in modalità "domanda" sull'indice del caso e si estrae SOLO dai chunk non ancora visti (se non
+ce ne sono, nessuna chiamata di estrazione). Tetti in `ConfigFEI`: 10 ricerche per caso
+(`max_ricerche_agentiche`), 2 per campo (`max_ricerche_per_campo`). Un solo giro di chiamate dà sia il
+risultato classico (`EsitoCaso.esito_classico`) sia quello agentico, quindi lo script stampa i due
+riepiloghi affiancati con i rispettivi costi. Citazioni e regole del revisore valgono come prima.
+Rischio da misurare: un campo davvero assente consuma comunque le ricerche (costo) e non deve diventare
+un valore inventato (errori gravi nel riepilogo).
+
+## Guida alla creazione del caso (`guida.py`, `cli_guida.py`)
+Logica a fasi senza interfaccia: **documenti** (si aggiungono PDF/Word) -> **revisione** (per ogni campo
+l'utente conferma, scrive il valore, lascia "non trovato" o sceglie una fonte in conflitto) -> **bozza**
+(`bozza.md`, sempre BOZZA, con valori, origine e citazioni). Il caso ha un nome unico (FEI-0001...) e
+l'etichetta del cliente; ogni caso ha la sua cartella in `data/fei_casi/` (ignorata da git, contiene nomi
+di clienti e percorsi). Un conflitto non si conferma: l'utente sceglie. Confermare un campo assente non
+lo trasforma in "no". `cli_guida.py` è un adattatore a terminale (`nuovo`, `riprendi`, `elenco`); chat
+o web useranno la stessa classe `Guida`.
+
+## Taratura di tau sui sintetici
+`python -m eval.taratura_fei` (sul tuo computer, serve Granite): tabella di recall e token per k e tau
+sui contratti sintetici (token stimati come in produzione: un'estrazione per campo, quindi per eccesso rispetto alle chiamate raggruppate), con i coseni dei
+passaggi giusti e sbagliati e il tau massimo che non perde nessuna evidenza (calcolato esattamente,
+non sulla griglia), con un tau suggerito = massimo - 0,01. Un campo conta come trovato solo se ogni
+frase di evidenza ha un chunk passato. Il modello non è scaricabile dal container di Claude (rete). Dopo, impostare tau
+in `core/config.py` solo per queste query, con una decisione esplicita.
+
+## Bozza Word (`bozza_word.py`)
+Per ogni campo il documento riporta: **valore**; **dove è stato trovato** (documento, pagina per i PDF o
+paragrafo per i Word, sezione, frase citata; per un conflitto ogni alternativa con la sua fonte); **sicurezza**
+(alta, media, bassa); **revisione** (nessuna segnalazione oppure "da rivedere" con il motivo) e la decisione
+dell'utente. Le righe da rivedere sono gialle. Regole in codice (`revisore.valuta_affidabilita`): non trovato
+e conflitto sono sempre da rivedere; un valore dedotto non supera "media"; la sicurezza dichiarata dal modello
+è solo un tetto; le segnalazioni del revisore la portano a "media". `bozza_agente.docx` si scrive subito dopo
+l'analisi; `bozza.docx` dopo la revisione dell'utente. Sempre BOZZA, mai approvazioni. Le fonti diverse dai
+contratti (che Stefano indicherà) useranno lo stesso campo "dove è stato trovato".
+
+## Prova rapida su contratti sintetici (con Gemini vero)
+Senza dati reali, per vedere l'agente all'opera:
+```
+python -m tests.fixtures.fei.contratti C:\percorso\prova_sintetica
+python -m fei_agent.esegui_reali C:\percorso\prova_sintetica --agentico --dettaglio-file dettaglio.json
+```
+Il primo comando scrive 9 casi (PDF e Word) e il gold; il secondo li analizza con Gemini e stampa il
+riepilogo. Sono dati inventati: si può mostrare tutto, anche `dettaglio.json`. Serve `GOOGLE_API_KEY`,
+`HF_HUB_OFFLINE=1` e Granite già scaricato.
+
+## Prova su contratti reali (locale)
+```
+set HF_HUB_OFFLINE=1
+set GOOGLE_API_KEY=...        (mai nel repo)
+python -m fei_agent.esegui_reali C:\percorso\contratti_reali
+python -m fei_agent.esegui_reali C:\percorso\contratti_reali --agentico   (classico + agentico affiancati)
+python -m fei_agent.esegui_reali C:\percorso\contratti_reali --famiglie cloud   (anche: criticita, contatti, parti, contratto, clausole, interne, valutazioni, tutte)
+```
+Cartella: `gold.json` + una sottocartella per caso con i PDF/.docx. Stampa solo risultati aggregati.
+Prima della prova reale: tarare `tau` della modalità `form` per le query del cloud con Granite
+(`eval/taratura.py`), perché 0,87 è stata tarata sulle famiglie del form originale.
+
+## Assunzioni da confermare
+- Formato dei valori confermato: nomi o elenchi di paesi, nome dell'infrastruttura (SaaS/PaaS/IaaS,
+  private/public/hybrid/community), "sì"/"no" solo per SENSITIVE_DATA_TRANSFER.
+- SDK `google-genai` e modello `gemini-3.5-flash` scelti da Stefano (2.5-flash non è più offerto ai nuovi utenti) (variabile `FEI_MODELLO_GEMINI`).
+- SENSITIVE_DATA_TRANSFER: "no" solo se il contratto lo afferma; il silenzio è "non trovato".
+
+## Limiti noti
+- Word: intestazioni, piè di pagina, celle annidate e controlli di contenuto non sono letti; celle
+  adiacenti con lo stesso testo (celle unite) contano una volta.
+- PDF a più colonne: l'ordine delle righe dipende da pdfplumber.
+- Un valore con linguaggio di conformità ("conforme", "approvato") è solo segnalato, non scartato
+  (confermato da Stefano). Il nome del file arriva a Gemini nel prompt (serve a citare il documento).
+- Il costo è misurato in token (anche i token di ragionamento di Gemini); il listino va in `ConfigFEI`.
+- Dopo la revisione del sub-agente sono state corrette le segnalazioni; le correzioni non hanno avuto
+  un secondo giro di revisione.
+
+## Chiamate in parallelo e soglia tau (14/12/2026)
+- Le estrazioni dei campi partono in parallelo (`ConfigFEI.chiamate_parallele`, predefinito 1 dal 16/12 per il limite di richieste al minuto del piano gratuito, env `FEI_CHIAMATE_PARALLELE`; 1 = in sequenza). Ogni campo ha un contatore di costi suo, unito in ordine: esito e costi identici alla sequenza (test). Il recupero agentico resta in sequenza per rispettare i tetti.
+- `ConfigFEI.tau_form = 0.81`: tau della ricerca "form" solo per l'agente FEI (`config_ricerca_fei`); il RAG di ragbank resta a 0,87. Taratura sui contratti sintetici (0,87 → passaggio giusto nel 57% dei casi, 0,82 → 100%): da ricontrollare sui contratti veri. Modifica non rivista da un sub-agent revisore.
+
+## Chat per caso e pagina web locale (15/12/2026)
+Decisione di Stefano: la prima interfaccia è una pagina web che gira in locale sul suo computer; dove girerà il servizio in futuro non è deciso (il bot Teams resta rimandato).
+- Avvio: `python -m fei_agent.web` (con `.venv`, `HF_HUB_OFFLINE=1`, `GOOGLE_API_KEY`), poi `http://127.0.0.1:8765`. Solo libreria standard, nessuna dipendenza nuova. Ascolta solo su questo computer, controlla Host e Origin, intestazioni di sicurezza, limiti di dimensione (`web_*` in `ConfigFEI`).
+- La pagina fa quello che fa `cli_guida.py`: crea il caso (cliente + nome dell'analista, mostrato accanto al Case ID), carica PDF/Word, avvia l'analisi (in un thread, la pagina controlla lo stato), revisione campo per campo con il testo ufficiale del modulo, bozza Word scaricabile. La logica resta in `guida.py` (`aggiungi_documento_da_byte`), l'adattatore è `web.py`.
+- Chat (`chat.py`): memoria = ultimi `chat_turni_nel_prompt` turni + stato strutturato del caso; tutta la cronologia in `chat.json` nella cartella del caso (nessuna memoria condivisa tra casi). I campi con dati personali non vanno nel prompt. Un valore scritto dall'analista è presentato come "dichiarato dall'analista, non documentato", mai come fatto. La chat non modifica i campi. Se la risposta contiene linguaggio di conformità viene sostituita da un messaggio neutro e segnalata.
+- Revisore a contesto pulito eseguito: corretti dati personali nei conflitti, Content-Length non valido, lock globale durante la chiamata al modello, intestazioni di sicurezza, stato della pagina al cambio caso. Limite noto: il lavoro di un'analisi è in un thread del processo; se il processo si ferma il caso resta in fase documenti e si rilancia.
+- Analisi con errori del modello: se il modello non risponde per NESSUN campo estratto, `Guida.analizza` fallisce con un messaggio chiaro e il caso resta in fase documenti (si rilancia senza ricaricare i file). Se risponde solo per alcuni, i campi riusciti si tengono e gli altri diventano "non analizzato" (con la segnalazione `errore_llm_*`), da completare con `Rianalizza` senza ripagare i riusciti (dal 16/12; prima la soglia era la metà dei campi).
+- Campi mancanti in una chiamata di gruppo: se la risposta valida del modello non contiene un campo (o è non valido), una chiamata in più riguarda solo quei campi (`ritenti_campi_mancanti`, 1); un "non trovato" dichiarato dal modello non è un campo mancante. Segnalazione `campo_ritentato`.
+- Analisi per famiglie: `Guida.analizza(famiglie=[...])` analizza (e paga) solo quelle; gli altri campi restano "non trovato / non analizzato" (da decidere, non confermabili a vuoto). `Guida.rianalizza` rilancia solo i campi NON ancora decisi di certe famiglie: i campi decisi non si toccano mai e i token si sommano. Limite: la rianalisi di un sottoinsieme rivede ogni campo da solo, quindi eventuali confronti tra campi di famiglie diverse non vengono rifatti.
+- `Guida.riepilogo()` (decisi, dai documenti, scritti dall'analista, da compilare a mano, dedotti, con segnalazioni) è nella pagina e in testa alla bozza.
+
+## Correzioni dopo le prove sul caso 7 (16/12/2026)
+Dalla prova di Stefano con `gemini-3.5-flash-lite` (rapporto in `risultati_prove_fase2_caso7.md`):
+- Affidabilità: `ModelloConPause` (in `llm.py`) avvolge Gemini con pausa minima tra le chiamate (`pausa_minima_chiamate_s`, 13 s per stare sotto le 5 al minuto, env `FEI_PAUSA_CHIAMATE_S`; la pagina web usa UN solo avvolgitore per tutte le richieste, quindi la pausa vale anche tra chat e analisi) e nuovi tentativi con attesa crescente su 429/500/503/504 (`tentativi_errori_servizio`, `attesa_iniziale_errori_s`, tetto `attesa_massima_errori_s`; se il messaggio indica l'attesa si usa quella). Gli altri errori passano subito. Gli agenti NON ritentano più sugli errori del servizio (solo sul JSON non valido) e la fase agentica salta i campi falliti, per non moltiplicare le chiamate. Costo: un caso da circa 12 chiamate dura almeno 2-3 minuti.
+- `SENSITIVE_DATA_TRANSFER` è `solo_dichiarato`: né "sì" né "no" per deduzione (es. da "in ambito cloud").
+- `valutazione_ict` ha `termini_pertinenti`: la citazione deve parlare di ICT, altrimenti è "non trovato" (`citazione_non_pertinente`); vale anche per le alternative di un conflitto. I termini (ICT, informatic...) non coprono sinonimi come "software". Il codice verifica che la citazione esista, non che sia pertinente: per gli altri campi resta un limite noto.
+- Indirizzo del contatto: la sede del Committente basta (Stefano, 16/12), nessun cambio.
+- Gold dei casi 7 e 9 completato (parti, preavvisi, sede dichiarati nel contratto con `_dati_accordo`); il testo comune non dichiara più il preavviso di 180 giorni, che contraddiceva gli allegati, e nei casi con allegati la sede del Committente nel contratto è quella dell'allegato dei contatti. Per rigenerare i contratti sul tuo computer: `python -m tests.fixtures.fei.contratti <cartella>`.
+- Revisore a contesto pulito eseguito su queste correzioni: corretti la pausa condivisa tra richieste, i tentativi moltiplicati, la fase agentica con servizio giù, la pertinenza sulle alternative e le contraddizioni dei fixture.
+- Word: i campi fuori dal modulo mostrano la descrizione in italiano sopra il nome interno; l'intestazione conta anche i campi decisi dall'analista ("Da rivedere" resta anche per i campi decisi senza fonte nei documenti).
+- Chat: se il modello non risponde, la pagina mostra "Riprova" e la stessa domanda non si duplica.
+- Diagnostica (16/12 sera, dopo un'analisi durata oltre 25 minuti senza esito): `ModelloConPause.statistiche()` conta chiamate, riuscite ed errori per codice e tiene l'ultimo errore (160 caratteri, senza testi dei contratti); la pagina li mostra mentre l'analisi è in corso. Un 429 di quota GIORNALIERA ("per day") non si ritenta più: aspettare secondi non serve. Limite noto: un timeout di rete (60 s) non ha codice e non si ritenta nel wrapper; il campo risulta "non analizzato".
