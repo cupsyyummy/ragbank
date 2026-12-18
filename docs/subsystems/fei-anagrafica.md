@@ -9,7 +9,7 @@ sources:
   - code: fei_agent/bozza_word.py
   - code: fei_agent/web.py
   - code: tests/test_fei_anagrafica.py
-verified_at: b7e29c0
+verified_at: 4843261
 ---
 # Anagrafica
 

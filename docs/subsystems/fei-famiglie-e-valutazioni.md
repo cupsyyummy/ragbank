@@ -17,7 +17,7 @@ sources:
   - code: fei_agent/web.py
   - code: fei_agent/llm.py
   - code: fei_agent/guida.py
-verified_at: f36ae37
+verified_at: 4843261
 ---
 
 # Agente FEI: famiglie di campi e cinque valutazioni
@@ -87,7 +87,7 @@ senza evidenza). Il modello finto prova la catena, non la qualità di Gemini.
 
 > ⚠️ La chiamata al modello della chat non deve stare sotto il lock globale dell'app: bloccherebbe anche il controllo dello stato di un'analisi. Si usa un lock per caso.
 
-> ⚠️ `Guida.rianalizza` sostituisce solo le voci non ancora decise (`confermato` falso): se la condizione cambia, si perdono le decisioni dell'analista. I campi di famiglie non scelte in `analizza` restano "non analizzato" (non confermabili a vuoto); i campi `non_nei_contratti` hanno sempre il risultato standard.
+> ⚠️ `Guida.rianalizza` sostituisce solo le voci non ancora decise (`confermato` falso): se la condizione cambia, si perdono le decisioni dell'analista. I campi di famiglie non scelte in `analizza` restano "non analizzato" (non confermabili a vuoto); i campi `non_nei_contratti` hanno sempre il risultato standard dall'orchestratore; la guida poi compila organo decisionale e relazione di gruppo dall'anagrafica (vedi [[fei-anagrafica]]).
 
 > ⚠️ Con Gemini gratuito servono pause e nuovi tentativi (`ModelloConPause`): non chiamare mai `ModelloGemini` da solo in un'interfaccia o in uno script, e non rimettere `chiamate_parallele` a 3 col piano gratuito (limite di circa 5 richieste al minuto). Un errore del servizio (`errore_llm_*`) non è un "non trovato": il campo diventa "non analizzato".
 
