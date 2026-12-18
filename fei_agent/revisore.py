@@ -123,7 +123,9 @@ def _rivedi_campo(
         return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=note, segnalazioni=tuple(segnalazioni))
 
     if risposta.stato is Stato.CONFLITTO:
-        alternative = _alternative_verificate(risposta, pulito, etichetta, cfg, definizione(campo).termini_pertinenti)
+        alternative, fuori_tema = _alternative_verificate(risposta, pulito, etichetta, cfg, definizione(campo).termini_pertinenti)
+        if fuori_tema:  # il valore resta, segnalato: decide l'analista (decisione del 17/12)
+            segnalazioni.append("citazione_non_pertinente")
         if len(alternative) == 1:  # l'altra non regge: resta il valore citato, segnalato
             segnalazioni.append("conflitto_ridotto_a_una_alternativa")
             unica = alternative[0]
@@ -151,12 +153,9 @@ def _rivedi_campo(
         return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=None, segnalazioni=tuple(segnalazioni))
     if scartate:
         segnalazioni.append("citazioni_non_verificate_scartate")
-    if definita.termini_pertinenti:  # la citazione deve parlare dell'argomento del campo
-        pertinenti = [c for c in citazioni if any(re.search(t, c.estratto, re.IGNORECASE) for t in definita.termini_pertinenti)]
-        if not pertinenti:
-            segnalazioni.append("citazione_non_pertinente")
-            return RisultatoCampo(campo, Stato.NON_TROVATO, None, note=None, segnalazioni=tuple(segnalazioni))
-        citazioni = pertinenti
+    citazioni, fuori_tema = _separa_pertinenti(citazioni, definita.termini_pertinenti)
+    if fuori_tema:  # nessuna citazione parla dell'argomento: il valore resta, segnalato e mai con sicurezza alta
+        segnalazioni.append("citazione_non_pertinente")
     valore, stato = _nel_formato_del_modulo(definita, valore, risposta.stato, segnalazioni, cfg)
     return RisultatoCampo(campo, stato, valore, tuple(citazioni), (), note, tuple(segnalazioni))
 
@@ -219,23 +218,35 @@ def _citazioni_verificate(
     return risultato, scartate
 
 
+def _separa_pertinenti(citazioni: Sequence[Citazione], termini: Sequence[str]) -> tuple[list[Citazione], bool]:
+    """Le citazioni che parlano dell'argomento del campo; se nessuna lo fa restano tutte, con `fuori_tema` vero.
+
+    Senza termini di pertinenza per il campo non si controlla nulla.
+    """
+    if not termini:
+        return list(citazioni), False
+    pertinenti = [c for c in citazioni if any(re.search(t, c.estratto, re.IGNORECASE) for t in termini)]
+    return (pertinenti, False) if pertinenti else (list(citazioni), True)
+
+
 def _alternative_verificate(
     risposta: RispostaCampoLLM, chunk: Sequence[ChunkPulito], etichetta: EtichettaPosizione, cfg: ConfigFEI,
     termini_pertinenti: Sequence[str] = (),
-) -> list[Alternativa]:
-    """Alternative con citazione verificata (e pertinente, se il campo lo richiede) e valori diversi tra loro."""
+) -> tuple[list[Alternativa], bool]:
+    """Alternative con citazione verificata e valori diversi tra loro; vero se qualcuna ha solo citazioni fuori tema."""
     risultato: list[Alternativa] = []
+    fuori_tema = False
     visti: set[str] = set()
     for alternativa in risposta.alternative:
         valore = alternativa.valore.strip()
         chiave = normalizza(valore)
         citazioni, _ = _citazioni_verificate(alternativa.citazioni, chunk, etichetta, cfg)
-        if termini_pertinenti:
-            citazioni = [c for c in citazioni if any(re.search(t, c.estratto, re.IGNORECASE) for t in termini_pertinenti)]
+        citazioni, fuori = _separa_pertinenti(citazioni, termini_pertinenti)
         if valore and citazioni and chiave not in cfg.valori_assenza_vietati and chiave not in visti:
             visti.add(chiave)
             risultato.append(Alternativa(valore, tuple(citazioni)))
-    return risultato
+            fuori_tema = fuori_tema or fuori
+    return risultato, fuori_tema
 
 
 def _ha_conformita(testo: str, cfg: ConfigFEI) -> bool:
@@ -272,15 +283,16 @@ def valuta_affidabilita(risultato: RisultatoCampo, confidenza_llm: str | None, c
     motivi: list[str] = []
     if risultato.stato is Stato.NON_TROVATO:
         return replace(risultato, confidenza="", richiede_revisione=True, motivi_revisione=("non trovato: da compilare a mano",))
+    da_rivedere = [s for s in risultato.segnalazioni if s in cfg.segnalazioni_da_rivedere]
     if risultato.stato is Stato.CONFLITTO:
+        motivo_segnalazioni = ("segnalazioni: " + ", ".join(da_rivedere),) if da_rivedere else ()
         return replace(risultato, confidenza="bassa", richiede_revisione=True,
-                       motivi_revisione=("le fonti dicono cose diverse: serve una scelta",))
+                       motivi_revisione=("le fonti dicono cose diverse: serve una scelta", *motivo_segnalazioni))
     ordine = cfg.ordine_confidenza
     livello = confidenza_llm if confidenza_llm in ordine else cfg.confidenza_predefinita
     if risultato.stato is Stato.INFERENZA:
         livello = min(livello, cfg.confidenza_tetto_dedotto, key=ordine.index)
         motivi.append("valore dedotto, non dichiarato nel testo")
-    da_rivedere = [s for s in risultato.segnalazioni if s in cfg.segnalazioni_da_rivedere]
     if da_rivedere:
         livello = min(livello, cfg.confidenza_tetto_dedotto, key=ordine.index)
         motivi.append("segnalazioni: " + ", ".join(da_rivedere))

@@ -19,6 +19,7 @@ from typing import Any
 from core.embedding import Embedder
 from fei_agent.anagrafica import ErroreAnagrafica, leggi_elenco_gruppo, relazione_gruppo, valida_valore_anagrafica
 from fei_agent.campi import DEFINIZIONI_TUTTE, Confronto, DefinizioneCampo, definizione_per_nome
+from fei_agent.coerenza import controlla_coerenza, valori_decisi
 from fei_agent.config import CONFIG_FEI, ConfigFEI
 from fei_agent.llm import ModelloLinguistico
 from fei_agent.orchestratore import RichiestaCaso, analizza_caso
@@ -228,6 +229,7 @@ class Guida:
         self.caso.token = {"ingresso": esito.costi.token_ingresso, "uscita": esito.costi.token_uscita}
         self.caso.fase = Fase.REVISIONE.value
         self._applica_anagrafica()
+        self._segnala_incoerenze()
         self._registro.salva(self.caso)
         self.esporta_word("bozza_agente.docx")  # il risultato dell'agente, prima delle tue decisioni
         return esito
@@ -254,6 +256,7 @@ class Guida:
             "uscita": self.caso.token.get("uscita", 0) + esito.costi.token_uscita,
         }
         self._applica_anagrafica()
+        self._segnala_incoerenze()
         self._registro.salva(self.caso)
         return esito
 
@@ -313,6 +316,27 @@ class Guida:
             self._riempi(gruppo, esito.etichetta, Stato.INFERENZA, "media",
                          f"Elenco società del gruppo ({NOME_ELENCO_GRUPPO}): il fornitore non compare tra le {len(elenco)} società",
                          "dedotto dall'assenza del fornitore nell'elenco: controllare che l'elenco sia completo")
+
+    def _segnala_incoerenze(self) -> None:
+        """Confronta i campi decisi tra famiglie e segnala le incoerenze (solo segnalazioni, valori mai toccati).
+
+        Si rifà da zero a ogni chiamata: le segnalazioni di un confronto ormai superato spariscono.
+        """
+        prefisso = self._cfg.prefisso_incoerenza
+        for v in self.caso.voci:
+            v.segnalazioni = [s for s in v.segnalazioni if not s.startswith(prefisso)]
+            rimasti = [m for m in v.motivi_revisione if not m.startswith("incoerenza tra campi:")]
+            if rimasti != v.motivi_revisione and not rimasti:  # la revisione era dovuta solo all'incoerenza ormai superata
+                v.richiede_revisione = False
+            v.motivi_revisione = rimasti
+        decisi = valori_decisi([(v.campo, v.stato, v.valore) for v in self.caso.voci])
+        per_nome = {v.campo: v for v in self.caso.voci}
+        for incoerenza in controlla_coerenza(decisi, self._cfg):
+            for campo in incoerenza.campi:
+                voce = per_nome[campo]
+                voce.segnalazioni.append(incoerenza.segnalazione(self._cfg))
+                voce.motivi_revisione.append(incoerenza.motivo())
+                voce.richiede_revisione = True
 
     def _riempi(self, voce: VoceCampo, valore: str, stato: Stato, confidenza: str, dettaglio: str, motivo: str) -> None:
         voce.valore, voce.stato, voce.citazioni, voce.alternative = valore, stato.value, [], []
@@ -399,6 +423,7 @@ class Guida:
         voce.segnalazioni.append("conflitto_risolto_dall_utente")
         voce.confidenza, voce.richiede_revisione = self._cfg.confidenza_predefinita, True
         voce.motivi_revisione = ["scelto dall'utente tra fonti in conflitto"]
+        self._segnala_incoerenze()
         self._registro.salva(self.caso)
 
     def correggi(self, campo: str, valore: str, fonte: str = "") -> None:
@@ -430,6 +455,7 @@ class Guida:
         voce.stato, voce.fonte, voce.confermato = Stato.FATTO.value, Fonte.UTENTE.value, True
         voce.confidenza, voce.richiede_revisione = "", True  # nessuna fonte nei documenti: la sicurezza dell'agente non vale
         voce.motivi_revisione = ["valore scritto dall'utente, senza fonte nei documenti"]
+        self._segnala_incoerenze()
         self._registro.salva(self.caso)
 
     def lascia_non_trovato(self, campo: str) -> None:
@@ -440,6 +466,7 @@ class Guida:
         voce.stato, voce.fonte, voce.confermato = Stato.NON_TROVATO.value, Fonte.MANCANTE.value, True
         voce.confidenza, voce.richiede_revisione = "", True
         voce.motivi_revisione = ["non trovato: da compilare a mano"]
+        self._segnala_incoerenze()
         self._registro.salva(self.caso)
 
     def cartella_caso(self) -> Path:

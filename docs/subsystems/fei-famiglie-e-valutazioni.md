@@ -2,7 +2,7 @@
 title: Agente FEI: famiglie di campi e cinque valutazioni
 type: subsystem
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-18
 sources:
   - code: fei_agent/campi.py
   - code: fei_agent/orchestratore.py
@@ -17,6 +17,8 @@ sources:
   - code: fei_agent/web.py
   - code: fei_agent/llm.py
   - code: fei_agent/guida.py
+  - code: fei_agent/coerenza.py
+  - code: tests/test_fei_limiti.py
 verified_at: 4843261
 ---
 
@@ -92,3 +94,9 @@ senza evidenza). Il modello finto prova la catena, non la qualità di Gemini.
 > ⚠️ Con Gemini gratuito servono pause e nuovi tentativi (`ModelloConPause`): non chiamare mai `ModelloGemini` da solo in un'interfaccia o in uno script, e non rimettere `chiamate_parallele` a 3 col piano gratuito (limite di circa 5 richieste al minuto). Un errore del servizio (`errore_llm_*`) non è un "non trovato": il campo diventa "non analizzato".
 
 > ⚠️ `SENSITIVE_DATA_TRANSFER` e le valutazioni accettano solo dichiarazioni esplicite; `valutazione_ict` richiede in più una citazione pertinente (`termini_pertinenti`). Non allargare queste regole per "far tornare" il gold.
+
+## Limiti noti rimossi (18/12)
+- Citazione fuori tema: il valore resta con `citazione_non_pertinente`, "da rivedere" e sicurezza al massimo "media"; termini in `campi.TERMINI_PERTINENTI`.
+- Coerenza tra famiglie: `fei_agent/coerenza.py`, regole in `ConfigFEI.regole_coerenza`, solo segnalazioni (`incoerenza:...`), rifatte dopo analisi, rianalisi e correzioni.
+- Timeout di rete ritentati da `ModelloConPause` (nome della classe dell'errore, `nomi_errori_rete_ritentabili`).
+- Nessuna chiamata in più; dettaglio in `docs/fei_agent.md`.

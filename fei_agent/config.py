@@ -6,6 +6,22 @@ from pathlib import Path
 
 
 @dataclass(frozen=True)
+class RegolaCoerenza:
+    """Un confronto tra campi già decisi (anche di famiglie diverse). Segnala, non corregge mai.
+
+    Tipi: `data_non_dopo` (campi: a, b -> a <= b); `giorni_entro_durata` (campi: giorni, inizio, fine -> i giorni
+    non superano la durata fine-inizio); `valori_incompatibili` (campi: a, b; `valori`: va, vb -> segnala se a
+    contiene va e b contiene vb).
+    """
+
+    nome: str
+    tipo: str
+    campi: tuple[str, ...]
+    messaggio: str
+    valori: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class ConfigFEI:
     """Parametri del caricamento, del modello linguistico e della revisione."""
 
@@ -39,6 +55,9 @@ class ConfigFEI:
     attesa_iniziale_errori_s: float = 10.0  # raddoppia a ogni tentativo; se il servizio indica l'attesa, si usa quella
     attesa_massima_errori_s: float = 90.0
     codici_errore_ritentabili: tuple[int, ...] = (429, 500, 503, 504)
+    # Errori di rete senza codice HTTP (timeout, connessione caduta): si riconoscono dal nome della classe
+    # dell'errore o di una sua classe madre (senza importare librerie di rete); stessi tentativi e attese dei codici
+    nomi_errori_rete_ritentabili: tuple[str, ...] = ("timeout", "connecterror", "connectionerror", "remoteprotocolerror")
     # soglia tau della ricerca "form" solo per l'agente FEI (taratura sui contratti sintetici: va
     # ricontrollata sui contratti veri); None = usa quella di core/config.py
     tau_form: float | None = 0.81
@@ -84,8 +103,34 @@ class ConfigFEI:
     segnalazioni_da_rivedere: tuple[str, ...] = (
         "citazioni_non_verificate_scartate", "risposta_llm_non_valida", "recuperato_con_agentico",
         "linguaggio_di_conformita_nel_valore", "linguaggio_di_conformita_nelle_note", "conflitto_ridotto_a_una_alternativa",
-        "formato_non_conforme_al_modulo", "opzione_fuori_modulo", "convertito_in_giorni",
+        "formato_non_conforme_al_modulo", "opzione_fuori_modulo", "convertito_in_giorni", "citazione_non_pertinente",
     )
+    # Coerenza tra famiglie (dopo analisi e rianalisi): le regole segnalano, i valori già decisi non cambiano
+    regole_coerenza: tuple[RegolaCoerenza, ...] = (
+        RegolaCoerenza("decorrenza_dopo_scadenza", "data_non_dopo", ("data_decorrenza", "data_scadenza"),
+                       "la data di decorrenza è successiva alla scadenza"),
+        RegolaCoerenza("stipula_dopo_scadenza", "data_non_dopo", ("data_stipula", "data_scadenza"),
+                       "la data di stipula è successiva alla scadenza"),
+        RegolaCoerenza("preavviso_istituzione_oltre_durata", "giorni_entro_durata",
+                       ("preavviso_uscita_istituzione_giorni", "data_decorrenza", "data_scadenza"),
+                       "il preavviso della banca supera la durata del contratto"),
+        RegolaCoerenza("preavviso_fornitore_oltre_durata", "giorni_entro_durata",
+                       ("preavviso_uscita_fornitore_giorni", "data_decorrenza", "data_scadenza"),
+                       "il preavviso del fornitore supera la durata del contratto"),
+        RegolaCoerenza("modello_servizio_non_cloud_ma_valutazione_cloud", "valori_incompatibili",
+                       ("CLOUD_SERVICE_MODELS", "valutazione_cloud"), "il modello di servizio è \"Not applicable\" ma la valutazione dice cloud",
+                       ("not applicable", "sì")),
+        RegolaCoerenza("deployment_non_cloud_ma_valutazione_cloud", "valori_incompatibili",
+                       ("CLOUD_DEPLOYMENT_MODELS", "valutazione_cloud"), "il modello di deployment è \"Not applicable\" ma la valutazione dice cloud",
+                       ("not applicable", "sì")),
+        RegolaCoerenza("criticita_si_ma_valutazione_no", "valori_incompatibili",
+                       ("funzione_critica_importante", "valutazione_criticita_importanza"),
+                       "la funzione è dichiarata critica o importante in un campo e non critica nell'altro", ("sì", "no")),
+        RegolaCoerenza("criticita_no_ma_valutazione_si", "valori_incompatibili",
+                       ("funzione_critica_importante", "valutazione_criticita_importanza"),
+                       "la funzione è dichiarata non critica in un campo e critica o importante nell'altro", ("no", "sì")),
+    )
+    prefisso_incoerenza: str = "incoerenza:"
     # unità dei preavvisi (radice della parola -> giorni); il mese vale 30 giorni
     giorni_per_unita: dict[str, int] = field(default_factory=lambda: {
         "giorn": 1, "day": 1, "settiman": 7, "week": 7, "mes": 30, "month": 30, "ann": 365, "year": 365,
@@ -138,5 +183,8 @@ MESI: dict[str, int] = {
     "gennaio": 1, "febbraio": 2, "marzo": 3, "aprile": 4, "maggio": 5, "giugno": 6, "luglio": 7,
     "agosto": 8, "settembre": 9, "ottobre": 10, "novembre": 11, "dicembre": 12,
 }
+MESI_INGLESI: tuple[str, ...] = (
+    "january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december",
+)
 
 CONFIG_FEI = ConfigFEI()

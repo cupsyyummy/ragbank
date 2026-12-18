@@ -157,7 +157,7 @@ function campo(caso, v) {
   if (v.fonte === 'anagrafica') c.append(el('div', { class: 'nome' }, 'Fonte: anagrafica (non dai contratti): ' + v.fonte_dettaglio));
   if (v.fonte === 'utente' && v.fonte_dettaglio) c.append(el('div', { class: 'nome' }, 'Fonte indicata da te: ' + v.fonte_dettaglio));
   if (v.confidenza) c.append(el('div', { class: 'nome' }, 'Confidenza: ' + v.confidenza));
-  for (const s of v.segnalazioni) c.append(el('div', { class: 'att' }, 'Attenzione: ' + s));
+  for (const s of v.segnalazioni) c.append(el('div', { class: 'att' }, 'Attenzione: ' + avviso(s)));
   for (const m of v.motivi_revisione) c.append(el('div', { class: 'att' }, 'Da rivedere: ' + m));
   if (aperto) {
     const base = `/api/casi/${caso.case_id}/campi/${v.campo}`;
@@ -173,7 +173,11 @@ async function azione(percorso, dati) {
   try { const caso = await postJson(percorso, dati); mostra(caso); elenco(); if (caso.analisi_in_corso) { clearTimeout(timer); timer = setTimeout(() => apri(caso.case_id), caso.attesa_ms); } caricaChat(); }
   catch (e) { errore(e); }
 }
-const AVVISI = { linguaggio_di_conformita_nella_risposta: 'La risposta conteneva un giudizio di conformità: non è mostrata.' };
+const AVVISI = {
+  linguaggio_di_conformita_nella_risposta: 'La risposta conteneva un giudizio di conformità: non è mostrata.',
+  citazione_non_pertinente: 'La citazione non parla dell\'argomento del campo: il valore è mantenuto ma da rivedere.',
+};
+function avviso(s) { return s.startsWith('incoerenza:') ? 'incoerenza con un altro campo (vedi "Da rivedere")' : (AVVISI[s] || s); }
 async function caricaChat() {
   const id = corrente;
   try {
@@ -185,7 +189,7 @@ async function caricaChat() {
   const box = $('msgs'); box.replaceChildren();
   for (const t of turni) {
     const m = el('div', { class: 'm ' + t.ruolo }, t.testo);
-    for (const s of t.segnalazioni) m.append(el('div', { class: 'att' }, 'Attenzione: ' + (AVVISI[s] || s)));
+    for (const s of t.segnalazioni) m.append(el('div', { class: 'att' }, 'Attenzione: ' + avviso(s)));
     box.append(m);
   }
   const ultimo = turni[turni.length - 1];

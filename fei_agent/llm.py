@@ -153,7 +153,14 @@ class ModelloConPause:
         codice = getattr(errore, "code", None) or getattr(errore, "status_code", None)
         if codice == 429 and re.search(r"per ?day|daily", str(errore), re.IGNORECASE):
             return False  # quota GIORNALIERA finita: aspettare qualche secondo non serve, si riprova domani
-        return isinstance(codice, int) and codice in self._cfg.codici_errore_ritentabili
+        if isinstance(codice, int):
+            return codice in self._cfg.codici_errore_ritentabili
+        return self._errore_di_rete(errore)
+
+    def _errore_di_rete(self, errore: Exception) -> bool:
+        """Timeout o connessione caduta, senza codice HTTP: riconosciuti dal nome della classe (o delle sue madri)."""
+        nomi = [classe.__name__.casefold() for classe in type(errore).__mro__]
+        return any(parte in nome for nome in nomi for parte in self._cfg.nomi_errori_rete_ritentabili)
 
     @staticmethod
     def _indicata_dal_servizio(errore: Exception) -> float | None:
