@@ -115,7 +115,9 @@ def riepilogo_caso(caso: CasoGuidato) -> str:
             valore = "<dato personale: non mostrato>"
         else:
             valore = v.valore if v.valore else "non trovato"
-        if v.fonte == "utente":
+        if v.fonte == "anagrafica":
+            stato = "da anagrafica (non dai contratti), da controllare"
+        elif v.fonte == "utente":
             stato = "dichiarato dall'analista, non documentato"  # mai presentato come fatto dei documenti
         else:
             stato = f"stato {v.stato}, " + {"estratto": "dai documenti", "mancante": "da compilare a mano"}.get(v.fonte, v.fonte)

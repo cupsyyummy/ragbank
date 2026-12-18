@@ -197,3 +197,21 @@ Dalla prova di Stefano con `gemini-3.5-flash-lite` (rapporto in `risultati_prove
 - Word: i campi fuori dal modulo mostrano la descrizione in italiano sopra il nome interno; l'intestazione conta anche i campi decisi dall'analista ("Da rivedere" resta anche per i campi decisi senza fonte nei documenti).
 - Chat: se il modello non risponde, la pagina mostra "Riprova" e la stessa domanda non si duplica.
 - Diagnostica (16/12 sera, dopo un'analisi durata oltre 25 minuti senza esito): `ModelloConPause.statistiche()` conta chiamate, riuscite ed errori per codice e tiene l'ultimo errore (160 caratteri, senza testi dei contratti); la pagina li mostra mentre l'analisi è in corso. Un 429 di quota GIORNALIERA ("per day") non si ritenta più: aspettare secondi non serve. Limite noto: un timeout di rete (60 s) non ha codice e non si ritenta nel wrapper; il campo risulta "non analizzato".
+
+## Anagrafica: campi che non stanno nei contratti (17/12/2026, fase A)
+
+Dei 24 campi `non_nei_contratti` restano sempre "non trovato" per l'orchestratore (nessuna ricerca, nessun modello, gold e test dell'orchestratore invariati). Dopo l'analisi la guida (`Guida._applica_anagrafica`, logica pura in `fei_agent/anagrafica.py`) compila alcuni campi da una fonte propria, `Fonte.ANAGRAFICA`, e ne scrive il dettaglio in `VoceCampo.fonte_dettaglio`. Sempre deterministico: zero chiamate a Gemini in più (12 per caso, come la baseline 0).
+
+| Campo | Fonte | Formato e regola | Se manca |
+|---|---|---|---|
+| `organo_decisionale` | valore predefinito `ConfigFEI.organo_decisionale_predefinito` ("Management Board") | testo libero, l'analista conferma o cambia | - |
+| `relazione_gruppo` | elenco delle società del gruppo caricato per il caso (`elenco_gruppo.csv`, una società per riga o prima colonna di un CSV) confrontato con `fornitore_denominazione` (nomi normalizzati: senza accenti, punteggiatura, forme giuridiche; solo uguaglianza esatta) | `Intragruppo` (stato fatto, riga dell'elenco citata) oppure `Fuori dal gruppo` (stato inferenza: assenza dall'elenco, da controllare); a mano anche `IPS` | senza elenco o senza nome del fornitore: "non trovato", mai "esterno" né "no" |
+| `fornitore_lei`, `fornitore_registrazione`, `fornitore_autorita` | ricerca online FATTA A MANO dall'analista (Bloomberg o altra fonte, non certa) | LEI: 20 caratteri alfanumerici (ultime due cifre), maiuscolo; gli altri testo libero; **la fonte va dichiarata** (`campi_con_fonte_obbligatoria`) | "non trovato" |
+| `entita_firmataria_non_elencata`, `data_prossimo_rinnovo`, le 17 valutazioni interne | portale non raggiungibile / nessuna fonte | restano "non trovato"; l'analista può scrivere il valore (fonte `utente`) | "non trovato" |
+
+Punto di collegamento futuro: `anagrafica.RicercaFornitore` (Protocol) per una ricerca automatica (GLEIF, Bloomberg, connettore MCP); oggi non usato.
+
+- Elenco: `POST /api/casi/<id>/elenco-gruppo` (corpo = file), `Guida.carica_elenco_gruppo`; vive nella cartella del caso (isolamento per Case ID). Si può caricare prima o dopo l'analisi; un campo già deciso dall'analista non si ricalcola mai.
+- Fonte visibile: pagina ("Fonte: anagrafica ..."), bozza Word (colonna fonte: "Anagrafica (non dai contratti): ..."; "Inserito dall'utente (fonte indicata: ...)"), riepilogo (`da_anagrafica`), chat (stato "da anagrafica"). I valori scritti dall'analista restano `utente`.
+- Dati personali: nessuno di questi campi lo è; l'elenco non entra mai nel prompt della chat.
+- Test: `tests/test_fei_anagrafica.py` (21). Nessun test o gold preesistente è stato modificato.

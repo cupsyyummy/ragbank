@@ -25,6 +25,7 @@ e non sono ancora pagine del wiki.
 ## subsystems
 
 - [[fei-famiglie-e-valutazioni]] -- famiglie di campi, campi non nei contratti, cinque valutazioni indipendenti.
+- [[fei-anagrafica]] -- organo decisionale, relazione di gruppo e dati del fornitore da fonti non contrattuali.
 
 ## decisions
 

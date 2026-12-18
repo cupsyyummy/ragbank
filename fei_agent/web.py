@@ -134,6 +134,9 @@ class Applicazione:
         guida = Guida(self._registro, self._registro.carica(case_id), self._cfg)
         if resto == "/documenti":
             return self._carica_documento(guida, intestazioni, corpo)
+        if resto == "/elenco-gruppo":
+            guida.carica_elenco_gruppo(corpo)
+            return _json(self._vista(case_id))
         if resto in ("/analizza", "/rianalizza"):
             dati = _dati(corpo)
             return self._avvia_analisi(guida, bool(dati.get("agentico", False)), _famiglie(dati), resto == "/rianalizza")
@@ -156,7 +159,7 @@ class Applicazione:
                 raise ErroreGuida("Alternativa non valida.")
             guida.scegli_alternativa(nome, numero)
         elif azione == "correggi":
-            guida.correggi(nome, str(dati.get("valore", "")))
+            guida.correggi(nome, str(dati.get("valore", "")), str(dati.get("fonte", "")))
         else:
             guida.lascia_non_trovato(nome)
         return _json(self._vista(guida.caso.case_id))

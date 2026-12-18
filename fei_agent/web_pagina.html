@@ -95,13 +95,14 @@ function mostra(caso) {
   const da = caso.voci.filter(v => !v.confermato).length;
   p.append(el('div', {}, `Documenti: ${caso.documenti}. Campi da decidere: ${da} su ${caso.voci.length}. Token: ${caso.token.ingresso || 0} in ingresso, ${caso.token.uscita || 0} in uscita.`));
   const r = caso.riepilogo;
-  p.append(el('div', {}, `Riepilogo: ${r.decisi} decisi su ${r.totale} (${r.dai_documenti} dai documenti, ${r.scritti_dall_analista} scritti da te, ${r.da_compilare_a_mano} da compilare a mano, ${r.dedotti} dedotti); campi con segnalazioni: ${r.con_segnalazioni}.`));
+  p.append(el('div', {}, `Riepilogo: ${r.decisi} decisi su ${r.totale} (${r.dai_documenti} dai documenti, ${r.scritti_dall_analista} scritti da te, ${r.da_anagrafica} da anagrafica, ${r.da_compilare_a_mano} da compilare a mano, ${r.dedotti} dedotti); campi con segnalazioni: ${r.con_segnalazioni}.`));
   if (caso.fase === 'revisione' && r.da_decidere > 0) {
     const sc = sceltaFamiglie(caso.famiglie, true); const agr = el('input', { type: 'checkbox' });
     p.append(el('details', {}, el('summary', {}, 'Rianalizza i campi non ancora decisi (i campi già decisi non si toccano)'), sc.box,
       el('label', {}, agr, ' ricerca agentica'), el('br'),
       el('button', { onclick: () => azione(`/api/casi/${caso.case_id}/rianalizza`, { agentico: agr.checked, famiglie: sc.valori() }) }, 'Rianalizza')));
   }
+  if (caso.fase === 'revisione') p.append(boxElencoGruppo(caso));
   const az = el('div', {});
   az.append(el('a', { href: `/api/casi/${caso.case_id}/bozza_agente.docx` }, 'Scarica la bozza dell\'agente (Word)'));
   if (caso.fase === 'bozza') az.append(' · ', el('a', { href: `/api/casi/${caso.case_id}/bozza.docx` }, 'Scarica la bozza finale (Word)'));
@@ -109,7 +110,13 @@ function mostra(caso) {
   if (caso.fase === 'revisione') p.append(el('button', { onclick: () => azione(`/api/casi/${caso.case_id}/chiudi`) }, 'Chiudi la bozza (tutti i campi decisi)'));
   for (const v of caso.voci) p.append(campo(caso, v));
 }
+function boxElencoGruppo(caso) {
+  const g = el('input', { type: 'file', accept: '.csv,.txt' });
+  return el('details', {}, el('summary', {}, 'Elenco delle società del gruppo (per la relazione di gruppo)'), g,
+    el('button', { onclick: async () => { try { if (g.files[0]) { await api('POST', `/api/casi/${caso.case_id}/elenco-gruppo`, g.files[0], {}); apri(caso.case_id); } } catch (e) { errore(e); } } }, 'Carica elenco'));
+}
 function mostraDocumenti(p, caso) {
+  p.append(boxElencoGruppo(caso));
   p.append(el('h2', {}, 'Documenti del caso'), el('div', {}, `Caricati: ${caso.documenti} (PDF o Word).`));
   const f = el('input', { type: 'file', multiple: 'multiple', accept: '.pdf,.docx' });
   p.append(f, el('button', { onclick: async () => {
@@ -147,6 +154,8 @@ function campo(caso, v) {
     c.append(el('div', {}, v.valore || 'non trovato'));
     for (const x of v.citazioni) c.append(el('div', { class: 'cit' }, `${x.documento}, ${x.posizione}: "${x.estratto}"`));
   }
+  if (v.fonte === 'anagrafica') c.append(el('div', { class: 'nome' }, 'Fonte: anagrafica (non dai contratti): ' + v.fonte_dettaglio));
+  if (v.fonte === 'utente' && v.fonte_dettaglio) c.append(el('div', { class: 'nome' }, 'Fonte indicata da te: ' + v.fonte_dettaglio));
   if (v.confidenza) c.append(el('div', { class: 'nome' }, 'Confidenza: ' + v.confidenza));
   for (const s of v.segnalazioni) c.append(el('div', { class: 'att' }, 'Attenzione: ' + s));
   for (const m of v.motivi_revisione) c.append(el('div', { class: 'att' }, 'Da rivedere: ' + m));
@@ -154,8 +163,9 @@ function campo(caso, v) {
     const base = `/api/casi/${caso.case_id}/campi/${v.campo}`;
     const campoVal = el('input', { type: 'text', placeholder: v.opzioni.length ? 'Opzioni: ' + v.opzioni.join(', ') : 'Scrivi il valore' });
     if (v.stato !== 'conflitto') c.append(el('button', { onclick: () => azione(base + '/conferma') }, 'Conferma'));
-    c.append(el('button', { onclick: () => azione(base + '/non-trovato') }, 'Lascia non trovato'), campoVal,
-      el('button', { onclick: () => azione(base + '/correggi', { valore: campoVal.value }) }, 'Usa questo valore'));
+    const fonteVal = el('input', { type: 'text', placeholder: 'Fonte del valore (es. banca dati consultata)' });
+    c.append(el('button', { onclick: () => azione(base + '/non-trovato') }, 'Lascia non trovato'), campoVal, fonteVal,
+      el('button', { onclick: () => azione(base + '/correggi', { valore: campoVal.value, fonte: fonteVal.value }) }, 'Usa questo valore'));
   }
   return c;
 }
