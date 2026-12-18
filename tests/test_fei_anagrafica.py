@@ -81,6 +81,16 @@ def test_elenco_gruppo_non_valido(contenuto: bytes) -> None:
         leggi_elenco_gruppo(contenuto)
 
 
+def test_csv_rovinato_e_errore_chiaro_non_eccezione() -> None:
+    with pytest.raises(ErroreAnagrafica, match="CSV"):
+        leggi_elenco_gruppo(b"x" * 200_000)
+
+
+def test_forma_giuridica_tolta_solo_in_coda() -> None:
+    assert normalizza_azienda("Se Costruzioni") != normalizza_azienda("Costruzioni S.E.")
+    assert normalizza_azienda("Costruzioni S.E.") == normalizza_azienda("Costruzioni")
+
+
 def test_relazione_gruppo_nell_elenco_e_fuori() -> None:
     elenco = ["Fornitore Esempio SRL", "Altra Esempio S.p.A."]
     dentro = relazione_gruppo("Fornitore Esempio S.r.l.", elenco)
@@ -183,6 +193,34 @@ def test_campi_senza_fonte_restano_non_trovato(tmp_path: Path, contratti: dict[i
         assert v.stato == Stato.NON_TROVATO.value and v.valore is None and v.fonte == Fonte.MANCANTE.value, campo
 
 
+def test_caso_vecchio_senza_fonte_dettaglio_si_carica(tmp_path: Path, contratti: dict[int, list[Path]]) -> None:
+    import json
+
+    guida = guida_nuova(tmp_path, contratti)
+    analizza(guida)
+    percorso = guida.cartella_caso() / "caso.json"
+    dati = json.loads(percorso.read_text(encoding="utf-8"))
+    for v in dati["voci"]:
+        v.pop("fonte_dettaglio")
+    percorso.write_text(json.dumps(dati), encoding="utf-8")
+    ricaricato = RegistroCasi(tmp_path / "casi").carica(guida.caso.case_id)
+    assert all(v.fonte_dettaglio == "" for v in ricaricato.voci)
+
+
+def test_endpoint_elenco_gruppo_rifiuta_file_troppo_grande_e_non_utf8(tmp_path: Path, contratti: dict[int, list[Path]]) -> None:
+    app, _, _ = nuova_app(tmp_path)
+    case_id = caso_analizzato(app, contratti[1][0])
+    assert chiama(app, "POST", f"/api/casi/{case_id}/elenco-gruppo", corpo=b"a\n" * CONFIG_FEI.elenco_gruppo_max_byte)[0] == 400
+    assert chiama(app, "POST", f"/api/casi/{case_id}/elenco-gruppo", corpo=b"\xff\xfe\x00bad")[0] == 400
+
+
+def test_valore_lungo_vietato_solo_per_i_campi_anagrafica() -> None:
+    lungo = "x" * (CONFIG_FEI.valore_max_caratteri + 1)
+    with pytest.raises(ErroreAnagrafica):
+        valida_valore_anagrafica("fornitore_autorita", lungo)
+    assert valida_valore_anagrafica("descrizione_funzione", lungo) == lungo
+
+
 # ---- A6: nessuna chiamata in più
 
 def test_nessuna_chiamata_in_piu_al_modello(tmp_path: Path, contratti: dict[int, list[Path]]) -> None:
@@ -211,7 +249,7 @@ def test_word_mostra_la_fonte_dei_valori_nuovi(tmp_path: Path, contratti: dict[i
             testi = [c.text for c in riga.cells]
             righe[testi[0]] = testi
     tutto = "\n".join(" | ".join(t) for t in righe.values())
-    assert "Intragruppo" in tutto and "Anagrafica (non dai contratti): Elenco società del gruppo (elenco_gruppo.csv, riga 2)" in tutto
+    assert "Intragruppo" in tutto and "Anagrafica (non dai contratti): Elenco società del gruppo (elenco_gruppo.csv, riga 2 dell'elenco senza intestazione né righe vuote)" in tutto
     assert "Management Board" in tutto and "Valore predefinito di configurazione" in tutto
     assert LEI_FINTO in tutto and "fonte indicata: Banca dati X" in tutto
     testo_bozza = guida.testo_bozza()

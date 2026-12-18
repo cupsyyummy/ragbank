@@ -64,6 +64,10 @@ class ConfigFEI:
     organo_decisionale_predefinito: str = "Management Board"  # decisione quasi sempre statica; l'analista conferma o cambia
     etichetta_intragruppo: str = "Intragruppo"
     etichetta_fuori_gruppo: str = "Fuori dal gruppo"
+    etichetta_ips: str = "IPS"  # solo a mano: l'analista la sceglie, il calcolo non la produce
+    campi_anagrafica: tuple[str, ...] = (
+        "organo_decisionale", "relazione_gruppo", "fornitore_lei", "fornitore_registrazione", "fornitore_autorita",
+    )
     elenco_gruppo_max_righe: int = 5000
     elenco_gruppo_max_byte: int = 1024 * 1024
     elenco_gruppo_intestazioni: tuple[str, ...] = ("denominazione", "nome", "societa", "azienda", "ragione sociale", "name", "company")

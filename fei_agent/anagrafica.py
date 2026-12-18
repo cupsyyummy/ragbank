@@ -43,7 +43,10 @@ def normalizza_azienda(nome: str, cfg: ConfigFEI = CONFIG_FEI) -> str:
     """Denominazione confrontabile: senza accenti, punteggiatura e forme giuridiche (S.p.A., S.r.l., ...)."""
     testo = unicodedata.normalize("NFKD", nome).encode("ascii", "ignore").decode().casefold()
     parole = re.sub(r"[^a-z0-9]+", " ", testo.replace(".", "")).split()
-    return " ".join(p for p in parole if p not in cfg.forme_giuridiche)
+    # la forma giuridica si toglie solo in coda: "Se Costruzioni" non diventa "Costruzioni"
+    while len(parole) > 1 and parole[-1] in cfg.forme_giuridiche:
+        parole.pop()
+    return " ".join(parole)
 
 
 def leggi_elenco_gruppo(contenuto: bytes, cfg: ConfigFEI = CONFIG_FEI) -> list[str]:
@@ -59,10 +62,13 @@ def leggi_elenco_gruppo(contenuto: bytes, cfg: ConfigFEI = CONFIG_FEI) -> list[s
         raise ErroreAnagrafica("L'elenco del gruppo deve essere un file di testo (CSV) in UTF-8.") from None
     separatore = ";" if testo.count(";") > testo.count(",") else ","
     nomi: list[str] = []
-    for riga in csv.reader(io.StringIO(testo), delimiter=separatore):
-        nome = " ".join(riga[0].split()) if riga else ""
-        if nome:
-            nomi.append(nome)
+    try:
+        for riga in csv.reader(io.StringIO(testo), delimiter=separatore):
+            nome = " ".join(riga[0].split()) if riga else ""
+            if nome:
+                nomi.append(nome)
+    except csv.Error:
+        raise ErroreAnagrafica("L'elenco del gruppo non è un CSV valido.") from None
     if nomi and normalizza_azienda(nomi[0], cfg) in cfg.elenco_gruppo_intestazioni:
         nomi = nomi[1:]
     if not nomi:
@@ -84,6 +90,8 @@ def relazione_gruppo(fornitore: str, elenco: list[str], cfg: ConfigFEI = CONFIG_
 def valida_valore_anagrafica(campo: str, valore: str, cfg: ConfigFEI = CONFIG_FEI) -> str:
     """Formato dei valori scritti a mano per i campi dell'anagrafica; restituisce il valore normalizzato."""
     pulito = " ".join(valore.split())
+    if campo not in cfg.campi_anagrafica:
+        return pulito
     if len(pulito) > cfg.valore_max_caratteri:
         raise ErroreAnagrafica("Il valore è troppo lungo.")
     if campo == "fornitore_lei":
@@ -92,7 +100,7 @@ def valida_valore_anagrafica(campo: str, valore: str, cfg: ConfigFEI = CONFIG_FE
             raise ErroreAnagrafica("Il LEI ha 20 caratteri (lettere e cifre, le ultime due sono cifre).")
         return lei
     if campo == "relazione_gruppo":
-        ammesse = {cfg.etichetta_intragruppo, cfg.etichetta_fuori_gruppo, "IPS"}
+        ammesse = {cfg.etichetta_intragruppo, cfg.etichetta_fuori_gruppo, cfg.etichetta_ips}
         trovata = next((a for a in ammesse if a.casefold() == pulito.casefold()), None)
         if trovata is None:
             raise ErroreAnagrafica("La relazione di gruppo è una tra: " + ", ".join(sorted(ammesse)) + ".")

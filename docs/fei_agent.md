@@ -213,5 +213,6 @@ Punto di collegamento futuro: `anagrafica.RicercaFornitore` (Protocol) per una r
 
 - Elenco: `POST /api/casi/<id>/elenco-gruppo` (corpo = file), `Guida.carica_elenco_gruppo`; vive nella cartella del caso (isolamento per Case ID). Si può caricare prima o dopo l'analisi; un campo già deciso dall'analista non si ricalcola mai.
 - Fonte visibile: pagina ("Fonte: anagrafica ..."), bozza Word (colonna fonte: "Anagrafica (non dai contratti): ..."; "Inserito dall'utente (fonte indicata: ...)"), riepilogo (`da_anagrafica`), chat (stato "da anagrafica"). I valori scritti dall'analista restano `utente`.
+- La riga citata è quella dell'elenco senza intestazione né righe vuote (il file è salvato una società per riga; solo la prima colonna di un CSV conta). `bozza_agente.docx` (risultato dell'agente prima delle decisioni) NON si rigenera dopo il caricamento dell'elenco: i valori nuovi stanno in `bozza.docx` e nella pagina. La forma giuridica (S.p.A., S.r.l., ...) si ignora solo in coda al nome. Il limite di lunghezza dei valori si applica solo ai campi anagrafica (`campi_anagrafica`). `eval/baseline_fei.py` importa dai test (embedder e modello finti).
 - Dati personali: nessuno di questi campi lo è; l'elenco non entra mai nel prompt della chat.
-- Test: `tests/test_fei_anagrafica.py` (21). Nessun test o gold preesistente è stato modificato.
+- Test: `tests/test_fei_anagrafica.py` (26). Nessun test o gold preesistente è stato modificato.

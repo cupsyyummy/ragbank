@@ -307,7 +307,7 @@ class Guida:
         esito = relazione_gruppo(nome, elenco, self._cfg)
         if esito.riga is not None:
             self._riempi(gruppo, esito.etichetta, Stato.FATTO, "alta",
-                         f"Elenco società del gruppo ({NOME_ELENCO_GRUPPO}, riga {esito.riga})",
+                         f"Elenco società del gruppo ({NOME_ELENCO_GRUPPO}, riga {esito.riga} dell'elenco senza intestazione né righe vuote)",
                          "calcolato con l'elenco del gruppo: controllare")
         else:
             self._riempi(gruppo, esito.etichetta, Stato.INFERENZA, "media",
