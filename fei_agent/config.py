@@ -141,6 +141,8 @@ class ConfigFEI:
     tau_griglia: tuple[float, ...] = (-1.0, 0.80, 0.82, 0.84, 0.85, 0.86, 0.87, 0.88, 0.89, 0.90)
     margine_tau: float = 0.01  # sotto il tau più alto che mantiene il recall pieno
     caratteri_per_token: int = 4  # stima grossolana
+    frase_comune_min_caratteri: int = 40  # un testo più corto, ripetuto in più campi, non vale la sigla
+    frase_comune_min_ripetizioni: int = 2  # nel prompt di gruppo, un testo uguale in 2+ campi si scrive una volta
     token_istruzioni_estrazione: int = 400  # istruzioni e intestazione del prompt di ogni campo
     # Valutazione: soglia sul gold set cloud (valori corretti su 30 = 5 campi x 6 contratti)
     soglia_corretti: int = 25

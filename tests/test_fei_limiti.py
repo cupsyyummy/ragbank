@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 
 from core.schemi import ChunkTrovato
-from eval.baseline_fei import misura_tutti
 from fei_agent.campi import DEFINIZIONI_TUTTE, definizione
 from fei_agent.coerenza import controlla_coerenza, valori_decisi
 from fei_agent.config import CONFIG_FEI
@@ -263,12 +262,8 @@ def test_guida_dopo_rianalizza_segnala_con_un_campo_gia_deciso(tmp_path: Path) -
 
 # ---------------------------------------------------------------- B4: nessuna chiamata in più
 
-def test_chiamate_e_prompt_invariati_rispetto_alla_baseline(tmp_path: Path) -> None:
-    """B1-B3 non toccano i prompt né il numero di chiamate: stesse chiamate e stessi token stimati della baseline 0."""
-    baseline = json.loads((Path(__file__).parents[1] / "docs/fei/baseline_0.json").read_text(encoding="utf-8"))
-    ora = misura_tutti(tmp_path)
-    assert [r["chiamate"] for r in ora] == [r["chiamate"] for r in baseline]
-    assert [r["token_per_chiamata"] for r in ora] == [r["token_per_chiamata"] for r in baseline]  # stessi prompt
+# Il vecchio confronto "prompt identici alla baseline" è passato al thread C: i prompt ora cambiano per costruzione
+# (meno token) e le garanzie sono in tests/test_fei_token.py (chiamate <= baseline, passaggi invariati, regole chiave).
 
 
 def test_date_in_inglese_e_in_forme_diverse_non_sono_fuori_tema() -> None:

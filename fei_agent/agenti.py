@@ -25,6 +25,7 @@ Regole:
 - Ogni valore con stato fatto, inferenza o conflitto richiede almeno una citazione: copia LETTERALMENTE
   una frase del passaggio in "estratto" e il nome del documento in "documento".
 - Non esprimere giudizi di conformità, approvazioni o pareri legali. Niente raccomandazioni.
+- Ometti solo le chiavi interne vuote (valore, citazioni, alternative, note); per "non_trovato" basta {"stato": "non_trovato"}.
 Rispondi solo con JSON: {"stato": "...", "valore": "... o null", "citazioni": [{"documento": "...", "estratto": "..."}],
 "alternative": [{"valore": "...", "citazioni": [...]}], "note": "... o null", "confidenza": "alta|media|bassa"}
 confidenza: "alta" solo se il testo lo afferma in modo chiaro e univoco; "media" se serve interpretare; "bassa" se è ambiguo."""
@@ -50,7 +51,7 @@ def costruisci_contenuto(definizione: DefinizioneCampo, chunk: list[ChunkTrovato
     )
     return (
         f"CAMPO: {definizione.campo.value}\nDESCRIZIONE: {definizione.descrizione}\n"
-        f"FORMATO DEL VALORE: {definizione.formato}\nQUANDO È NON TROVATO: {definizione.regola_assenza}\n\n"
+        f"FORMATO: {definizione.formato}\nNON TROVATO SE: {definizione.regola_assenza}\n\n"
         f"PASSAGGI:\n{passaggi or '(nessun passaggio recuperato)'}"
     )
 
@@ -107,15 +108,32 @@ ISTRUZIONI_GRUPPO = ISTRUZIONI.split("Rispondi solo con JSON")[0].replace(
     "  suoi criteri e non usare la risposta di un campo per rispondere a un altro.",
 ) + """Rispondi solo con JSON: {"campi": {"<nome del campo>": {"stato": "...", "valore": "... o null", "citazioni": [{"documento": "...",
 "estratto": "..."}], "alternative": [{"valore": "...", "citazioni": [...]}], "note": "... o null", "confidenza": "alta|media|bassa"}}}
-Includi tutti i campi elencati, ognuno con il suo nome esatto. Per i campi senza informazione usa stato "non_trovato".
+Includi tutti i campi elencati, ognuno con il suo nome esatto. Un rimando (R1, F1...) vale come il testo sotto REGOLE COMUNI. Per i campi senza informazione usa stato "non_trovato".
 confidenza: "alta" solo se il testo lo afferma in modo chiaro e univoco; "media" se serve interpretare; "bassa" se è ambiguo."""
 
 
-def costruisci_contenuto_gruppo(definizioni: list[DefinizioneCampo], chunk: list[ChunkTrovato], etichette: dict[str, str]) -> str:
-    """Prompt di più campi: l'elenco dei campi e i passaggi (una sola volta, senza duplicati)."""
+def _frasi_comuni(definizioni: list[DefinizioneCampo], cfg: ConfigFEI) -> dict[str, str]:
+    """Regole di assenza e formati lunghi ripetuti in più campi: scritti una volta, con una sigla (R1..., F1...).
+
+    Il testo non cambia, si evita solo di ripeterlo per ogni campo. Ordine di prima comparsa (deterministico).
+    """
+    comuni: dict[str, str] = {}
+    for prefisso, testi in (("R", [d.regola_assenza for d in definizioni]), ("F", [d.formato for d in definizioni])):
+        ripetuti = [t for t in dict.fromkeys(testi) if len(t) >= cfg.frase_comune_min_caratteri and testi.count(t) >= cfg.frase_comune_min_ripetizioni]
+        comuni.update({t: f"{prefisso}{i}" for i, t in enumerate(ripetuti, 1)})
+    return comuni
+
+
+def costruisci_contenuto_gruppo(
+    definizioni: list[DefinizioneCampo], chunk: list[ChunkTrovato], etichette: dict[str, str], cfg: ConfigFEI = CONFIG_FEI
+) -> str:
+    """Prompt di più campi: i testi comuni (una volta sola), l'elenco dei campi e i passaggi (senza duplicati)."""
+    comuni = _frasi_comuni(definizioni, cfg)
+    sigla = lambda testo: comuni.get(testo, testo)
+    regole = "".join(f"{s}: {t}\n" for t, s in comuni.items())
     campi = "\n".join(
-        f"CAMPO: {d.campo.value}\nDESCRIZIONE: {d.descrizione}\nFORMATO DEL VALORE: {d.formato}\n"
-        f"QUANDO È NON TROVATO: {d.regola_assenza}\n"
+        f"CAMPO: {d.campo.value}\nDESCRIZIONE: {d.descrizione}\nFORMATO: {sigla(d.formato)}\n"
+        f"NON TROVATO SE: {sigla(d.regola_assenza)}\n"
         for d in definizioni
     )
     passaggi = "\n".join(
@@ -123,7 +141,8 @@ def costruisci_contenuto_gruppo(definizioni: list[DefinizioneCampo], chunk: list
         f"{_sicuro_testo(c.testo)}\n</passaggio>"
         for c in chunk
     )
-    return f"COMPITO: GRUPPO\nCAMPI:\n{campi}\nPASSAGGI:\n{passaggi or '(nessun passaggio recuperato)'}"
+    comuni_testo = f"REGOLE COMUNI:\n{regole}\n" if regole else ""
+    return f"COMPITO: GRUPPO\n{comuni_testo}CAMPI:\n{campi}\nPASSAGGI:\n{passaggi or '(nessun passaggio recuperato)'}"
 
 
 def estrai_gruppo(
@@ -139,7 +158,7 @@ def estrai_gruppo(
     vuota = {d.campo.value: RispostaAgente(RispostaCampoLLM(stato=Stato.NON_TROVATO), ("nessun_passaggio",)) for d in definizioni}
     if not chunk or not definizioni:
         return vuota
-    contenuto = costruisci_contenuto_gruppo(definizioni, chunk, etichette)
+    contenuto = costruisci_contenuto_gruppo(definizioni, chunk, etichette, cfg)
     problemi: list[str] = []
     for _ in range(cfg.tentativi_llm):
         try:

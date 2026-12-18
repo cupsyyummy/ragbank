@@ -9,6 +9,7 @@ ricerca non è quella di Granite. Nessuna chiamata di rete, nessun dato reale.
 """
 
 import json
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -30,9 +31,12 @@ class LlmContatore:
         self.interno = interno or LlmRegole()
         self.nome_modello = self.interno.nome_modello
         self.token_per_chiamata: list[int] = []
+        self.passaggi_per_chiamata: list[list[str]] = []  # "documento|posizione" dei passaggi di ogni chiamata
 
     def genera_json(self, istruzioni: str, contenuto: str) -> RispostaLLM:
         self.token_per_chiamata.append(len(istruzioni + contenuto) // 4)
+        trovati = re.findall(r'<passaggio documento="([^"]*)" posizione="([^"]*)">', contenuto)
+        self.passaggi_per_chiamata.append(sorted(f"{d}|{p}" for d, p in trovati))
         return self.interno.genera_json(istruzioni, contenuto)
 
 
@@ -42,7 +46,8 @@ def misura_caso(numero: int, etichetta: str, percorsi: tuple[Path, ...]) -> dict
     analizza_caso(RichiestaCaso(numero, etichetta, percorsi), EmbedderFinto(), llm,
                   config_ricerca=CONFIG_PROVA, definizioni=DEFINIZIONI_TUTTE)
     return {"caso": numero, "chiamate": len(llm.token_per_chiamata),
-            "token_stimati": sum(llm.token_per_chiamata), "token_per_chiamata": llm.token_per_chiamata}
+            "token_stimati": sum(llm.token_per_chiamata), "token_per_chiamata": llm.token_per_chiamata,
+            "passaggi_per_chiamata": llm.passaggi_per_chiamata}
 
 
 def misura_tutti(cartella: Path) -> list[dict[str, Any]]:

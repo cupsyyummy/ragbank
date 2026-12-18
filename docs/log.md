@@ -36,3 +36,7 @@ Append-only. Newest entries at the bottom.
 ## [2026-12-18] feat | limiti noti dell'agente FEI (thread B)
 
 - Pertinenza delle citazioni per quasi tutti i campi (il valore resta, segnalato), coerenza tra famiglie dopo analisi e rianalisi, ritentativo dei timeout di rete. Nessuna chiamata in più. Test in `tests/test_fei_limiti.py`.
+
+## [2026-12-18] feat | token dell'agente FEI (thread C)
+
+- Prompt di gruppo con testi comuni scritti una volta, etichette corte, risposta breve: -3,0% token stimati in ingresso, chiamate invariate (12 per caso), passaggi invariati. Test in `tests/test_fei_token.py`; istruzioni per la prova reale C5 in `docs/fei/prova_c5.md`.
