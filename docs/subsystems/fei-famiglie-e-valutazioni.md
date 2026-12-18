@@ -19,7 +19,7 @@ sources:
   - code: fei_agent/guida.py
   - code: fei_agent/coerenza.py
   - code: tests/test_fei_limiti.py
-verified_at: 2f55a67
+verified_at: e0e4314
 ---
 
 # Agente FEI: famiglie di campi e cinque valutazioni

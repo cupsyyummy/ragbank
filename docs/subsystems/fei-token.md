@@ -8,7 +8,7 @@ sources:
   - code: fei_agent/config.py
   - code: eval/baseline_fei.py
   - code: tests/test_fei_token.py
-verified_at: 00645c1
+verified_at: e0e4314
 ---
 # Riduzione dei token
 
@@ -17,12 +17,12 @@ Misura: `python -m eval.baseline_fei file.json` (proxy relativa: caratteri/4 di 
 | | chiamate (9 casi) | token stimati in ingresso |
 |---|---|---|
 | Baseline 0 | 108 (12 per caso) | 208406 |
-| Dopo C | 108 (12 per caso) | 202197 (-3,0%; per caso da -2,7% a -4,5%) |
+| Dopo C | 108 (12 per caso) | 203601 (-2,3%; per caso da -2,1% a -3,5%) |
 
 ## Cosa è cambiato (leve ammesse: testo dei prompt, deduplica)
 1. **Testi comuni scritti una volta** (`agenti._frasi_comuni`): nel prompt di gruppo, una regola di assenza o un formato di almeno `frase_comune_min_caratteri` (40) uguale in `frase_comune_min_ripetizioni` (2) o più campi compare una volta sotto "REGOLE COMUNI" con una sigla (R1, F1...); i campi la richiamano. Il testo non cambia. Ordine di prima comparsa: deterministico.
 2. **Etichette più corte** ("FORMATO:", "NON TROVATO SE:").
-3. **Risposta breve** (riduce i token in USCITA, che la proxy non misura): le istruzioni dicono di omettere le chiavi vuote e che per "non_trovato" basta `{"stato": "non_trovato"}`. Lo schema ha già i valori predefiniti, quindi la lettura non cambia e non servono chiamate in più. Costa ~15 token in ingresso nelle chiamate dei campi singoli. L'effetto vero sull'uscita si vede solo con Gemini (C5).
+3. **Risposta breve** (riduce i token in USCITA, che la proxy non misura): le istruzioni dicono di omettere le chiavi vuote e che per "non_trovato" basta `{"stato": "non_trovato"}`. Lo schema ha già i valori predefiniti, quindi la lettura non cambia e non servono chiamate in più. Costa ~20 token in ingresso nelle chiamate dei campi singoli. L'effetto vero sull'uscita si vede solo con Gemini (C5).
 
 Tutti i parametri sono in `ConfigFEI`. Chiamate per caso: 12, invariate (C2: <= quelle di B).
 
