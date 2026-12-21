@@ -155,8 +155,8 @@ def _unita_di_estrazione(definizioni: Sequence[DefinizioneCampo], cfg: ConfigFEI
             unita.append([d])
         else:
             per_famiglia.setdefault(d.famiglia, []).append(d)
-    for campi in per_famiglia.values():
-        passo = max(1, cfg.campi_per_chiamata)
+    for famiglia, campi in per_famiglia.items():
+        passo = max(1, cfg.campi_per_chiamata_famiglia.get(famiglia, cfg.campi_per_chiamata))
         unita.extend(campi[i : i + passo] for i in range(0, len(campi), passo))
     return unita
 

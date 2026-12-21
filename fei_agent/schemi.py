@@ -75,7 +75,9 @@ class CampoContratto(StrEnum):
     DESCRIZIONE_MODIFICHE_MATERIALI = "descrizione_modifiche_materiali"
     DESCRIZIONE_EVENTI_GRAVI = "descrizione_eventi_gravi"
     RIFERIMENTO_INTERNO = "riferimento_interno"  # codice identificativo di una persona (dato personale)
-    DATA_PROSSIMO_RINNOVO = "data_prossimo_rinnovo"  # non è nei contratti
+    RINNOVO_AUTOMATICO = "rinnovo_automatico"  # di supporto al calcolo della data di prossimo rinnovo (non è nel modulo)
+    DURATA_RINNOVO = "durata_rinnovo"  # di supporto al calcolo della data di prossimo rinnovo (non è nel modulo)
+    DATA_PROSSIMO_RINNOVO = "data_prossimo_rinnovo"  # calcolata dal codice (guida.py) dai tre campi precedenti, mai dal modello
 
 
 class CampoClausola(StrEnum):

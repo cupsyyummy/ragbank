@@ -10,21 +10,25 @@ import json
 import os
 import re
 import unicodedata
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, field
+from datetime import date
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
 from core.embedding import Embedder
-from fei_agent.anagrafica import ErroreAnagrafica, leggi_elenco_gruppo, relazione_gruppo, valida_valore_anagrafica
+from fei_agent.anagrafica import (
+    ErroreAnagrafica, RicercaFornitore, leggi_elenco_gruppo, relazione_gruppo, valida_valore_anagrafica,
+)
 from fei_agent.campi import DEFINIZIONI_TUTTE, Confronto, DefinizioneCampo, definizione_per_nome
 from fei_agent.coerenza import controlla_coerenza, valori_decisi
 from fei_agent.config import CONFIG_FEI, ConfigFEI
 from fei_agent.llm import ModelloLinguistico
 from fei_agent.orchestratore import RichiestaCaso, analizza_caso
 from fei_agent.revisore import risultato_non_nei_contratti
-from fei_agent.schemi import NON_TROVATO, CampoParti, EsitoCaso, RisultatoCampo, Stato
+from fei_agent.rinnovo import calcola_rinnovo
+from fei_agent.schemi import NON_TROVATO, CampoContratto, CampoParti, EsitoCaso, RisultatoCampo, Stato
 
 _NESSUNA = type("NessunaDefinizione", (), {"non_nei_contratti": False})()
 STATO_DOCUMENTO = "BOZZA"  # mai approvato: nemmeno un file modificato a mano lo cambia
@@ -52,6 +56,7 @@ class Fonte(StrEnum):
     ESTRATTO = "estratto"  # trovato nei documenti
     UTENTE = "utente"  # scritto o scelto dall'utente
     ANAGRAFICA = "anagrafica"  # non dai contratti: elenco del gruppo o valore predefinito (vedi `fonte_dettaglio`)
+    CALCOLATO = "calcolato"  # calcolato dal codice con valori letti nei contratti (vedi `fonte_dettaglio`)
     MANCANTE = "mancante"  # l'utente lo lascia "non trovato": lo compila a mano fuori da qui
 
 
@@ -158,10 +163,15 @@ class RegistroCasi:
 class Guida:
     """Operazioni dell'utente su un caso. Ogni operazione salva il caso."""
 
-    def __init__(self, registro: RegistroCasi, caso: CasoGuidato, cfg: ConfigFEI = CONFIG_FEI) -> None:
+    def __init__(
+        self, registro: RegistroCasi, caso: CasoGuidato, cfg: ConfigFEI = CONFIG_FEI, ricerca: RicercaFornitore | None = None,
+        oggi: Callable[[], date] = date.today,
+    ) -> None:
+        self._oggi = oggi  # data di riferimento del calcolo del rinnovo (sostituibile nei test)
         self._registro = registro
         self.caso = caso
         self._cfg = cfg
+        self._ricerca = ricerca  # ricerca online del fornitore (GLEIF); None = il LEI lo scrive l'analista
 
     # ---- fase documenti
 
@@ -296,6 +306,8 @@ class Guida:
             self._riempi(organo, self._cfg.organo_decisionale_predefinito, Stato.FATTO, "media",
                          f"Valore predefinito di configurazione ({self._cfg.organo_decisionale_predefinito})",
                          "valore predefinito di configurazione: controllare che sia l'organo che ha deciso")
+        self._applica_lei(per_nome)
+        self._applica_rinnovo(per_nome)
         gruppo = per_nome.get(CampoParti.RELAZIONE_GRUPPO.value)
         if gruppo is None or gruppo.confermato:
             return
@@ -316,6 +328,69 @@ class Guida:
             self._riempi(gruppo, esito.etichetta, Stato.INFERENZA, "media",
                          f"Elenco società del gruppo ({NOME_ELENCO_GRUPPO}): il fornitore non compare tra le {len(elenco)} società",
                          "dedotto dall'assenza del fornitore nell'elenco: controllare che l'elenco sia completo")
+
+    def _applica_rinnovo(self, per_nome: dict[str, VoceCampo]) -> None:
+        """Data del prossimo rinnovo calcolata da scadenza, rinnovo automatico e durata (regola in `rinnovo.py`).
+
+        Inferenza da rivedere, con le citazioni dei campi usati. Se i dati non bastano resta "non trovato".
+        """
+        nome = CampoContratto.DATA_PROSSIMO_RINNOVO.value
+        voce = per_nome.get(nome)
+        if voce is None or voce.confermato:
+            return
+        if voce.fonte == Fonte.CALCOLATO.value:  # calcolo precedente: si rifà da zero
+            voce = _voce(risultato_non_nei_contratti(CampoContratto.DATA_PROSSIMO_RINNOVO))
+            self.caso.voci = [voce if v.campo == nome else v for v in self.caso.voci]
+        def deciso(campo: CampoContratto) -> VoceCampo | None:
+            v = per_nome.get(campo.value)
+            return v if v is not None and v.stato in (Stato.FATTO.value, Stato.INFERENZA.value) and v.valore else None
+
+        scadenza, rinnovo, durata = (deciso(c) for c in (CampoContratto.DATA_SCADENZA, CampoContratto.RINNOVO_AUTOMATICO, CampoContratto.DURATA_RINNOVO))
+        oggi = self._oggi()
+        esito = calcola_rinnovo(scadenza.valore if scadenza else None, rinnovo.valore if rinnovo else None,
+                                durata.valore if durata else None, oggi, self._cfg)
+        if esito.data is None:
+            return
+        self._riempi(voce, esito.data, Stato.INFERENZA, "media",
+                     f"calcolato il {oggi.isoformat()}: {esito.spiegazione} (campi usati: data_scadenza, rinnovo_automatico, durata_rinnovo)",
+                     "data calcolata dal contratto con la regola del rinnovo automatico: controllare", Fonte.CALCOLATO)
+        usati = [v for v in (scadenza, rinnovo, durata) if v is not None]
+        voce.citazioni = [c for v in usati for c in v.citazioni]
+
+    def _applica_lei(self, per_nome: dict[str, VoceCampo]) -> None:
+        """LEI da GLEIF, solo se la denominazione corrisponde a una sola società; altrimenti resta all'analista.
+
+        Il valore è un'inferenza da rivedere (il nome può coincidere con un'altra società). Se la ricerca non
+        riesce, o non c'è, il campo non cambia; un LEI cercato prima e ormai senza nome torna "da compilare a mano".
+        """
+        lei = per_nome.get(CampoParti.FORNITORE_LEI.value)
+        if lei is None or lei.confermato:
+            return
+        segnalazioni = (self._cfg.segnalazione_lei_ambiguo, self._cfg.segnalazione_ricerca_non_riuscita)
+        lei.segnalazioni = [s for s in lei.segnalazioni if s not in segnalazioni]
+        if lei.fonte == Fonte.ANAGRAFICA.value:  # valore di una ricerca precedente: si rifà da zero
+            nuova = _voce(risultato_non_nei_contratti(CampoParti.FORNITORE_LEI))
+            self.caso.voci = [nuova if v.campo == lei.campo else v for v in self.caso.voci]
+            per_nome[lei.campo] = lei = nuova
+        fornitore = per_nome.get(CampoParti.FORNITORE_DENOMINAZIONE.value)
+        if self._ricerca is None or fornitore is None or not fornitore.valore \
+                or fornitore.stato not in (Stato.FATTO.value, Stato.INFERENZA.value):
+            return
+        try:
+            esito = self._ricerca.cerca(fornitore.valore)
+        except Exception:  # il LEI è accessorio: nessun errore della ricerca deve far perdere l'analisi
+            lei.segnalazioni.append(self._cfg.segnalazione_ricerca_non_riuscita)
+            lei.motivi_revisione = ["ricerca del LEI su GLEIF non riuscita: da compilare a mano o riprovare"]
+            return
+        valore = esito.valori.get(CampoParti.FORNITORE_LEI.value)
+        if valore is not None:
+            self._riempi(lei, valore, Stato.INFERENZA, "media",
+                         f"{esito.fonte}: cercato per denominazione del fornitore; {'; '.join(esito.candidati)}",
+                         "LEI trovato cercando la denominazione: controllare che sia la società del contratto")
+        elif esito.candidati:
+            lei.segnalazioni.append(self._cfg.segnalazione_lei_ambiguo)
+            lei.motivi_revisione = [f"più società con questo nome su {esito.fonte}, scegli a mano: " + "; ".join(esito.candidati)]
+            lei.richiede_revisione = True
 
     def _segnala_incoerenze(self) -> None:
         """Confronta i campi decisi tra famiglie e segnala le incoerenze (solo segnalazioni, valori mai toccati).
@@ -338,9 +413,10 @@ class Guida:
                 voce.motivi_revisione.append(incoerenza.motivo())
                 voce.richiede_revisione = True
 
-    def _riempi(self, voce: VoceCampo, valore: str, stato: Stato, confidenza: str, dettaglio: str, motivo: str) -> None:
+    def _riempi(self, voce: VoceCampo, valore: str, stato: Stato, confidenza: str, dettaglio: str, motivo: str,
+                fonte: Fonte = Fonte.ANAGRAFICA) -> None:
         voce.valore, voce.stato, voce.citazioni, voce.alternative = valore, stato.value, [], []
-        voce.fonte, voce.fonte_dettaglio = Fonte.ANAGRAFICA.value, dettaglio
+        voce.fonte, voce.fonte_dettaglio = fonte.value, dettaglio
         voce.segnalazioni = [s for s in voce.segnalazioni if s != "non_presente_nei_contratti"]
         voce.confidenza, voce.richiede_revisione, voce.motivi_revisione = confidenza, True, [motivo]
 
@@ -388,6 +464,7 @@ class Guida:
             "dai_documenti": sum(1 for v in decisi if v.fonte == Fonte.ESTRATTO.value),
             "scritti_dall_analista": sum(1 for v in decisi if v.fonte == Fonte.UTENTE.value),
             "da_anagrafica": sum(1 for v in decisi if v.fonte == Fonte.ANAGRAFICA.value),
+            "calcolati": sum(1 for v in decisi if v.fonte == Fonte.CALCOLATO.value),
             "da_compilare_a_mano": sum(1 for v in decisi if v.fonte == Fonte.MANCANTE.value),
             "dedotti": sum(1 for v in decisi if v.stato == Stato.INFERENZA.value),
             "con_segnalazioni": sum(1 for v in voci if v.segnalazioni),
@@ -512,7 +589,7 @@ class Guida:
         for v in self.caso.voci:
             valore = v.valore if v.valore else NON_TROVATO
             origine = {"estratto": "dai documenti", "utente": "scelto o scritto dall'utente", "mancante": "da compilare a mano",
-                       "anagrafica": "da anagrafica: " + v.fonte_dettaglio}[v.fonte]
+                       "anagrafica": "da anagrafica: " + v.fonte_dettaglio, "calcolato": "calcolato: " + v.fonte_dettaglio}[v.fonte]
             if v.fonte == Fonte.UTENTE.value and v.fonte_dettaglio:
                 origine += f" (fonte indicata: {v.fonte_dettaglio})"
             righe.append(f"- **{v.campo}**: {valore} ({v.stato}, {origine})")

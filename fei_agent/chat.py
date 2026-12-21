@@ -117,6 +117,8 @@ def riepilogo_caso(caso: CasoGuidato) -> str:
             valore = v.valore if v.valore else "non trovato"
         if v.fonte == "anagrafica":
             stato = "da anagrafica (non dai contratti), da controllare"
+        elif v.fonte == "calcolato":
+            stato = "calcolato dal codice con valori dei contratti (inferenza), da controllare"
         elif v.fonte == "utente":
             stato = "dichiarato dall'analista, non documentato"  # mai presentato come fatto dei documenti
         else:

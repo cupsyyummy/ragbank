@@ -95,7 +95,7 @@ function mostra(caso) {
   const da = caso.voci.filter(v => !v.confermato).length;
   p.append(el('div', {}, `Documenti: ${caso.documenti}. Campi da decidere: ${da} su ${caso.voci.length}. Token: ${caso.token.ingresso || 0} in ingresso, ${caso.token.uscita || 0} in uscita.`));
   const r = caso.riepilogo;
-  p.append(el('div', {}, `Riepilogo: ${r.decisi} decisi su ${r.totale} (${r.dai_documenti} dai documenti, ${r.scritti_dall_analista} scritti da te, ${r.da_anagrafica} da anagrafica, ${r.da_compilare_a_mano} da compilare a mano, ${r.dedotti} dedotti); campi con segnalazioni: ${r.con_segnalazioni}.`));
+  p.append(el('div', {}, `Riepilogo: ${r.decisi} decisi su ${r.totale} (${r.dai_documenti} dai documenti, ${r.scritti_dall_analista} scritti da te, ${r.da_anagrafica} da anagrafica, ${r.calcolati} calcolati, ${r.da_compilare_a_mano} da compilare a mano, ${r.dedotti} dedotti); campi con segnalazioni: ${r.con_segnalazioni}.`));
   if (caso.fase === 'revisione' && r.da_decidere > 0) {
     const sc = sceltaFamiglie(caso.famiglie, true); const agr = el('input', { type: 'checkbox' });
     p.append(el('details', {}, el('summary', {}, 'Rianalizza i campi non ancora decisi (i campi già decisi non si toccano)'), sc.box,
@@ -155,6 +155,7 @@ function campo(caso, v) {
     for (const x of v.citazioni) c.append(el('div', { class: 'cit' }, `${x.documento}, ${x.posizione}: "${x.estratto}"`));
   }
   if (v.fonte === 'anagrafica') c.append(el('div', { class: 'nome' }, 'Fonte: anagrafica (non dai contratti): ' + v.fonte_dettaglio));
+  if (v.fonte === 'calcolato') c.append(el('div', { class: 'nome' }, 'Fonte: calcolato con valori dei contratti: ' + v.fonte_dettaglio));
   if (v.fonte === 'utente' && v.fonte_dettaglio) c.append(el('div', { class: 'nome' }, 'Fonte indicata da te: ' + v.fonte_dettaglio));
   if (v.confidenza) c.append(el('div', { class: 'nome' }, 'Confidenza: ' + v.confidenza));
   for (const s of v.segnalazioni) c.append(el('div', { class: 'att' }, 'Attenzione: ' + avviso(s)));

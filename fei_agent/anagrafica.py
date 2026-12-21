@@ -10,7 +10,7 @@ import csv
 import io
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 from fei_agent.config import CONFIG_FEI, ConfigFEI
@@ -22,11 +22,29 @@ class ErroreAnagrafica(ValueError):
     """Fonte non valida. Il messaggio è per l'utente."""
 
 
-class RicercaFornitore(Protocol):
-    """Punto di collegamento per una ricerca automatica dei dati del fornitore (non ancora usata)."""
+class ErroreRicerca(RuntimeError):
+    """La ricerca online non è riuscita (rete, servizio, risposta illeggibile). Il messaggio non contiene dati del caso."""
 
-    def cerca(self, denominazione: str) -> dict[str, str]:
-        """Valori trovati per nome campo (fornitore_lei, ...); i campi non trovati mancano."""
+
+@dataclass(frozen=True)
+class EsitoRicerca:
+    """Risultato di una ricerca online sul fornitore.
+
+    `valori`: un valore per nome campo, SOLO se la denominazione corrisponde a una sola società.
+    `candidati`: descrizioni delle società trovate quando sono più di una (ambiguo: nessun valore).
+    `fonte`: nome della fonte, da mostrare accanto al valore.
+    """
+
+    fonte: str
+    valori: dict[str, str] = field(default_factory=dict)
+    candidati: tuple[str, ...] = ()
+
+
+class RicercaFornitore(Protocol):
+    """Punto di collegamento per una ricerca automatica dei dati del fornitore (oggi: GLEIF per il LEI)."""
+
+    def cerca(self, denominazione: str) -> EsitoRicerca:
+        """Cerca il fornitore; solleva `ErroreRicerca` se il servizio non risponde."""
         ...
 
 

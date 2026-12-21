@@ -82,6 +82,14 @@ class LlmRegole:
         documento, (valore, frase) = next(iter(trovati.items()))
         return self._fatto([valore], [(documento, frase)])
 
+    def _rinnovo_automatico(self, frasi: list[tuple[str, str]]) -> dict[str, object]:
+        valide = [(d, f) for d, f in frasi if "si rinnova tacitamente" in f]
+        return self._fatto(["sì"], valide[:1]) if valide else self._assente()
+
+    def _durata_rinnovo(self, frasi: list[tuple[str, str]]) -> dict[str, object]:
+        trovate = [(d, f, m.group(1)) for d, f in frasi if (m := re.search(r"si rinnova tacitamente per periodi di (\w+ mesi)", f))]
+        return self._fatto([trovate[0][2]], [(trovate[0][0], trovate[0][1])]) if trovate else self._assente()
+
     def _valutazione_cloud(self, frasi: list[tuple[str, str]]) -> dict[str, object]:
         """Evidenza di cloud dal testo del servizio (nessuna etichetta): SaaS, PaaS, IaaS o "cloud"."""
         valide = [(d, f) for d, f in frasi if re.search(r"\b(SaaS|PaaS|IaaS)\b|cloud", f)]

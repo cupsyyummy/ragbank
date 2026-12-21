@@ -41,6 +41,8 @@ class ConfigFEI:
     tentativi_llm: int = 2  # secondo tentativo se il JSON non è valido (gli errori del servizio non si ritentano qui)
     ritenti_campi_mancanti: int = 1  # chiamate in più, solo per i campi che mancano o non sono validi in una risposta di gruppo
     campi_per_chiamata: int = 10  # massimo di campi di una famiglia estratti con una sola chiamata al modello
+    # Eccezioni per famiglia: contract_date_notice ha 12 campi estratti (10 + 2 di supporto al calcolo del rinnovo) e resta in una chiamata
+    campi_per_chiamata_famiglia: dict[str, int] = field(default_factory=lambda: {"contract_date_notice": 12})
     prezzo_ingresso_milione: float = 0.0  # da impostare col listino approvato; 0 = solo token
     prezzo_uscita_milione: float = 0.0
     # Retrieval classico: una sola ricerca. Agentico (opzionale): al massimo `max_ricerche_agentiche`
@@ -87,6 +89,14 @@ class ConfigFEI:
     campi_anagrafica: tuple[str, ...] = (
         "organo_decisionale", "relazione_gruppo", "fornitore_lei", "fornitore_registrazione", "fornitore_autorita",
     )
+    # Ricerca del LEI su GLEIF (nessuna chiave: API pubblica)
+    gleif_url: str = "https://api.gleif.org/api/v1/lei-records"
+    gleif_fonte: str = "GLEIF (api.gleif.org)"
+    gleif_timeout_s: float = 15.0
+    gleif_max_risultati: int = 20
+    segnalazione_lei_ambiguo: str = "lei_ambiguo"
+    segnalazione_ricerca_non_riuscita: str = "ricerca_lei_non_riuscita"
+    gleif_max_byte_risposta: int = 2 * 1024 * 1024
     elenco_gruppo_max_righe: int = 5000
     elenco_gruppo_max_byte: int = 1024 * 1024
     elenco_gruppo_intestazioni: tuple[str, ...] = ("denominazione", "nome", "societa", "azienda", "ragione sociale", "name", "company")
@@ -135,6 +145,16 @@ class ConfigFEI:
     giorni_per_unita: dict[str, int] = field(default_factory=lambda: {
         "giorn": 1, "day": 1, "settiman": 7, "week": 7, "mes": 30, "month": 30, "ann": 365, "year": 365,
     })
+    # Rinnovo: unità -> (mesi di calendario, giorni); numeri scritti in lettere; tetto ai periodi aggiunti
+    unita_rinnovo: dict[str, tuple[int, int]] = field(default_factory=lambda: {
+        "mes": (1, 0), "month": (1, 0), "trimestr": (3, 0), "quarter": (3, 0), "semestr": (6, 0), "ann": (12, 0), "year": (12, 0),
+        "giorn": (0, 1), "day": (0, 1), "settiman": (0, 7), "week": (0, 7),
+    })
+    numeri_in_lettere: dict[str, int] = field(default_factory=lambda: {
+        "un": 1, "uno": 1, "una": 1, "due": 2, "tre": 3, "quattro": 4, "cinque": 5, "sei": 6, "sette": 7, "otto": 8, "nove": 9,
+        "dieci": 10, "dodici": 12, "diciotto": 18, "ventiquattro": 24, "trentasei": 36, "sessanta": 60,
+    })
+    rinnovo_max_periodi: int = 1000
     soglia_testo: float = 0.6  # somiglianza minima (Jaccard sulle parole) per considerare uguali due descrizioni
     risposte_si_no_positive: tuple[str, ...] = ("sì", "si", "yes", "true")
     k_griglia: tuple[int, ...] = (2, 3, 4)

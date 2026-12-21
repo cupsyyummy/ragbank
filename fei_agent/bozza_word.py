@@ -88,11 +88,13 @@ def _riepilogo(voci: list[VoceCampo]) -> str:
     decisi = [v for v in voci if v.confermato]
     scritti = sum(v.fonte == Fonte.UTENTE.value for v in decisi)
     da_anagrafica = sum(v.fonte == Fonte.ANAGRAFICA.value for v in decisi)
+    calcolati = sum(v.fonte == Fonte.CALCOLATO.value for v in decisi)
     a_mano = sum(v.fonte == Fonte.MANCANTE.value for v in decisi)
     return (
         f"Campi: {len(voci)}. Da rivedere: {da_rivedere} (non trovati: {non_trovati}, in conflitto: {conflitti}). "
         f"Decisi dall'analista: {len(decisi)} (scritti a mano: {scritti}, da compilare a mano: {a_mano}). "
         + (f"Da anagrafica (non dai contratti): {da_anagrafica}. " if da_anagrafica else "") +
+        (f"Calcolati dal codice con valori dei contratti: {calcolati}. " if calcolati else "") +
         "\"Da rivedere\" conta anche i campi già decisi che restano senza fonte nei documenti."
     )
 
@@ -176,7 +178,8 @@ def _revisione(voce: VoceCampo) -> str:
         parti.append("Nessuna segnalazione")
     if voce.confermato:
         parti.append({"estratto": "Confermato dall'utente", "utente": "Deciso dall'utente",
-                      "mancante": "Lasciato da compilare a mano", "anagrafica": "Confermato dall'utente (valore da anagrafica)"}[voce.fonte])
+                      "mancante": "Lasciato da compilare a mano", "anagrafica": "Confermato dall'utente (valore da anagrafica)",
+                      "calcolato": "Confermato dall'utente (valore calcolato)"}[voce.fonte])
     return "\n".join(parti)
 
 

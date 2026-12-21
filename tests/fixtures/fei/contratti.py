@@ -75,6 +75,9 @@ def casi() -> tuple[Caso, ...]:
         caso = _con_clausole(_con_parti_e_date(_con_altre_famiglie(caso)))
         atteso = dict(caso.atteso)
         atteso["valutazione_cloud"] = {"stato": "fatto", "valore": "sì"}  # ogni contratto sintetico descrive un servizio cloud
+        # la frase di riempitivo (art. 3) dice che si rinnova tacitamente per periodi di dodici mesi, in ogni caso
+        atteso["rinnovo_automatico"] = {"stato": "fatto", "valore": "sì"}
+        atteso["durata_rinnovo"] = {"stato": "fatto", "valore": "dodici mesi"}
         if caso.numero in (7, 9):  # senza allegati, ma il testo del contratto dichiara parti, preavviso e sede
             cliente = {7: "Cliente Eta S.p.A.", 9: "Cliente Iota S.p.A."}[caso.numero]
             for campo, valore in {

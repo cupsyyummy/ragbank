@@ -1,7 +1,7 @@
 # Agente FEI
 
 Servizio separato (`fei_agent/`) che legge i contratti di un caso e prepara una BOZZA dei campi della notifica BCE
-(84 campi nel modulo ufficiale, di cui 60 estratti dal modello e 24 sempre "non trovato"). Usa `core/` solo per indice e ricerca (retrieval classico, una
+(84 campi nel modulo ufficiale, più 2 di supporto al calcolo del rinnovo: 86, di cui 62 estratti dal modello e 24 sempre "non trovato"). Usa `core/` solo per indice e ricerca (retrieval classico, una
 chiamata per caso). Il piano completo è nel Claude Doc "Piano FEI Analyst Agent Italy".
 
 ## Famiglie implementate (`campi.py`)
@@ -32,9 +32,9 @@ chiamata per caso). Il piano completo è nel Claude Doc "Piano FEI Analyst Agent
   senza chiamata al modello, nemmeno con l'agentico; nella bozza risultano "non presente nei contratti: da compilare a
   mano". Anche se un contratto riportasse il dato, il campo resta da compilare a mano finché Stefano non cambia l'indicazione.
 - **valutazioni** (5 campi): outsourcing, ICT, cloud, criticità/importanza, applicabilità normativa. Vedi sotto.
-- Totale 84 campi, di cui 60 con chiamata al modello. Con il piano gratuito di Gemini (20 richieste al giorno) un caso
+- Totale 86 campi (84 del modulo + 2 di supporto, da decidere anche loro in revisione), di cui 62 con chiamata al modello. Con il piano gratuito di Gemini (20 richieste al giorno) un caso
   intero non basta: serve un piano a pagamento o l'estrazione raggruppata per famiglia (da decidere).
-- La guida (`guida.py`) estrae di default tutte le famiglie (84 campi), `analizza_caso` solo il cloud
+- La guida (`guida.py`) estrae di default tutte le famiglie (86 campi), `analizza_caso` solo il cloud
   se non gli si passa `definizioni`. Il verdetto sulla soglia 25/30 si stampa solo per il cloud.
 - `--dettaglio-file` non scrive i dati di contatto (dati personali): solo lo stato.
 - Il modulo ufficiale (foto di Stefano, 15/12) è la fonte dei campi; i codici ufficiali (S12_...) mancano ancora.
@@ -206,10 +206,11 @@ Dei 24 campi `non_nei_contratti` restano sempre "non trovato" per l'orchestrator
 |---|---|---|---|
 | `organo_decisionale` | valore predefinito `ConfigFEI.organo_decisionale_predefinito` ("Management Board") | testo libero, l'analista conferma o cambia | - |
 | `relazione_gruppo` | elenco delle società del gruppo caricato per il caso (`elenco_gruppo.csv`, una società per riga o prima colonna di un CSV) confrontato con `fornitore_denominazione` (nomi normalizzati: senza accenti, punteggiatura, forme giuridiche; solo uguaglianza esatta) | `Intragruppo` (stato fatto, riga dell'elenco citata) oppure `Fuori dal gruppo` (stato inferenza: assenza dall'elenco, da controllare); a mano anche `IPS` | senza elenco o senza nome del fornitore: "non trovato", mai "esterno" né "no" |
-| `fornitore_lei`, `fornitore_registrazione`, `fornitore_autorita` | ricerca online FATTA A MANO dall'analista (Bloomberg o altra fonte, non certa) | LEI: 20 caratteri alfanumerici (ultime due cifre), maiuscolo; gli altri testo libero; **la fonte va dichiarata** (`campi_con_fonte_obbligatoria`) | "non trovato" |
-| `entita_firmataria_non_elencata`, `data_prossimo_rinnovo`, le 17 valutazioni interne | portale non raggiungibile / nessuna fonte | restano "non trovato"; l'analista può scrivere il valore (fonte `utente`) | "non trovato" |
+| `fornitore_lei`, `fornitore_registrazione`, `fornitore_autorita` | LEI: cercato su GLEIF (vedi sotto, se la ricerca è attiva) o scritto dall'analista; gli altri due: a mano dall'analista (fonte non certa) | LEI: 20 caratteri alfanumerici (ultime due cifre), maiuscolo; gli altri testo libero; **la fonte va dichiarata** (`campi_con_fonte_obbligatoria`) | "non trovato" |
+| `entita_firmataria_non_elencata`, le 17 valutazioni interne | portale non raggiungibile / nessuna fonte | restano "non trovato"; l'analista può scrivere il valore (fonte `utente`) | "non trovato" |
+| `data_prossimo_rinnovo` | CALCOLATA dal codice (`rinnovo.py`) con `data_scadenza`, `rinnovo_automatico`, `durata_rinnovo` (gli ultimi due sono campi di supporto, non del modulo, estratti con la famiglia `contract_date_notice` senza chiamate in più: `campi_per_chiamata_famiglia`) | rinnovo automatico: scadenza del periodo iniziale se futura, altrimenti si aggiunge la durata di rinnovo finché è futura. Inferenza "da rivedere", fonte `calcolato` con la data di riferimento e le citazioni dei campi usati | "non trovato" (senza rinnovo automatico, senza scadenza, o scadenza passata e senza durata) |
 
-Punto di collegamento futuro: `anagrafica.RicercaFornitore` (Protocol) per una ricerca automatica (GLEIF, Bloomberg, connettore MCP); oggi non usato.
+Ricerca automatica: `anagrafica.RicercaFornitore` (Protocol). Oggi c'è `gleif.RicercaGleif` (API pubblica api.gleif.org, nessuna chiave) che compila SOLO `fornitore_lei`: se la denominazione normalizzata corrisponde a una sola società il LEI è un'inferenza "da rivedere" con fonte GLEIF e società trovata; se sono più di una resta "non trovato" con segnalazione `lei_ambiguo` e i candidati nei motivi; se GLEIF non risponde, segnalazione `ricerca_lei_non_riuscita`. La richiesta contiene solo la denominazione del fornitore. Registrazione e autorità restano a mano. Il LEI deciso dall'analista non si tocca. Il rinnovo calcolato si aggiorna a ogni analisi, rianalisi o caricamento dell'elenco del gruppo (non quando l'analista corregge un campo di supporto); i casi salvati prima di questa modifica non hanno i due campi di supporto e vanno rianalizzati da capo. I test usano risposte finte (nessuna rete); la prova reale va fatta sul PC di Stefano (`python -m fei_agent.web`).
 
 - Elenco: `POST /api/casi/<id>/elenco-gruppo` (corpo = file), `Guida.carica_elenco_gruppo`; vive nella cartella del caso (isolamento per Case ID). Si può caricare prima o dopo l'analisi; un campo già deciso dall'analista non si ricalcola mai.
 - Fonte visibile: pagina ("Fonte: anagrafica ..."), bozza Word (colonna fonte: "Anagrafica (non dai contratti): ..."; "Inserito dall'utente (fonte indicata: ...)"), riepilogo (`da_anagrafica`), chat (stato "da anagrafica"). I valori scritti dall'analista restano `utente`.

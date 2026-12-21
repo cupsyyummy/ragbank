@@ -17,9 +17,11 @@ from typing import Any
 from urllib.parse import unquote
 
 from core.embedding import Embedder
+from fei_agent.anagrafica import RicercaFornitore
 from fei_agent.campi import definizione_per_nome, etichetta_modulo
 from fei_agent.chat import ChatCaso
 from fei_agent.config import CONFIG_FEI, ConfigFEI
+from fei_agent.gleif import RicercaGleif
 from fei_agent.guida import ErroreGuida, Fase, Guida, RegistroCasi
 from fei_agent.llm import ModelloLinguistico
 
@@ -59,7 +61,9 @@ class Applicazione:
         opzioni_analisi: dict[str, Any] | None = None,
         sincrona: bool = False,
         statistiche: Callable[[], dict[str, Any]] | None = None,
+        ricerca: RicercaFornitore | None = None,
     ) -> None:
+        self._ricerca = ricerca
         self._registro = registro
         self._crea_embedder = crea_embedder
         self._crea_llm = crea_llm
@@ -131,7 +135,7 @@ class Applicazione:
             return _errore("Metodo non ammesso.", 405)
         if case_id in self._in_analisi:
             return _errore("Analisi in corso: attendi la fine.", 409)
-        guida = Guida(self._registro, self._registro.carica(case_id), self._cfg)
+        guida = Guida(self._registro, self._registro.carica(case_id), self._cfg, self._ricerca)
         if resto == "/documenti":
             return self._carica_documento(guida, intestazioni, corpo)
         if resto == "/elenco-gruppo":
@@ -218,7 +222,7 @@ class Applicazione:
     def _vista(self, case_id: str) -> dict[str, Any]:
         """Caso per la pagina: voci con il testo ufficiale del modulo; i documenti solo per numero."""
         caso = self._registro.carica(case_id)
-        guida = Guida(self._registro, caso, self._cfg)
+        guida = Guida(self._registro, caso, self._cfg, self._ricerca)
         voci = []
         for v in caso.voci:
             voce = asdict(v)
@@ -348,7 +352,7 @@ def main() -> None:
         modello = condivisi.get("llm")
         return modello.statistiche() if modello is not None else {}
 
-    app = Applicazione(RegistroCasi(cfg.radice_casi), embedder, llm, cfg, statistiche=statistiche)
+    app = Applicazione(RegistroCasi(cfg.radice_casi), embedder, llm, cfg, statistiche=statistiche, ricerca=RicercaGleif(cfg))
     server = crea_server(app, cfg.web_indirizzo, cfg.web_porta, cfg.web_max_byte_documento)
     print(f"Apri http://{cfg.web_indirizzo}:{cfg.web_porta} (Ctrl+C per fermare)")
     try:

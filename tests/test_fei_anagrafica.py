@@ -188,7 +188,7 @@ def test_valori_cercati_online_chiedono_la_fonte_e_il_formato(tmp_path: Path, co
 def test_campi_senza_fonte_restano_non_trovato(tmp_path: Path, contratti: dict[int, list[Path]]) -> None:
     guida = guida_nuova(tmp_path, contratti)
     analizza(guida)
-    for campo in ("entita_firmataria_non_elencata", "data_prossimo_rinnovo", "fornitore_lei", "fornitore_registrazione", "fornitore_autorita"):
+    for campo in ("entita_firmataria_non_elencata", "fornitore_lei", "fornitore_registrazione", "fornitore_autorita"):
         v = next(x for x in guida.caso.voci if x.campo == campo)
         assert v.stato == Stato.NON_TROVATO.value and v.valore is None and v.fonte == Fonte.MANCANTE.value, campo
 

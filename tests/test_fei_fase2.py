@@ -235,7 +235,7 @@ def test_unita_coprono_ogni_campo_una_volta_sola() -> None:
     nomi = [d.campo.value for u in unita for d in u]
     assert sorted(nomi) == sorted(d.campo.value for d in DEFINIZIONI_TUTTE if not d.non_nei_contratti)
     assert all(len({d.famiglia for d in u}) == 1 for u in unita)  # mai famiglie diverse nella stessa chiamata
-    assert all(len(u) <= CONFIG_FEI.campi_per_chiamata for u in unita)
+    assert all(len(u) <= CONFIG_FEI.campi_per_chiamata_famiglia.get(u[0].famiglia, CONFIG_FEI.campi_per_chiamata) for u in unita)
     assert [u for u in unita if u[0].famiglia == "valutazioni"] == [[d] for d in DEFINIZIONI_VALUTAZIONI]  # una chiamata ciascuna
 
 
