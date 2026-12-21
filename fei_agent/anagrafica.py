@@ -38,6 +38,7 @@ class EsitoRicerca:
     fonte: str
     valori: dict[str, str] = field(default_factory=dict)
     candidati: tuple[str, ...] = ()
+    registro: str = ""  # registro che ha emesso il numero di registrazione, se la fonte lo dice
 
 
 class RicercaFornitore(Protocol):

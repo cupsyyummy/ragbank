@@ -140,7 +140,7 @@ class RegistroCasi:
             raise ErroreGuida(f"Il caso {case_id} non esiste.")
         try:
             dati = json.loads(percorso.read_text(encoding="utf-8"))
-            dati["voci"] = [VoceCampo(**v) for v in dati["voci"]]
+            dati["voci"] = _con_campi_nuovi([VoceCampo(**v) for v in dati["voci"]], dati.get("fase", ""))
             dati["stato_documento"] = STATO_DOCUMENTO
             return CasoGuidato(**dati)
         except (ValueError, KeyError, TypeError):
@@ -358,39 +358,58 @@ class Guida:
         voce.citazioni = [c for v in usati for c in v.citazioni]
 
     def _applica_lei(self, per_nome: dict[str, VoceCampo]) -> None:
-        """LEI da GLEIF, solo se la denominazione corrisponde a una sola società; altrimenti resta all'analista.
+        """LEI e numero di registrazione da GLEIF, solo se la denominazione corrisponde a una sola società.
 
-        Il valore è un'inferenza da rivedere (il nome può coincidere con un'altra società). Se la ricerca non
-        riesce, o non c'è, il campo non cambia; un LEI cercato prima e ormai senza nome torna "da compilare a mano".
+        Sono inferenze da rivedere (il nome può coincidere con un'altra società). Se la ricerca non riesce, o non
+        c'è, i campi non cambiano; un valore cercato prima e ormai senza nome torna "da compilare a mano".
+        L'autorità competente di vigilanza NON si cerca: il registro che GLEIF riporta è un'altra cosa.
         """
         lei = per_nome.get(CampoParti.FORNITORE_LEI.value)
-        if lei is None or lei.confermato:
-            return
+        registrazione = per_nome.get(CampoParti.FORNITORE_REGISTRAZIONE.value)
         segnalazioni = (self._cfg.segnalazione_lei_ambiguo, self._cfg.segnalazione_ricerca_non_riuscita)
-        lei.segnalazioni = [s for s in lei.segnalazioni if s not in segnalazioni]
-        if lei.fonte == Fonte.ANAGRAFICA.value:  # valore di una ricerca precedente: si rifà da zero
-            nuova = _voce(risultato_non_nei_contratti(CampoParti.FORNITORE_LEI))
-            self.caso.voci = [nuova if v.campo == lei.campo else v for v in self.caso.voci]
-            per_nome[lei.campo] = lei = nuova
+        for campo in (CampoParti.FORNITORE_LEI, CampoParti.FORNITORE_REGISTRAZIONE):
+            voce = per_nome.get(campo.value)
+            if voce is None or voce.confermato:
+                continue
+            voce.segnalazioni = [s for s in voce.segnalazioni if s not in segnalazioni]
+            if voce.fonte == Fonte.ANAGRAFICA.value:  # valore di una ricerca precedente: si rifà da zero
+                nuova = _voce(risultato_non_nei_contratti(campo))
+                self.caso.voci = [nuova if v.campo == voce.campo else v for v in self.caso.voci]
+                per_nome[campo.value] = nuova
+        lei, registrazione = per_nome.get(CampoParti.FORNITORE_LEI.value), per_nome.get(CampoParti.FORNITORE_REGISTRAZIONE.value)
+        da_cercare = [v for v in (lei, registrazione) if v is not None and not v.confermato]
         fornitore = per_nome.get(CampoParti.FORNITORE_DENOMINAZIONE.value)
-        if self._ricerca is None or fornitore is None or not fornitore.valore \
+        if not da_cercare or self._ricerca is None or fornitore is None or not fornitore.valore \
                 or fornitore.stato not in (Stato.FATTO.value, Stato.INFERENZA.value):
             return
         try:
             esito = self._ricerca.cerca(fornitore.valore)
-        except Exception:  # il LEI è accessorio: nessun errore della ricerca deve far perdere l'analisi
-            lei.segnalazioni.append(self._cfg.segnalazione_ricerca_non_riuscita)
-            lei.motivi_revisione = ["ricerca del LEI su GLEIF non riuscita: da compilare a mano o riprovare"]
+        except Exception:  # accessorio: nessun errore della ricerca deve far perdere l'analisi
+            for v in da_cercare:
+                v.segnalazioni.append(self._cfg.segnalazione_ricerca_non_riuscita)
+                v.motivi_revisione = [self._cfg.gleif_ricerca_fallita_motivo]
             return
-        valore = esito.valori.get(CampoParti.FORNITORE_LEI.value)
-        if valore is not None:
-            self._riempi(lei, valore, Stato.INFERENZA, "media",
-                         f"{esito.fonte}: cercato per denominazione del fornitore; {'; '.join(esito.candidati)}",
-                         "LEI trovato cercando la denominazione: controllare che sia la società del contratto")
-        elif esito.candidati:
-            lei.segnalazioni.append(self._cfg.segnalazione_lei_ambiguo)
-            lei.motivi_revisione = [f"più società con questo nome su {esito.fonte}, scegli a mano: " + "; ".join(esito.candidati)]
-            lei.richiede_revisione = True
+        trovata = "; ".join(esito.candidati)
+        altro_lei = lei is not None and lei.confermato and esito.valori.get(CampoParti.FORNITORE_LEI.value) != lei.valore
+        for voce in da_cercare:
+            if altro_lei:  # il LEI deciso dall'analista non è quello trovato: il numero potrebbe essere di un'altra società
+                break
+            valore = esito.valori.get(voce.campo)
+            if valore is not None:
+                extra = ""
+                if voce.campo == CampoParti.FORNITORE_REGISTRAZIONE.value:
+                    extra = f"; registro: {esito.registro or self._cfg.gleif_registro_non_indicato}"
+                self._riempi(voce, valore, Stato.INFERENZA, "media",
+                             f"{esito.fonte}: cercato per denominazione del fornitore; {trovata}{extra}",
+                             "valore trovato cercando la denominazione: controllare che sia la società del contratto")
+            elif esito.candidati and voce is lei:
+                voce.segnalazioni.append(self._cfg.segnalazione_lei_ambiguo)
+                voce.motivi_revisione = [f"più società con questo nome su {esito.fonte}, scegli a mano: {trovata}"]
+                voce.richiede_revisione = True
+
+    def _ricalcola_derivati(self) -> None:
+        """Dopo una decisione dell'analista: ricalcola i valori calcolati (rinnovo) dai campi ora decisi."""
+        self._applica_rinnovo({v.campo: v for v in self.caso.voci})
 
     def _segnala_incoerenze(self) -> None:
         """Confronta i campi decisi tra famiglie e segnala le incoerenze (solo segnalazioni, valori mai toccati).
@@ -486,6 +505,8 @@ class Guida:
         voce.confermato = True
         if voce.stato == Stato.NON_TROVATO.value:
             voce.fonte = Fonte.MANCANTE.value
+        self._ricalcola_derivati()
+        self._segnala_incoerenze()
         self._registro.salva(self.caso)
 
     def scegli_alternativa(self, campo: str, numero: int) -> None:
@@ -500,6 +521,7 @@ class Guida:
         voce.segnalazioni.append("conflitto_risolto_dall_utente")
         voce.confidenza, voce.richiede_revisione = self._cfg.confidenza_predefinita, True
         voce.motivi_revisione = ["scelto dall'utente tra fonti in conflitto"]
+        self._ricalcola_derivati()
         self._segnala_incoerenze()
         self._registro.salva(self.caso)
 
@@ -532,6 +554,7 @@ class Guida:
         voce.stato, voce.fonte, voce.confermato = Stato.FATTO.value, Fonte.UTENTE.value, True
         voce.confidenza, voce.richiede_revisione = "", True  # nessuna fonte nei documenti: la sicurezza dell'agente non vale
         voce.motivi_revisione = ["valore scritto dall'utente, senza fonte nei documenti"]
+        self._ricalcola_derivati()
         self._segnala_incoerenze()
         self._registro.salva(self.caso)
 
@@ -543,6 +566,7 @@ class Guida:
         voce.stato, voce.fonte, voce.confermato = Stato.NON_TROVATO.value, Fonte.MANCANTE.value, True
         voce.confidenza, voce.richiede_revisione = "", True
         voce.motivi_revisione = ["non trovato: da compilare a mano"]
+        self._ricalcola_derivati()
         self._segnala_incoerenze()
         self._registro.salva(self.caso)
 
@@ -609,6 +633,27 @@ class Guida:
             if v.campo == campo:
                 return v
         raise ErroreGuida("Campo sconosciuto.")
+
+
+def _con_campi_nuovi(voci: list[VoceCampo], fase: str) -> list[VoceCampo]:
+    """Caso salvato prima di un campo nuovo (in revisione): il campo compare "non analizzato", da rianalizzare.
+
+    Nell'ordine delle definizioni; le voci già presenti non cambiano. Nessuna aggiunta a una bozza chiusa.
+    """
+    if fase != Fase.REVISIONE.value or not voci:
+        return voci
+    presenti = {v.campo for v in voci}
+    mancanti = [d for d in DEFINIZIONI_TUTTE if d.campo.value not in presenti]
+    if not mancanti:
+        return voci
+    nuove = {
+        d.campo.value: _voce(risultato_non_nei_contratti(d.campo)) if d.non_nei_contratti
+        else _non_analizzato(d.campo.value, motivo="campo aggiunto dopo la creazione del caso: usa Rianalizza")
+        for d in mancanti
+    }
+    per_nome = {v.campo: v for v in voci} | nuove
+    ordine = [d.campo.value for d in DEFINIZIONI_TUTTE]
+    return [per_nome[c] for c in ordine if c in per_nome] + [v for v in voci if v.campo not in ordine]
 
 
 def _fallito(r: RisultatoCampo) -> bool:

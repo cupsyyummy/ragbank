@@ -94,6 +94,8 @@ class ConfigFEI:
     gleif_fonte: str = "GLEIF (api.gleif.org)"
     gleif_timeout_s: float = 15.0
     gleif_max_risultati: int = 20
+    gleif_registro_non_indicato: str = "registro non indicato"
+    gleif_ricerca_fallita_motivo: str = "ricerca su GLEIF non riuscita: da compilare a mano o riprovare"
     segnalazione_lei_ambiguo: str = "lei_ambiguo"
     segnalazione_ricerca_non_riuscita: str = "ricerca_lei_non_riuscita"
     gleif_max_byte_risposta: int = 2 * 1024 * 1024

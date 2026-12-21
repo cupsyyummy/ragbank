@@ -24,7 +24,7 @@ Tre campi vengono da fonti non contrattuali, tutti senza chiamare Gemini: organo
 
 ## LEI da GLEIF e rinnovo calcolato (21/12)
 
-- `gleif.RicercaGleif` (urllib, nessuna dipendenza) compila solo `fornitore_lei`, se la denominazione normalizzata corrisponde a una sola società; ambiguo o errore = segnalazione, il caso non si rompe (`_applica_lei` cattura ogni eccezione).
+- `gleif.RicercaGleif` (urllib, nessuna dipendenza) compila `fornitore_lei` e, se GLEIF lo riporta, `fornitore_registrazione` (registro nella fonte; mai l'autorità di vigilanza), se la denominazione normalizzata corrisponde a una sola società; ambiguo o errore = segnalazione, il caso non si rompe (`_applica_lei` cattura ogni eccezione).
 - `rinnovo.calcola_rinnovo` calcola `data_prossimo_rinnovo` da `data_scadenza`, `rinnovo_automatico`, `durata_rinnovo`; fonte `Fonte.CALCOLATO`, sempre inferenza da rivedere.
 
 > ⚠️ I due campi di supporto portano `contract_date_notice` a 12 campi estratti: restano in una sola chiamata solo grazie a `campi_per_chiamata_famiglia`. Senza, le chiamate per caso salgono da 12 a 13 (quota gratuita di Gemini).

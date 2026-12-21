@@ -62,9 +62,14 @@ def test_scadenza_uguale_a_oggi_si_rinnova_oggi() -> None:
 
 # ---- GLEIF: adattatore con risposte finte
 
-def _risposta(*societa: tuple[str, str, str]) -> bytes:
-    return json.dumps({"data": [{"attributes": {"lei": lei, "entity": {"legalName": {"name": nome}, "legalAddress": {"country": paese}}}}
-                                for lei, nome, paese in societa]}).encode()
+def _risposta(*societa: tuple[str, str, str], registrazione: tuple[str, str] | None = None) -> bytes:
+    def entita(nome: str, paese: str) -> dict[str, object]:
+        base: dict[str, object] = {"legalName": {"name": nome}, "legalAddress": {"country": paese}}
+        if registrazione:
+            base |= {"registeredAs": registrazione[0], "registeredAt": {"id": registrazione[1]}}
+        return base
+
+    return json.dumps({"data": [{"attributes": {"lei": lei, "entity": entita(nome, paese)} } for lei, nome, paese in societa]}).encode()
 
 
 def _gleif(corpo: bytes | Exception) -> tuple[RicercaGleif, list[str]]:
@@ -86,6 +91,13 @@ def test_gleif_una_sola_societa_da_il_lei() -> None:
     assert len(richieste) == 1 and richieste[0].startswith(CONFIG_FEI.gleif_url) and "Fornitore+Esempio" in richieste[0]
     ricerca.cerca("fornitore esempio srl")  # stessa denominazione normalizzata: nessuna seconda richiesta
     assert len(richieste) == 1
+
+
+def test_gleif_numero_di_registrazione_con_registro() -> None:
+    ricerca, _ = _gleif(_risposta((LEI_FINTO, "Fornitore Esempio S.r.l.", "IT"), registrazione=("RM-0000000", "RA000407")))
+    valori = ricerca.cerca("Fornitore Esempio S.r.l.").valori
+    assert valori["fornitore_registrazione"] == "RM-0000000" and ricerca.cerca("Fornitore Esempio S.r.l.").registro == "RA000407"
+    assert "fornitore_autorita" not in valori  # il registro non è l'autorità di vigilanza
 
 
 def test_gleif_piu_societe_con_lo_stesso_nome_e_ambiguo() -> None:
@@ -262,3 +274,79 @@ def test_rinnovo_torna_non_trovato_se_i_dati_cambiano_e_word_mostra_calcolato(tm
     documento = docx.Document(str(guida.esporta_word("p.docx")))
     tutto = "\n".join([p.text for p in documento.paragraphs] + [c.text for t in documento.tables for r in t.rows for c in r.cells])
     assert "Calcolati dal codice" in tutto and "Confermato dall'utente (valore calcolato)" in tutto
+
+
+def test_registrazione_da_gleif_in_guida_e_autorita_a_mano(tmp_path: Path, contratti: dict[int, list[Path]]) -> None:
+    valori = {"fornitore_lei": LEI_FINTO, "fornitore_registrazione": "RM-0000000"}
+    guida = analizzato(tmp_path, contratti, RicercaFinta(EsitoRicerca("GLEIF (finto)", valori, ("x",), "RA000407")))
+    v = voce(guida, "fornitore_registrazione")
+    assert v.valore == "RM-0000000" and v.stato == Stato.INFERENZA.value and "RA000407" in v.fonte_dettaglio and v.richiede_revisione
+    assert voce(guida, "fornitore_autorita").stato == Stato.NON_TROVATO.value
+    guida.correggi("fornitore_registrazione", "RM-1", "Camera di commercio")  # deciso dall'analista: non si tocca più
+    guida.carica_elenco_gruppo(b"Altra Societa S.p.A.\n")
+    assert voce(guida, "fornitore_registrazione").valore == "RM-1" and voce(guida, "fornitore_lei").valore == LEI_FINTO
+
+
+def test_rinnovo_si_aggiorna_subito_quando_l_analista_decide_un_campo_di_supporto(tmp_path: Path, contratti: dict[int, list[Path]]) -> None:
+    guida = analizzato(tmp_path, contratti)
+    assert voce(guida, "data_prossimo_rinnovo").valore == "2032-01-31"
+    guida.correggi("data_scadenza", "2033-05-15")  # futura: il rinnovo è la scadenza
+    assert voce(guida, "data_prossimo_rinnovo").valore == "2033-05-15"
+    guida.correggi("rinnovo_automatico", "no")
+    assert voce(guida, "data_prossimo_rinnovo").valore is None
+
+
+def test_caso_vecchio_senza_campi_di_supporto_si_carica_e_si_puo_rianalizzare(tmp_path: Path, contratti: dict[int, list[Path]]) -> None:
+    guida = analizzato(tmp_path, contratti)
+    percorso = guida.cartella_caso() / "caso.json"
+    dati = json.loads(percorso.read_text(encoding="utf-8"))
+    dati["voci"] = [v for v in dati["voci"] if v["campo"] not in ("rinnovo_automatico", "durata_rinnovo")]
+    percorso.write_text(json.dumps(dati), encoding="utf-8")
+    registro = RegistroCasi(tmp_path / "casi")
+    ricaricato = Guida(registro, registro.carica(guida.caso.case_id), oggi=lambda: OGGI)
+    nuovi = {v.campo: v for v in ricaricato.caso.voci if v.campo in ("rinnovo_automatico", "durata_rinnovo")}
+    assert set(nuovi) == {"rinnovo_automatico", "durata_rinnovo"} and all("non_analizzato" in v.segnalazioni for v in nuovi.values())
+    ricaricato.rianalizza(EmbedderFinto(), LlmConFornitore(), config_ricerca=CONFIG_PROVA, famiglie=["contract_date_notice"])
+    assert voce(ricaricato, "rinnovo_automatico").valore == "sì" and voce(ricaricato, "data_prossimo_rinnovo").valore == "2032-01-31"
+
+
+def test_gleif_registrazione_con_barra_verticale_o_troppo_lunga() -> None:
+    ricerca, _ = _gleif(_risposta((LEI_FINTO, "Fornitore Esempio S.r.l.", "IT"), registrazione=("RM|123", "RA|1")))
+    assert ricerca.cerca("Fornitore Esempio S.r.l.").valori["fornitore_registrazione"] == "RM|123"  # il LEI non si perde
+    lunga, _ = _gleif(_risposta((LEI_FINTO, "Fornitore Esempio S.r.l.", "IT"), registrazione=("9" * 500, "RA1")))
+    esito = lunga.cerca("Fornitore Esempio S.r.l.")
+    assert esito.valori == {"fornitore_lei": LEI_FINTO}  # senza registrazione, ma con il LEI
+    senza, _ = _gleif(_risposta((LEI_FINTO, "Fornitore Esempio S.r.l.", "IT")))
+    assert "fornitore_registrazione" not in senza.cerca("Fornitore Esempio S.r.l.").valori
+
+
+def test_lei_deciso_diverso_dalla_ricerca_non_porta_la_registrazione(tmp_path: Path, contratti: dict[int, list[Path]]) -> None:
+    ricerca = RicercaFinta(EsitoRicerca("GLEIF (finto)", {"fornitore_lei": LEI_FINTO, "fornitore_registrazione": "RM-0"}, ("x",)))
+    guida = analizzato(tmp_path, contratti, ricerca)
+    guida.correggi("fornitore_lei", "ZZZZ1234EFGH5678IJ90", "Bloomberg")
+    guida.rianalizza(EmbedderFinto(), LlmConFornitore(), config_ricerca=CONFIG_PROVA, famiglie=["corporate_parties"])
+    assert voce(guida, "fornitore_registrazione").valore is None
+
+
+def test_ricerca_fallita_segnala_lei_e_registrazione(tmp_path: Path, contratti: dict[int, list[Path]]) -> None:
+    guida = analizzato(tmp_path, contratti, RicercaFinta(ErroreRicerca("rete")))
+    for campo in ("fornitore_lei", "fornitore_registrazione"):
+        assert CONFIG_FEI.segnalazione_ricerca_non_riuscita in voce(guida, campo).segnalazioni
+
+
+def test_rinnovo_ricalcolato_anche_dopo_conferma_e_lascia_non_trovato(tmp_path: Path, contratti: dict[int, list[Path]]) -> None:
+    guida = analizzato(tmp_path, contratti)
+    guida.lascia_non_trovato("rinnovo_automatico")
+    assert voce(guida, "data_prossimo_rinnovo").valore is None
+    guida2 = analizzato(tmp_path / "b", contratti)
+    guida2.conferma("data_scadenza")
+    assert voce(guida2, "data_prossimo_rinnovo").valore == "2032-01-31"
+
+
+def test_bozza_chiusa_non_riceve_campi_nuovi(tmp_path: Path, contratti: dict[int, list[Path]]) -> None:
+    from fei_agent.guida import _con_campi_nuovi
+
+    guida = analizzato(tmp_path, contratti)
+    ridotte = [v for v in guida.caso.voci if v.campo != "durata_rinnovo"]
+    assert len(_con_campi_nuovi(ridotte, "bozza")) == len(ridotte)
+    assert len(_con_campi_nuovi(ridotte, "revisione")) == len(ridotte) + 1

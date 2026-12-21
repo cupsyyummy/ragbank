@@ -60,6 +60,7 @@ class RicercaGleif:
             dati = json.loads(self._scarica(f"{self._cfg.gleif_url}?{parametri}"))
             record = dati["data"]
             corrispondenti: dict[str, str] = {}  # LEI -> descrizione, senza doppioni
+            registrazioni: dict[str, tuple[str, str]] = {}  # LEI -> numero di registrazione (registeredAs), se GLEIF lo riporta
             for r in record:
                 attributi: dict[str, Any] = r["attributes"]
                 nome = attributi["entity"]["legalName"]["name"]
@@ -67,9 +68,17 @@ class RicercaGleif:
                 if RE_LEI.fullmatch(lei) and normalizza_azienda(nome, self._cfg) == chiave:  # LEI di formato errato: scartato
                     paese = (attributi["entity"].get("legalAddress") or {}).get("country") or "?"
                     corrispondenti[lei] = f"{lei} - {nome} ({paese})"
+                    registrazione = " ".join(str(attributi["entity"].get("registeredAs") or "").split())
+                    if registrazione and len(registrazione) <= self._cfg.valore_max_caratteri:  # valore esterno: stessi limiti dell'analista
+                        registro = " ".join(str((attributi["entity"].get("registeredAt") or {}).get("id") or "").split())
+                        registrazioni[lei] = (registrazione, registro[: self._cfg.fonte_max_caratteri] or self._cfg.gleif_registro_non_indicato)
         except (ValueError, KeyError, TypeError):
             raise ErroreRicerca("Risposta di GLEIF non leggibile.") from None
         if len(corrispondenti) == 1:
             lei = next(iter(corrispondenti))
-            return EsitoRicerca(self._cfg.gleif_fonte, {"fornitore_lei": lei}, (corrispondenti[lei],))
+            valori = {"fornitore_lei": lei}
+            if lei in registrazioni:  # il numero dell'impresa; l'autorità di vigilanza NON è il registro: resta a mano
+                valori["fornitore_registrazione"] = registrazioni[lei][0]
+            registro = registrazioni[lei][1] if lei in registrazioni else ""
+            return EsitoRicerca(self._cfg.gleif_fonte, valori, (corrispondenti[lei],), registro)
         return EsitoRicerca(self._cfg.gleif_fonte, {}, tuple(corrispondenti[k] for k in sorted(corrispondenti)))
