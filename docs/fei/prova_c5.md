@@ -17,3 +17,15 @@ Serve a confermare che i token non salgono e che nessun campo peggiora. Due gior
 - Per ogni campo: stesso stato (fatto/inferenza/conflitto/non trovato), stesso valore (o equivalente) e stessa fonte. Un campo che passa da "fatto" a "non trovato" o con valore diverso è un peggioramento: segnalalo, con il nome del campo.
 - Errori: stessi codici o meno (503/429 dipendono dal servizio, non dal codice).
 Il thread C resta in attesa del merge finché questo confronto non è fatto.
+
+## Risultato (Stefano, 21-22/12/2026)
+Caso sintetico di 6 documenti, `gemini-3.5-flash-lite`, 3 chiamate in parallelo, una prova per codice (FEI-0004 = codice di B, FEI-0005 = codice di C).
+
+| | Codice B | Codice C | Variazione |
+|---|---|---|---|
+| Token in ingresso | 30407 | 27836 | -8,5% |
+| Token in uscita | 7666 | 6203 | -19,1% |
+| Campi "fatto" / "non trovato" / non nei contratti | 57 / 4 / 23 | 57 / 4 / 23 | uguali |
+
+Confronto campo per campo (84 campi): stesso stato e fonte per tutti. Differenze: `DATA_LOCATIONS` (nel caso B l'analista aveva confermato un valore a mano; nel caso C il valore dell'agente è "Francia (primario); Francia (backup e ripristino)", equivalente); tre campi (`SENSITIVE_DATA_TRANSFER`, `indirizzo`, `preavviso_uscita_istituzione_giorni`) con sicurezza "alta" invece di "media" e senza segnalazioni; le segnalazioni `campo_ritentato`, `citazioni_non_verificate_scartate` e `no_senza_affermazione_esplicita` del caso B non compaiono nel caso C. Limiti: una sola prova per codice, e Gemini non è deterministico anche a temperatura 0, quindi sicurezza e segnalazioni possono variare da sola.
+Esito C5: token <= baseline, nessun campo peggiorato.
