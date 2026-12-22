@@ -161,12 +161,16 @@ def test_trasferimento_dati_mai_dedotto_ne_si_ne_no() -> None:
     assert esplicito.stato is Stato.FATTO
 
 
-def test_valutazione_ict_richiede_citazione_pertinente() -> None:
-    """Prova del 16/12: "fatto, alta" con una citazione che non parla di ICT non vale."""
+def test_valutazione_ict_citazione_fuori_tema_resta_segnalata() -> None:
+    """Decisione del 17/12: la citazione che non parla di ICT NON scarta il valore: resta, "da rivedere", mai sicurezza alta."""
     from fei_agent.schemi import CampoValutazione
 
-    lontana = rivedi(RispostaCampoLLM(stato=Stato.FATTO, valore="sì", citazioni=[cit("erogato come SaaS")]), CampoValutazione.ICT)
-    assert lontana.stato is Stato.NON_TROVATO and "citazione_non_pertinente" in lontana.segnalazioni
+    lontana = rivedi(RispostaCampoLLM(stato=Stato.FATTO, valore="sì", citazioni=[cit("erogato come SaaS")], confidenza="alta"),
+                     CampoValutazione.ICT)
+    assert lontana.stato is Stato.FATTO and lontana.valore == "sì" and lontana.citazioni
+    assert "citazione_non_pertinente" in lontana.segnalazioni
+    assert lontana.richiede_revisione and lontana.confidenza != "alta"
+    assert any("citazione_non_pertinente" in m for m in lontana.motivi_revisione)
 
 
 def test_estratto_breve_scartato_con_soglia_in_config() -> None:
@@ -211,7 +215,7 @@ def test_errore_del_servizio_una_sola_chiamata_e_segnalato() -> None:
     assert llm.chiamate == 1 and agente.segnalazioni == ("errore_llm_RuntimeError",)
 
 
-def test_alternative_senza_citazione_pertinente_scartate_per_ict() -> None:
+def test_alternative_fuori_tema_per_ict_restano_segnalate() -> None:
     from fei_agent.schemi import AlternativaLLM, CampoValutazione
 
     risposta = RispostaCampoLLM(stato=Stato.CONFLITTO, alternative=[
@@ -219,4 +223,6 @@ def test_alternative_senza_citazione_pertinente_scartate_per_ict() -> None:
         AlternativaLLM(valore="no", citazioni=[cit("erogato come SaaS")]),
     ])
     r = rivedi_campo(CampoValutazione.ICT, risposta, chunk(), etichetta)
-    assert not r.alternative  # nessuna alternativa regge senza una citazione che parli di ICT
+    assert r.stato is Stato.CONFLITTO and len(r.alternative) == 2  # le alternative restano: decide l'analista
+    assert "citazione_non_pertinente" in r.segnalazioni and r.confidenza == "bassa"
+    assert any("citazione_non_pertinente" in m for m in r.motivi_revisione)

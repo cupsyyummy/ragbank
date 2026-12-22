@@ -17,15 +17,19 @@ from pathlib import Path
 from typing import Any
 
 from core.embedding import Embedder
+from fei_agent.anagrafica import ErroreAnagrafica, leggi_elenco_gruppo, relazione_gruppo, valida_valore_anagrafica
 from fei_agent.campi import DEFINIZIONI_TUTTE, Confronto, DefinizioneCampo, definizione_per_nome
+from fei_agent.coerenza import controlla_coerenza, valori_decisi
 from fei_agent.config import CONFIG_FEI, ConfigFEI
 from fei_agent.llm import ModelloLinguistico
 from fei_agent.orchestratore import RichiestaCaso, analizza_caso
 from fei_agent.revisore import risultato_non_nei_contratti
-from fei_agent.schemi import NON_TROVATO, EsitoCaso, RisultatoCampo, Stato
+from fei_agent.schemi import NON_TROVATO, CampoParti, EsitoCaso, RisultatoCampo, Stato
 
 _NESSUNA = type("NessunaDefinizione", (), {"non_nei_contratti": False})()
 STATO_DOCUMENTO = "BOZZA"  # mai approvato: nemmeno un file modificato a mano lo cambia
+
+NOME_ELENCO_GRUPPO = "elenco_gruppo.csv"  # nella cartella del caso
 
 RE_NOME_CASO = re.compile(r"FEI-(\d{4})", re.ASCII)
 
@@ -47,6 +51,7 @@ class Fonte(StrEnum):
 
     ESTRATTO = "estratto"  # trovato nei documenti
     UTENTE = "utente"  # scritto o scelto dall'utente
+    ANAGRAFICA = "anagrafica"  # non dai contratti: elenco del gruppo o valore predefinito (vedi `fonte_dettaglio`)
     MANCANTE = "mancante"  # l'utente lo lascia "non trovato": lo compila a mano fuori da qui
 
 
@@ -61,6 +66,7 @@ class VoceCampo:
     alternative: list[dict[str, Any]] = field(default_factory=list)
     segnalazioni: list[str] = field(default_factory=list)
     fonte: str = Fonte.ESTRATTO.value
+    fonte_dettaglio: str = ""  # da dove viene il valore se non sta nei documenti (elenco, valore predefinito, fonte indicata)
     confermato: bool = False
     confidenza: str = ""  # alta/media/bassa secondo l'agente
     richiede_revisione: bool = True
@@ -222,6 +228,8 @@ class Guida:
         ]
         self.caso.token = {"ingresso": esito.costi.token_ingresso, "uscita": esito.costi.token_uscita}
         self.caso.fase = Fase.REVISIONE.value
+        self._applica_anagrafica()
+        self._segnala_incoerenze()
         self._registro.salva(self.caso)
         self.esporta_word("bozza_agente.docx")  # il risultato dell'agente, prima delle tue decisioni
         return esito
@@ -247,8 +255,94 @@ class Guida:
             "ingresso": self.caso.token.get("ingresso", 0) + esito.costi.token_ingresso,
             "uscita": self.caso.token.get("uscita", 0) + esito.costi.token_uscita,
         }
+        self._applica_anagrafica()
+        self._segnala_incoerenze()
         self._registro.salva(self.caso)
         return esito
+
+    # ---- anagrafica (valori che non vengono dai contratti, senza modello)
+
+    def carica_elenco_gruppo(self, contenuto: bytes) -> int:
+        """Salva l'elenco delle società del gruppo nella cartella DEL CASO e ricalcola la relazione di gruppo.
+
+        Restituisce il numero di società. L'elenco vale solo per questo caso (nessuno stato condiviso).
+        """
+        if self.caso.fase == Fase.BOZZA.value:
+            raise ErroreGuida("La bozza è chiusa: l'elenco del gruppo non si cambia più.")
+        try:
+            nomi = leggi_elenco_gruppo(contenuto, self._cfg)
+        except ErroreAnagrafica as errore:
+            raise ErroreGuida(str(errore)) from None
+        cartella = self.cartella_caso()
+        cartella.mkdir(parents=True, exist_ok=True)
+        (cartella / NOME_ELENCO_GRUPPO).write_text("\n".join(nomi) + "\n", encoding="utf-8")
+        self._applica_anagrafica()
+        self._registro.salva(self.caso)
+        return len(nomi)
+
+    def _elenco_gruppo(self) -> list[str] | None:
+        percorso = self.cartella_caso() / NOME_ELENCO_GRUPPO
+        if not percorso.is_file():
+            return None
+        return [riga for riga in percorso.read_text(encoding="utf-8").splitlines() if riga.strip()]
+
+    def _applica_anagrafica(self) -> None:
+        """Compila organo decisionale e relazione di gruppo per i campi NON ancora decisi. Zero chiamate al modello."""
+        if not self.caso.voci:
+            return
+        per_nome = {v.campo: v for v in self.caso.voci}
+        organo = per_nome.get(CampoParti.ORGANO_DECISIONALE.value)
+        if organo is not None and not organo.confermato:
+            self._riempi(organo, self._cfg.organo_decisionale_predefinito, Stato.FATTO, "media",
+                         f"Valore predefinito di configurazione ({self._cfg.organo_decisionale_predefinito})",
+                         "valore predefinito di configurazione: controllare che sia l'organo che ha deciso")
+        gruppo = per_nome.get(CampoParti.RELAZIONE_GRUPPO.value)
+        if gruppo is None or gruppo.confermato:
+            return
+        fornitore = per_nome.get(CampoParti.FORNITORE_DENOMINAZIONE.value)
+        elenco = self._elenco_gruppo()
+        nome = fornitore.valore if fornitore is not None and fornitore.stato in (Stato.FATTO.value, Stato.INFERENZA.value) else None
+        if elenco is None or not nome:
+            if gruppo.fonte == Fonte.ANAGRAFICA.value:  # il calcolo precedente non regge più: torna da compilare a mano
+                per_nome_nuova = _voce(risultato_non_nei_contratti(CampoParti.RELAZIONE_GRUPPO))
+                self.caso.voci = [per_nome_nuova if v.campo == gruppo.campo else v for v in self.caso.voci]
+            return
+        esito = relazione_gruppo(nome, elenco, self._cfg)
+        if esito.riga is not None:
+            self._riempi(gruppo, esito.etichetta, Stato.FATTO, "alta",
+                         f"Elenco società del gruppo ({NOME_ELENCO_GRUPPO}, riga {esito.riga} dell'elenco senza intestazione né righe vuote)",
+                         "calcolato con l'elenco del gruppo: controllare")
+        else:
+            self._riempi(gruppo, esito.etichetta, Stato.INFERENZA, "media",
+                         f"Elenco società del gruppo ({NOME_ELENCO_GRUPPO}): il fornitore non compare tra le {len(elenco)} società",
+                         "dedotto dall'assenza del fornitore nell'elenco: controllare che l'elenco sia completo")
+
+    def _segnala_incoerenze(self) -> None:
+        """Confronta i campi decisi tra famiglie e segnala le incoerenze (solo segnalazioni, valori mai toccati).
+
+        Si rifà da zero a ogni chiamata: le segnalazioni di un confronto ormai superato spariscono.
+        """
+        prefisso = self._cfg.prefisso_incoerenza
+        for v in self.caso.voci:
+            v.segnalazioni = [s for s in v.segnalazioni if not s.startswith(prefisso)]
+            rimasti = [m for m in v.motivi_revisione if not m.startswith("incoerenza tra campi:")]
+            if rimasti != v.motivi_revisione and not rimasti:  # la revisione era dovuta solo all'incoerenza ormai superata
+                v.richiede_revisione = False
+            v.motivi_revisione = rimasti
+        decisi = valori_decisi([(v.campo, v.stato, v.valore) for v in self.caso.voci])
+        per_nome = {v.campo: v for v in self.caso.voci}
+        for incoerenza in controlla_coerenza(decisi, self._cfg):
+            for campo in incoerenza.campi:
+                voce = per_nome[campo]
+                voce.segnalazioni.append(incoerenza.segnalazione(self._cfg))
+                voce.motivi_revisione.append(incoerenza.motivo())
+                voce.richiede_revisione = True
+
+    def _riempi(self, voce: VoceCampo, valore: str, stato: Stato, confidenza: str, dettaglio: str, motivo: str) -> None:
+        voce.valore, voce.stato, voce.citazioni, voce.alternative = valore, stato.value, [], []
+        voce.fonte, voce.fonte_dettaglio = Fonte.ANAGRAFICA.value, dettaglio
+        voce.segnalazioni = [s for s in voce.segnalazioni if s != "non_presente_nei_contratti"]
+        voce.confidenza, voce.richiede_revisione, voce.motivi_revisione = confidenza, True, [motivo]
 
     def _scelte(self, definizioni: Sequence[DefinizioneCampo], famiglie: Sequence[str] | None) -> list[DefinizioneCampo]:
         if famiglie is None:
@@ -293,6 +387,7 @@ class Guida:
             "da_decidere": len(voci) - len(decisi),
             "dai_documenti": sum(1 for v in decisi if v.fonte == Fonte.ESTRATTO.value),
             "scritti_dall_analista": sum(1 for v in decisi if v.fonte == Fonte.UTENTE.value),
+            "da_anagrafica": sum(1 for v in decisi if v.fonte == Fonte.ANAGRAFICA.value),
             "da_compilare_a_mano": sum(1 for v in decisi if v.fonte == Fonte.MANCANTE.value),
             "dedotti": sum(1 for v in decisi if v.stato == Stato.INFERENZA.value),
             "con_segnalazioni": sum(1 for v in voci if v.segnalazioni),
@@ -323,15 +418,26 @@ class Guida:
             raise ErroreGuida("Alternativa non valida.")
         scelta = voce.alternative[numero - 1]
         voce.valore, voce.citazioni, voce.alternative = scelta["valore"], list(scelta["citazioni"]), []
+        voce.fonte_dettaglio = ""
         voce.stato, voce.fonte, voce.confermato = Stato.FATTO.value, Fonte.UTENTE.value, True
         voce.segnalazioni.append("conflitto_risolto_dall_utente")
         voce.confidenza, voce.richiede_revisione = self._cfg.confidenza_predefinita, True
         voce.motivi_revisione = ["scelto dall'utente tra fonti in conflitto"]
+        self._segnala_incoerenze()
         self._registro.salva(self.caso)
 
-    def correggi(self, campo: str, valore: str) -> None:
-        """L'utente scrive il valore. SENSITIVE_DATA_TRANSFER accetta solo sì o no."""
+    def correggi(self, campo: str, valore: str, fonte: str = "") -> None:
+        """L'utente scrive il valore. SENSITIVE_DATA_TRANSFER accetta solo sì o no.
+
+        `fonte` è il nome della fonte del valore (es. la banca dati consultata): obbligatoria per i campi
+        cercati online (LEI, registrazione, autorità), facoltativa per gli altri.
+        """
         voce = self._voce(campo)
+        dichiarata = " ".join(fonte.split())
+        if len(dichiarata) > self._cfg.fonte_max_caratteri:
+            raise ErroreGuida("Il nome della fonte è troppo lungo.")
+        if campo in self._cfg.campi_con_fonte_obbligatoria and not dichiarata:
+            raise ErroreGuida("Per questo campo indica la fonte da cui hai preso il valore (es. la banca dati consultata).")
         pulito = " ".join(unicodedata.normalize("NFC", valore).split())
         if not pulito or pulito.casefold() in (*self._cfg.valori_assenza_vietati, NON_TROVATO):
             raise ErroreGuida("Valore vuoto o di assenza: per lasciarlo da compilare a mano usa 'lascia non trovato'.")
@@ -340,19 +446,27 @@ class Guida:
             if pulito.casefold() not in self._cfg.risposte_si_no:
                 raise ErroreGuida("Per questo campo la risposta è sì oppure no.")
             pulito = "no" if pulito.casefold() == "no" else "sì"
+        try:
+            pulito = valida_valore_anagrafica(campo, pulito, self._cfg)
+        except ErroreAnagrafica as errore:
+            raise ErroreGuida(str(errore)) from None
         voce.valore, voce.citazioni, voce.alternative = pulito, [], []
+        voce.fonte_dettaglio = dichiarata
         voce.stato, voce.fonte, voce.confermato = Stato.FATTO.value, Fonte.UTENTE.value, True
         voce.confidenza, voce.richiede_revisione = "", True  # nessuna fonte nei documenti: la sicurezza dell'agente non vale
         voce.motivi_revisione = ["valore scritto dall'utente, senza fonte nei documenti"]
+        self._segnala_incoerenze()
         self._registro.salva(self.caso)
 
     def lascia_non_trovato(self, campo: str) -> None:
         """L'utente rinuncia al valore: resta "non trovato", da compilare a mano."""
         voce = self._voce(campo)
         voce.valore, voce.citazioni, voce.alternative = None, [], []
+        voce.fonte_dettaglio = ""
         voce.stato, voce.fonte, voce.confermato = Stato.NON_TROVATO.value, Fonte.MANCANTE.value, True
         voce.confidenza, voce.richiede_revisione = "", True
         voce.motivi_revisione = ["non trovato: da compilare a mano"]
+        self._segnala_incoerenze()
         self._registro.salva(self.caso)
 
     def cartella_caso(self) -> Path:
@@ -397,7 +511,10 @@ class Guida:
         righe.append("")
         for v in self.caso.voci:
             valore = v.valore if v.valore else NON_TROVATO
-            origine = {"estratto": "dai documenti", "utente": "scelto o scritto dall'utente", "mancante": "da compilare a mano"}[v.fonte]
+            origine = {"estratto": "dai documenti", "utente": "scelto o scritto dall'utente", "mancante": "da compilare a mano",
+                       "anagrafica": "da anagrafica: " + v.fonte_dettaglio}[v.fonte]
+            if v.fonte == Fonte.UTENTE.value and v.fonte_dettaglio:
+                origine += f" (fonte indicata: {v.fonte_dettaglio})"
             righe.append(f"- **{v.campo}**: {valore} ({v.stato}, {origine})")
             righe.extend(f"  - {c['documento']}, {c['posizione']}: \"{c['estratto']}\"" for c in v.citazioni)
             righe.extend(f"  - segnalazione: {s}" for s in v.segnalazioni)

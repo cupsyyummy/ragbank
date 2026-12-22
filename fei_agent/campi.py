@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 
 from core.famiglie import CatalogoFamiglie, Famiglia, crea_catalogo
+from fei_agent.config import MESI, MESI_INGLESI
 from fei_agent.schemi import (
     Campo, CampoClausola, CampoCloud, CampoContatti, CampoContratto, CampoCriticita, CampoInterno, CampoParti,
     CampoValutazione,
@@ -505,8 +506,7 @@ DEFINIZIONI_VALUTAZIONI: tuple[DefinizioneCampo, ...] = (
        "Evidenza che il servizio sia un servizio ICT (tecnologie dell'informazione e della comunicazione).",
        _SINO_BREVE, "Se nei documenti non c'è evidenza che il servizio sia ICT, è non_trovato." + _SOLO_EVIDENZE,
        ("servizio ICT tecnologie dell'informazione e della comunicazione servizi informatici applicativi infrastruttura digitale",),
-       Confronto.SINO, _TIPI_VALUTAZIONI,
-       termini_pertinenti=(r"\bICT\b", r"informatic", r"informazione e della comunicazione", r"information and communication")),
+       Confronto.SINO, _TIPI_VALUTAZIONI),
     _d(CampoValutazione.CLOUD, "valutazioni",
        "Evidenza che il servizio sia un servizio cloud.",
        _SINO_BREVE, "Se nei documenti non c'è evidenza che il servizio sia erogato in cloud, è non_trovato." + _SOLO_EVIDENZE,
@@ -529,6 +529,106 @@ DEFINIZIONI_VALUTAZIONI: tuple[DefinizioneCampo, ...] = (
 DEFINIZIONI_VALUTAZIONI = tuple(replace(d, chiamata_separata=True) for d in DEFINIZIONI_VALUTAZIONI)
 
 DEFINIZIONI_CONTATTI = tuple(replace(d, dato_personale=True) for d in DEFINIZIONI_CONTATTI)  # dati personali
+
+
+# ---------------------------------------------------------------- pertinenza delle citazioni
+# Per ogni campo, espressioni (regex, senza maiuscole) di cui almeno una deve comparire in una citazione: se nessuna
+# citazione parla dell'argomento, il valore RESTA ma è segnalato "citazione_non_pertinente" e "da rivedere", con
+# sicurezza al massimo "media" (decisione di Stefano, 17/12). Sono filtri larghi: scartano le citazioni fuori argomento,
+# non verificano il valore. Non coperti: nome_cognome e ruolo (un nome di persona non ha parole chiave), i campi
+# `non_nei_contratti` e quelli dell'anagrafica (non hanno citazioni: la loro fonte è già dichiarata).
+_RE_DATA_NUMERICA = (r"\d{4}-\d{2}-\d{2}", r"\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}")
+_MESI_DATA = (*MESI, *MESI_INGLESI, *(m[:3] for m in (*MESI, *MESI_INGLESI)))  # nomi interi e abbreviazioni (gen, jan...)
+_RE_DATA_A_PAROLE = (
+    *(rf"\d{{1,2}}\s?(?:st|nd|rd|th|[°ºo])?\s+(?:of\s+)?{mese}\b" for mese in _MESI_DATA),  # 15 marzo, 1st January, 31 dec
+    *(rf"\b{mese}\.?\s+\d{{1,2}}\b" for mese in _MESI_DATA),  # March 15, 2024
+)
+_RE_DATA = (*_RE_DATA_NUMERICA, *_RE_DATA_A_PAROLE)
+_RE_AZIENDA = (r"\bs\.?p\.?a\b", r"\bs\.?r\.?l\b", r"\bgmbh\b", r"\bltd\b", r"\bllc\b", r"\binc\b", r"\bplc\b", r"\bs\.?a\.?\b", r"società", r"company")
+_RE_SUBAPPALTO = (r"subappalt", r"subfornit", r"sub-?contract", r"sub-?outsourc", r"sub-?processor", r"sub-?responsabil", r"sub-?provider")
+_RE_CLOUD = (r"cloud", r"saas", r"paas", r"iaas", r"as a service", r"hosting")
+
+TERMINI_PERTINENTI: dict[Campo, tuple[str, ...]] = {
+    # cloud
+    CampoCloud.SERVICE_COUNTRIES: (r"servizi", r"service", r"erog", r"support", r"assistenza", r"esecuzion", r"perform", r"sede", r"location", r"località", r"paes", r"countr"),
+    CampoCloud.DATA_LOCATIONS: (r"\bdati\b", r"\bdata\b", r"data ?center", r"backup", r"recovery", r"region", r"conserv", r"storage", r"residen", r"trattat", r"ubicat", r"localizz"),
+    CampoCloud.CLOUD_SERVICE_MODELS: (*_RE_CLOUD, r"non cloud", r"not cloud", r"altro", r"other", r"on[- ]premise"),
+    CampoCloud.CLOUD_DEPLOYMENT_MODELS: (*_RE_CLOUD, r"private", r"privat", r"public", r"pubblic", r"hybrid", r"ibrid", r"community", r"vpc", r"dedicat", r"isolat", r"condivis"),
+    CampoCloud.SENSITIVE_DATA_TRANSFER: (r"\bdati\b", r"\bdata\b", r"information", r"informazion", r"credenzial", r"riservat", r"confidential", r"personal", r"locali", r"premises", r"on[- ]premise"),
+    # criticità e normativa
+    CampoCriticita.TIPO_NOTIFICA_BCE: (r"notific", r"nuovo accordo", r"new ", r"modific", r"material", r"eventi gravi", r"severe", r"rinnov", r"trasferiment", r"scope"),
+    CampoCriticita.FUNZIONE_CRITICA_IMPORTANTE: (r"critic", r"important", r"material", r"\bfei\b"),
+    CampoCriticita.DATA_VALUTAZIONE_CRITICITA: _RE_DATA,
+    CampoCriticita.MOTIVI_CRITICITA: (r"critic", r"important", r"motiv", r"reason", r"impatt", r"impact", r"dipend", r"interruzion"),
+    CampoCriticita.SERVIZIO_NON_CORE: (r"non[- ]?core", r"\bcore\b", r"supporto", r"support", r"2019/322"),
+    CampoCriticita.TIME_CRITICAL: (r"time[- ]?critical", r"critic", r"disponibilit", r"availability", r"tempo", r"interruzion", r"continuit"),
+    CampoCriticita.RISK_RATING: (r"rischio", r"risk", r"rating", r"\balto\b", r"\bmedio\b", r"\bbasso\b", r"\bhigh\b", r"\bmedium\b", r"\blow\b"),
+    CampoCriticita.SOSTITUIBILITA_EXIT: (r"sostitu", r"substitut", r"\bexit\b", r"uscita", r"reinternaliz", r"alternativ"),
+    CampoCriticita.OBBLIGHI_REGOLAMENTARI: (r"audit", r"ispezion", r"inspect", r"access", r"autorit", r"authorit", *_RE_SUBAPPALTO, r"regolament", r"regulat", r"vigilanza"),
+    # contatti (nome_cognome e ruolo: nessuna parola chiave utile)
+    CampoContatti.TELEFONO: (r"\+\d", r"\d{6,}", r"\btel", r"phone", r"cell", r"mobile"),
+    CampoContatti.EMAIL: (r"@", r"e-?mail", r"pec"),
+    CampoContatti.INDIRIZZO: (r"\bvia\b", r"viale", r"piazza", r"corso", r"largo", r"strada", r"street", r"road", r"avenue", r"\b\d{5}\b", r"sede", r"indirizzo", r"address"),
+    # parti
+    CampoParti.ISTITUZIONE_NOTIFICANTE: (r"banca", r"bank", r"committente", r"customer", r"cliente", r"client", r"istitu", r"parti", r"between", *_RE_AZIENDA),
+    CampoParti.ENTITA_FIRMATARIE: (r"firm", r"sottoscri", r"\bsign", r"rappresentante", r"in persona", r"parti", *_RE_AZIENDA),
+    CampoParti.ENTITA_COPERTE: (r"entit", r"società", r"gruppo", r"group", r"beneficiar", r"destinatar", r"receiving", r"vigilat", r"banca", r"bank", *_RE_AZIENDA),
+    CampoParti.FORNITORE_DENOMINAZIONE: (r"fornitore", r"provider", r"supplier", r"appaltatore", r"contractor", r"vendor", *_RE_AZIENDA),
+    CampoParti.FORNITORE_PAESE_SEDE: (r"sede", r"registered", r"headquarter", r"\boffice\b", r"legale", r"domicil", r"paese", r"country"),
+    CampoParti.CAPOGRUPPO_FORNITORE: (r"capogruppo", r"controllante", r"parent", r"gruppo", r"group", r"holding"),
+    CampoParti.CAPOGRUPPO_PAESE: (r"capogruppo", r"controllante", r"parent", r"gruppo", r"group", r"holding", r"sede", r"paese", r"country"),
+    CampoParti.SUBFORNITORI: (*_RE_SUBAPPALTO, r"terz"),
+    # date, preavvisi e descrizioni del contratto
+    CampoContratto.DATA_STIPULA: _RE_DATA,
+    CampoContratto.DATA_DECORRENZA: _RE_DATA,
+    CampoContratto.DATA_SCADENZA: _RE_DATA,
+    CampoContratto.PREAVVISO_USCITA_ISTITUZIONE_GIORNI: (r"preavvis", r"notice", r"reces", r"disdett", r"terminat", r"risol", r"giorni", r"days", r"mesi", r"months"),
+    CampoContratto.PREAVVISO_USCITA_FORNITORE_GIORNI: (r"preavvis", r"notice", r"reces", r"disdett", r"terminat", r"risol", r"giorni", r"days", r"mesi", r"months"),
+    CampoContratto.CATEGORIA_FUNZIONE: (r"servizi", r"service", r"funzion", r"function", r"attività", r"activit", r"oggetto", r"prestazion", r"fornitur"),
+    CampoContratto.DESCRIZIONE_FUNZIONE: (r"servizi", r"service", r"funzion", r"function", r"attività", r"activit", r"oggetto", r"prestazion", r"fornitur"),
+    CampoContratto.DESCRIZIONE_MODIFICHE_MATERIALI: (r"modific", r"variazion", r"addendum", r"amend", r"change", r"material"),
+    CampoContratto.DESCRIZIONE_EVENTI_GRAVI: (r"event", r"incident", r"grav", r"serious", r"severe", r"interruzion", r"impatt"),
+    CampoContratto.RIFERIMENTO_INTERNO: (r"\d", r"engagement", r"codice", r"\bid\b"),
+    # clausole
+    CampoClausola.LEGGE_APPLICABILE: (r"legge", r"\blaw", r"diritto", r"ordinamento", r"\bforo\b", r"giurisdizion", r"jurisdiction", r"regolat", r"governed"),
+    CampoClausola.COSTO_ANNUO_STIMATO_EUR: (r"corrispettiv", r"canone", r"importo", r"costo", r"\bfee", r"price", r"prezzo", r"\beur", r"€", r"euro", r"\d"),
+    CampoClausola.CLAUSOLE_RISCHI_SPECIFICI: (r"risch", r"risk", r"responsabilit", r"garanzi", r"penal", r"assicura", r"liabil", r"indennizz"),
+    CampoClausola.CONTRATTO_STANDARD_FORNITORE: (r"standard", r"condizioni generali", r"general terms", r"predispost", r"negozi", r"negotiat", r"modello", r"template"),
+    CampoClausola.SICUREZZA_REQUISITI: (r"sicurezza", r"security", r"penetration", r"incident", r"protezione dei dati", r"data protection", r"gdpr", r"privacy", r"\biso\b"),
+    CampoClausola.SUBAPPALTO_CONTRATTUALE: _RE_SUBAPPALTO,
+    CampoClausola.PARTI_MATERIALI_SUBAPPALTATE: _RE_SUBAPPALTO,
+    CampoClausola.DIRITTI_AUDIT_ACCESSO: (r"audit", r"ispezion", r"inspect", r"access", r"verific", r"autorit", r"authorit"),
+    CampoClausola.SLA_DEFINITI: (r"\bsla\b", r"service level", r"livell[io] di servizio", r"penal", r"disponibilit", r"availability", r"\bkpi\b"),
+    CampoClausola.OBBLIGHI_REPORTING: (r"report", r"comunicaz", r"segnalaz", r"notific", r"inform", r"incident", r"relazione"),
+    CampoClausola.DIRITTO_MONITORAGGIO: (r"monitor", r"verific", r"controll", r"review", r"audit", r"valutazion"),
+    CampoClausola.STRUMENTI_MONITORAGGIO: (r"report", r"\bkpi\b", r"\bkci\b", r"indicator", r"autocertific", r"self-?certif", r"review", r"verific", r"monitor", r"test"),
+    CampoClausola.SOSTITUIBILITA_ESITO: (r"sostitu", r"substitut", r"\beasy\b", r"difficult", r"impossib", r"facile"),
+    CampoClausola.FORNITORI_ALTERNATIVI: (r"alternativ", r"altri fornitori", r"other provider", r"sostitut", r"mercato", r"market"),
+    CampoClausola.CONTINUITA_OPERATIVA: (r"continuit", r"continuity", r"disaster", r"emergen", r"contingen", r"\bbcp\b", r"recovery", r"ripristino"),
+    CampoClausola.STRATEGIA_USCITA: (r"uscita", r"\bexit\b", r"cessazione", r"reinternaliz", r"terminat", r"transizion"),
+    CampoClausola.OBBLIGHI_TRANSIZIONE: (r"transizion", r"transition", r"cessazione", r"terminat", r"restituzione", r"migrazione", r"assistenza"),
+    CampoClausola.DIRITTI_RECESSO_ISTITUZIONE: (r"reces", r"risol", r"terminat", r"withdraw", r"violazion", r"breach"),
+    # valutazioni
+    CampoValutazione.OUTSOURCING: (r"esternalizz", r"outsourc", r"affidat", r"fornitore", r"provider", r"funzion", r"servizi"),
+    CampoValutazione.ICT: (r"\bict\b", r"informatic", r"informazione e della comunicazione", r"information and communication"),
+    CampoValutazione.CLOUD: (*_RE_CLOUD, r"regione"),
+    CampoValutazione.CRITICITA_IMPORTANZA: (r"critic", r"important", r"material", r"\bfei\b"),
+    CampoValutazione.APPLICABILITA_NORMATIVA: (r"\bdora\b", r"gdpr", r"regolament", r"regulation", r"normativ", r"diretti", r"\beba\b", r"orientament", r"guideline", r"legge", r"2022/2554", r"2016/679", r"circolare", r"d\.?\s?lgs", r"decreto"),
+}
+
+
+def _con_pertinenza(definizioni: tuple[DefinizioneCampo, ...]) -> tuple[DefinizioneCampo, ...]:
+    return tuple(replace(d, termini_pertinenti=TERMINI_PERTINENTI.get(d.campo, d.termini_pertinenti)) for d in definizioni)
+
+
+DEFINIZIONI_CLOUD = _con_pertinenza(DEFINIZIONI_CLOUD)
+DEFINIZIONI = DEFINIZIONI_CLOUD
+DEFINIZIONI_CRITICITA = _con_pertinenza(DEFINIZIONI_CRITICITA)
+DEFINIZIONI_CONTATTI = _con_pertinenza(DEFINIZIONI_CONTATTI)
+DEFINIZIONI_PARTI = _con_pertinenza(DEFINIZIONI_PARTI)
+DEFINIZIONI_CONTRATTO = _con_pertinenza(DEFINIZIONI_CONTRATTO)
+DEFINIZIONI_CLAUSOLE = _con_pertinenza(DEFINIZIONI_CLAUSOLE)
+DEFINIZIONI_VALUTAZIONI = _con_pertinenza(DEFINIZIONI_VALUTAZIONI)
 
 DEFINIZIONI_TUTTE: tuple[DefinizioneCampo, ...] = (
     *DEFINIZIONI_CLOUD, *DEFINIZIONI_CRITICITA, *DEFINIZIONI_CONTATTI, *DEFINIZIONI_PARTI, *DEFINIZIONI_CONTRATTO,

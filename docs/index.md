@@ -25,6 +25,8 @@ e non sono ancora pagine del wiki.
 ## subsystems
 
 - [[fei-famiglie-e-valutazioni]] -- famiglie di campi, campi non nei contratti, cinque valutazioni indipendenti.
+- [[fei-token]] -- riduzione dei token dei prompt dell'agente FEI, misure, scartati, prova C5.
+- [[fei-anagrafica]] -- organo decisionale, relazione di gruppo e dati del fornitore da fonti non contrattuali.
 
 ## decisions
 

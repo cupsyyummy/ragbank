@@ -1,0 +1,947 @@
+[
+ {
+  "caso": 1,
+  "chiamate": 12,
+  "token_stimati": 26011,
+  "token_per_chiamata": [
+   1765,
+   1751,
+   1742,
+   1767,
+   1771,
+   2249,
+   2541,
+   2016,
+   2450,
+   2570,
+   2764,
+   2625
+  ],
+  "passaggi_per_chiamata": [
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-19",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-19",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-19",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-19",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-19",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-19",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-19",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-19",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-19",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-19",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-19",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-19",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ]
+  ]
+ },
+ {
+  "caso": 2,
+  "chiamate": 12,
+  "token_stimati": 25296,
+  "token_per_chiamata": [
+   1705,
+   1692,
+   1683,
+   1708,
+   1711,
+   2189,
+   2482,
+   1956,
+   2390,
+   2511,
+   2704,
+   2565
+  ],
+  "passaggi_per_chiamata": [
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ]
+  ]
+ },
+ {
+  "caso": 3,
+  "chiamate": 12,
+  "token_stimati": 25699,
+  "token_per_chiamata": [
+   1739,
+   1725,
+   1716,
+   1741,
+   1745,
+   2223,
+   2515,
+   1990,
+   2424,
+   2544,
+   2738,
+   2599
+  ],
+  "passaggi_per_chiamata": [
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-20",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-20",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-20",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-20",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-20",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-20",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-20",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-20",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-20",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-20",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-20",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1 … pag. 2",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-20",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ]
+  ]
+ },
+ {
+  "caso": 4,
+  "chiamate": 12,
+  "token_stimati": 25056,
+  "token_per_chiamata": [
+   1685,
+   1672,
+   1663,
+   1688,
+   1691,
+   2169,
+   2462,
+   1936,
+   2370,
+   2491,
+   2684,
+   2545
+  ],
+  "passaggi_per_chiamata": [
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-15",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-15",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-15",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-15",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-15",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-15",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-15",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-15",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-15",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-15",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-15",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-15",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ]
+  ]
+ },
+ {
+  "caso": 5,
+  "chiamate": 12,
+  "token_stimati": 24927,
+  "token_per_chiamata": [
+   1675,
+   1661,
+   1652,
+   1677,
+   1680,
+   2158,
+   2451,
+   1925,
+   2359,
+   2480,
+   2674,
+   2535
+  ],
+  "passaggi_per_chiamata": [
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-17",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-17",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-17",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-17",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-17",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-17",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-17",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-17",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-17",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-17",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-17",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ],
+   [
+    "Allegato Clausole del Contratto.pdf|pag. 1",
+    "Allegato Oversight Governance.docx|par. 1-6",
+    "Allegato Parti Date e Qualificazione.docx|par. 1-17",
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.pdf|pag. 1"
+   ]
+  ]
+ },
+ {
+  "caso": 6,
+  "chiamate": 12,
+  "token_stimati": 24519,
+  "token_per_chiamata": [
+   1641,
+   1627,
+   1618,
+   1643,
+   1646,
+   2124,
+   2417,
+   1891,
+   2325,
+   2446,
+   2640,
+   2501
+  ],
+  "passaggi_per_chiamata": [
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-16",
+    "Nomina a responsabile del trattamento.docx|par. 1-7",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ]
+  ]
+ },
+ {
+  "caso": 7,
+  "chiamate": 12,
+  "token_stimati": 15216,
+  "token_per_chiamata": [
+   865,
+   852,
+   843,
+   868,
+   871,
+   1349,
+   1642,
+   1116,
+   1550,
+   1671,
+   1864,
+   1725
+  ],
+  "passaggi_per_chiamata": [
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.pdf|pag. 1 … pag. 2"
+   ]
+  ]
+ },
+ {
+  "caso": 8,
+  "chiamate": 12,
+  "token_stimati": 24723,
+  "token_per_chiamata": [
+   1658,
+   1644,
+   1635,
+   1660,
+   1663,
+   2141,
+   2434,
+   1908,
+   2342,
+   2463,
+   2657,
+   2518
+  ],
+  "passaggi_per_chiamata": [
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-18",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-18",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-18",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-18",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-18",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-18",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-18",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-18",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-18",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-18",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-18",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ],
+   [
+    "Allegato Clausole del Contratto.docx|par. 1-14",
+    "Allegato Oversight Governance.pdf|pag. 1",
+    "Allegato Parti Date e Qualificazione.pdf|pag. 1",
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-18",
+    "Nomina a responsabile del trattamento.pdf|pag. 1",
+    "Scheda valutazione outsourcing.docx|par. 1-10"
+   ]
+  ]
+ },
+ {
+  "caso": 9,
+  "chiamate": 12,
+  "token_stimati": 16959,
+  "token_per_chiamata": [
+   1011,
+   997,
+   988,
+   1013,
+   1016,
+   1494,
+   1787,
+   1261,
+   1695,
+   1816,
+   2010,
+   1871
+  ],
+  "passaggi_per_chiamata": [
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-23",
+    "Nomina a responsabile del trattamento.pdf|pag. 1"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-23",
+    "Nomina a responsabile del trattamento.pdf|pag. 1"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-23",
+    "Nomina a responsabile del trattamento.pdf|pag. 1"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-23",
+    "Nomina a responsabile del trattamento.pdf|pag. 1"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-23",
+    "Nomina a responsabile del trattamento.pdf|pag. 1"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-23",
+    "Nomina a responsabile del trattamento.pdf|pag. 1"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-23",
+    "Nomina a responsabile del trattamento.pdf|pag. 1"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-23",
+    "Nomina a responsabile del trattamento.pdf|pag. 1"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-23",
+    "Nomina a responsabile del trattamento.pdf|pag. 1"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-23",
+    "Nomina a responsabile del trattamento.pdf|pag. 1"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-23",
+    "Nomina a responsabile del trattamento.pdf|pag. 1"
+   ],
+   [
+    "Contratto di Appalto di Servizi Fornitore Esempio.docx|par. 1-23",
+    "Nomina a responsabile del trattamento.pdf|pag. 1"
+   ]
+  ]
+ }
+]
