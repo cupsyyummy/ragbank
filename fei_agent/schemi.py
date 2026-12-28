@@ -229,6 +229,7 @@ class Costi:
     chiamate: int = 0
     ricerche: int = 0  # ricerche sull'indice (1 nella versione classica)
     ricerche_agentiche: int = 0  # ricerche aggiuntive del recupero agentico
+    letture_agentiche: int = 0  # pagine lette su richiesta del modello (recupero agentico ampio)
     per_campo: dict[str, int] = field(default_factory=dict)  # token totali per campo
 
     def aggiungi(self, campo: str, ingresso: int, uscita: int) -> None:
@@ -245,6 +246,7 @@ class Costi:
         self.chiamate += altri.chiamate
         self.ricerche += altri.ricerche
         self.ricerche_agentiche += altri.ricerche_agentiche
+        self.letture_agentiche += altri.letture_agentiche
         for campo, token in altri.per_campo.items():
             self.per_campo[campo] = self.per_campo.get(campo, 0) + token
 
