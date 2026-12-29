@@ -47,6 +47,17 @@ class ConfigFEI:
     # ricerche aggiuntive per caso, solo per i campi ancora "non trovato"
     max_ricerche_agentiche: int = 10
     max_ricerche_per_campo: int = 2
+    # Recupero agentico AMPIO (modo "ampio"): il modello sceglie in più giri tra ricerca, lettura di una pagina e calcolo
+    # di una data, entro un budget fisso. "semplice" = la versione sopra (una query nuova per campo); env FEI_MODO_AGENTICO
+    modo_agentico: str = field(default_factory=lambda: os.environ.get("FEI_MODO_AGENTICO", "semplice"))
+    agentico_giri_max: int = field(default_factory=lambda: int(os.environ.get("FEI_AGENTICO_GIRI", "3")))  # chiamate per gruppo, l'ultima deve concludere
+    agentico_rivede_incerti: bool = True  # il ciclo ampio controlla anche i campi dedotti, in conflitto o a confidenza bassa
+    agentico_chiamate_max_caso: int = 10  # chiamate aggiuntive in tutto il caso (piano gratuito)
+    agentico_max_chunk_per_risultato: int = 4  # passaggi mostrati al modello per ogni ricerca (i più vicini)
+    agentico_max_passaggi_contesto: int = 12  # passaggi nel prompt di un giro (i più recenti)
+    agentico_max_caratteri_pagina: int = 6000  # una pagina letta più lunga si taglia
+    agentico_max_giorni: int = 36500  # limiti del calcolo di una data
+    agentico_max_mesi: int = 1200
     # campi estratti in contemporanea (1 = in sequenza); env FEI_CHIAMATE_PARALLELE
     chiamate_parallele: int = field(default_factory=lambda: int(os.environ.get("FEI_CHIAMATE_PARALLELE", "1")))
     # Affidabilità delle chiamate (piano gratuito: circa 5 richieste al minuto, 503/504 frequenti)
@@ -158,6 +169,10 @@ class ConfigFEI:
         "non applicabile", "n/a", "na", "nd", "n.d.", "nessuno", "-", "—", "non specificato",
         "non indicato", "sconosciuto", "unknown",
     )
+
+    def __post_init__(self) -> None:
+        if self.modo_agentico not in ("semplice", "ampio"):
+            raise ValueError(f"modo_agentico non valido: {self.modo_agentico!r} (semplice o ampio)")
 
 
 # Sinonimi per confrontare valori equivalenti nella valutazione (paesi, città, modelli cloud)

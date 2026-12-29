@@ -21,6 +21,7 @@ from pathlib import Path
 
 from core.config import ConfigEmbedding
 from core.embedding import EmbedderSentenceTransformers
+from fei_agent.config import CONFIG_FEI
 from fei_agent.campi import (
     DEFINIZIONI_CLAUSOLE, DEFINIZIONI_CLOUD, DEFINIZIONI_CONTATTI, DEFINIZIONI_CONTRATTO, DEFINIZIONI_CRITICITA,
     DEFINIZIONI_INTERNE, DEFINIZIONI_PARTI, DEFINIZIONI_TUTTE, DEFINIZIONI_VALUTAZIONI, DefinizioneCampo, definizione,
@@ -72,8 +73,13 @@ def main() -> None:
                         help="famiglie di campi da estrarre (default: tutte; la soglia 25/30 vale per il cloud)")
     parser.add_argument("--agentico", action="store_true",
                         help="dopo il classico, ricerche aggiuntive per i campi non trovati (max 10 per caso)")
+    parser.add_argument("--agentico-ampio", action="store_true",
+                        help="come --agentico, ma il modello sceglie in più giri tra ricerca, lettura di pagina e calcolo di data "
+                             "(tetto: agentico_chiamate_max_caso chiamate in più per caso)")
     parser.add_argument("--dettaglio-file", type=Path, default=None, help="scrive i valori estratti in un JSON locale")
     args = parser.parse_args()
+    if args.agentico_ampio:
+        args.agentico = True
 
     gold = json.loads((args.cartella / "gold.json").read_text(encoding="utf-8"))
     cartelle = sorted(p for p in args.cartella.iterdir() if p.is_dir())
@@ -85,6 +91,7 @@ def main() -> None:
     mancanti = sum(len(campi_richiesti - set(g)) for g in gold.values())
     if mancanti:
         raise SystemExit(f"nel gold mancano {mancanti} valori attesi per le famiglie richieste")
+    cfg = replace(CONFIG_FEI, modo_agentico="ampio") if args.agentico_ampio else CONFIG_FEI
     embedder = EmbedderSentenceTransformers(ConfigEmbedding())
     llm = ModelloConPause(ModelloGemini())
     esiti: dict[str, EsitoCaso] = {}
@@ -96,7 +103,7 @@ def main() -> None:
         if not file:
             raise SystemExit(f"caso {richiesta.case_id}: nessun PDF o .docx")
         try:
-            esiti[richiesta.case_id] = analizza_caso(richiesta, embedder, llm, agentico=args.agentico, definizioni=definizioni)
+            esiti[richiesta.case_id] = analizza_caso(richiesta, embedder, llm, cfg, agentico=args.agentico, definizioni=definizioni)
         except Exception as errore:  # niente traceback: potrebbe contenere nomi o testi
             raise SystemExit(f"caso {richiesta.case_id}: errore {type(errore).__name__}") from None
         gold_per_id[richiesta.case_id] = gold[cartella.name]

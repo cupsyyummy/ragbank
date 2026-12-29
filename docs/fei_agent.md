@@ -106,6 +106,21 @@ riepiloghi affiancati con i rispettivi costi. Citazioni e regole del revisore va
 Rischio da misurare: un campo davvero assente consuma comunque le ricerche (costo) e non deve diventare
 un valore inventato (errori gravi nel riepilogo).
 
+## Recupero agentico ampio (`agentico_ampio.py`, opzionale, 28/12/2026)
+Si attiva con `ConfigFEI.modo_agentico = "ampio"` (env `FEI_MODO_AGENTICO`) più `agentico=True`, o con `--agentico-ampio`
+nello script; il predefinito resta `"semplice"` (sopra) finché il confronto su dati veri non decide. Dopo il classico, per ogni
+unità di campi (famiglia o valutazione) con almeno un campo "non trovato", oppure dedotto, in conflitto o a confidenza bassa (`agentico_rivede_incerti`), parte un ciclo: a ogni giro il modello sceglie UNA azione,
+`cerca` (query libera, documento facoltativo), `leggi` (una pagina), `calcola_data` (data + mesi/giorni, in codice) o `concludi`
+(le risposte dei campi). Gli strumenti li esegue il codice, senza chiamate al modello; lavorano solo sull'indice e sui
+documenti del caso. Budget in configurazione: `agentico_giri_max` (3, l'ultimo giro può solo concludere) per unità e
+`agentico_chiamate_max_caso` (10 chiamate in più per caso, per il piano gratuito). Restano valide le regole del classico:
+citazioni verificate sul testo che il modello ha visto (anche le pagine lette), campo senza evidenza = "non trovato",
+valori recuperati segnalati "recuperato_con_agentico" (da rivedere), azioni o JSON non validi non rompono il caso.
+Un campo incerto si sostituisce solo con una risposta più sicura (fatto verificato o confidenza più alta); altrimenti resta quella del classico. I giri si cambiano con `FEI_AGENTICO_GIRI`. Il confronto classico/agentico usa `EsitoCaso.esito_classico` come prima; `Costi` conta anche `letture_agentiche`.
+Framework: non serve LangGraph per questo flusso (un ciclo con budget e tre strumenti, ~250 righe di Python, testabile con un
+modello finto); una dipendenza nuova richiede l'ok di Stefano e si riconsidera se i flussi diventano a grafo (più agenti che si
+passano il lavoro, ripresa dopo interruzione).
+
 ## Guida alla creazione del caso (`guida.py`, `cli_guida.py`)
 Logica a fasi senza interfaccia: **documenti** (si aggiungono PDF/Word) -> **revisione** (per ogni campo
 l'utente conferma, scrive il valore, lascia "non trovato" o sceglie una fonte in conflitto) -> **bozza**

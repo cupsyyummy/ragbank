@@ -19,12 +19,16 @@ from core.storage import ArchivioLocale
 from core.famiglie import CatalogoFamiglie
 from fei_agent.agenti import RispostaAgente, estrai_campo, estrai_gruppo
 from fei_agent.agentico import cerca_aggiuntiva, proponi_query
+from fei_agent.agentico_ampio import StrumentiAgentici, recupera_con_agentico_ampio
 from fei_agent.campi import DEFINIZIONI_CLOUD, DefinizioneCampo, catalogo
 from fei_agent.caricamento import DocumentoCaricato, carica_caso, pratica_da_documenti
 from fei_agent.config import CONFIG_FEI, ConfigFEI
 from fei_agent.llm import ModelloLinguistico
 from fei_agent.revisore import EtichettaPosizione, rivedi_campo, risultato_non_nei_contratti, valuta_affidabilita
 from fei_agent.schemi import Costi, EsitoCaso, RispostaCampoLLM, RisultatoCampo, Stato
+
+
+MODO_AMPIO = "ampio"  # valore di ConfigFEI.modo_agentico per il recupero agentico ampio
 
 
 @dataclass(frozen=True)
@@ -135,10 +139,19 @@ def analizza_caso(
         classico = EsitoCaso(richiesta.case_id, richiesta.etichetta, tuple(risultati), replace(costi, per_campo=dict(costi.per_campo)), avvisi)
         if not agentico:
             return classico
-        risultati = recupera_con_agentico(
-            risultati, richiesta.case_id, archivio, embedder, cat, config_ricerca, llm, costi,
-            visti, etichette, per_nome, etichetta, cfg, definizioni,
-        )
+        if cfg.modo_agentico == MODO_AMPIO:
+            strumenti = StrumentiAgentici(
+                archivio, embedder, cat, config_ricerca, richiesta.case_id, per_nome, etichette,
+                lambda c: _posizione_chunk(c, per_nome), cfg,
+            )
+            risultati = recupera_con_agentico_ampio(
+                risultati, definizioni, unita, propri_per_campo, strumenti, llm, costi, etichetta,
+            )
+        else:
+            risultati = recupera_con_agentico(
+                risultati, richiesta.case_id, archivio, embedder, cat, config_ricerca, llm, costi,
+                visti, etichette, per_nome, etichetta, cfg, definizioni,
+            )
     return EsitoCaso(
         richiesta.case_id, richiesta.etichetta, tuple(risultati), costi, avvisi, esito_classico=classico
     )

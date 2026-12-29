@@ -12,6 +12,7 @@ già prima di questa modifica (fixture generati diversi su Linux).
 interne (sempre "non trovato"), cinque valutazioni separate; campi non nei contratti senza ricerca né modello; formati del modulo
 in codice (`formati.py`); campo 21 riscritto; chiamate raggruppate per famiglia (circa 12 per caso); testo ufficiale del modulo
 nella bozza Word. Wiki avviato in `docs/` (vedi `docs/index.md`). Revisore a contesto pulito eseguito due volte; problemi corretti.
+28/12: recupero agentico ampio (`agentico_ampio.py`, `modo_agentico="ampio"`, test in `tests/test_fei_agentico_ampio.py`); confronto su Gemini reale da fare da Stefano.
 Da fare: codici ufficiali dei campi, chat per caso e bot Teams (fase 3 dell'agente).
 
 Revisione a contesto pulito fatta: corretti nomi di file/cartelle nell'output dello script reale, paesi
